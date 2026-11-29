@@ -261,6 +261,23 @@
       ></div>
     </div>
 
+    <div class="grid grid-cols-2 gap-1.5">
+      <button
+        type="button"
+        onclick={() => (refreshNonce += 1)}
+        class="py-1.5 text-xs font-medium vsc-btn-primary cursor-pointer truncate px-2"
+      >
+        {i18n.t('pwd.refreshAll')}
+      </button>
+      <button
+        type="button"
+        onclick={() => onCopy(generated.passwords.join('\n'))}
+        class="py-1.5 text-xs font-medium vsc-btn-sec cursor-pointer truncate px-2"
+      >
+        {i18n.t('pwd.copyAll')}
+      </button>
+    </div>
+
     <div class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
       {#each generated.passwords as pwd, idx (`${refreshNonce}-${idx}`)}
         <div
@@ -288,23 +305,6 @@
           </div>
         </div>
       {/each}
-    </div>
-
-    <div class="grid grid-cols-2 gap-1.5 pt-1">
-      <button
-        type="button"
-        onclick={() => (refreshNonce += 1)}
-        class="py-1.5 text-xs font-medium vsc-btn-primary cursor-pointer truncate px-2"
-      >
-        {i18n.t('pwd.refreshAll')}
-      </button>
-      <button
-        type="button"
-        onclick={() => onCopy(generated.passwords.join('\n'))}
-        class="py-1.5 text-xs font-medium vsc-btn-sec cursor-pointer truncate px-2"
-      >
-        {i18n.t('pwd.copyAll')}
-      </button>
     </div>
   </div>
 </div>

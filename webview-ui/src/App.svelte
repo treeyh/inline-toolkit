@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import {
-    ALL_TOOL_CATEGORIES,
     SETTINGS_SEARCH_INDEX,
     VISIBLE_TOOL_CATEGORIES,
     VISIBLE_TOOL_COUNT,
@@ -109,6 +108,7 @@
 
   let viewMode = $state<ViewMode>('sidebar');
   let hostLanguage = $state<string>(navigator.language || 'en');
+  let extensionVersion = $state<string>('');
   let settings = $state<InlineToolkitSettings>(createDefaultSettings());
   let wideOpen = $state(false);
   let draft = $state<PanelDraftState>(mergeDraft(readPersistedDraft(), createDefaultSettings()));
@@ -288,6 +288,7 @@
         case 'init': {
           viewMode = msg.viewMode;
           hostLanguage = msg.hostLanguage;
+          extensionVersion = msg.extensionVersion ?? '';
           settings = msg.settings;
           wideOpen = msg.wideOpen;
           draft = mergeDraft(msg.draft ?? readPersistedDraft(), msg.settings);
@@ -369,7 +370,7 @@
     if (!q) return { tools: [], settings: [] };
 
     const tools: Array<{ id: string; name: string; cat: string; mvp: boolean }> = [];
-    for (const cat of ALL_TOOL_CATEGORIES) {
+    for (const cat of VISIBLE_TOOL_CATEGORIES) {
       const catName = i18n.t(cat.key);
       const catEn = i18n.tEn(cat.key);
       for (const item of cat.items) {
@@ -732,6 +733,9 @@
       <div class="flex items-center gap-1.5 min-w-0 text-vsc-muted">
         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
         <span class="truncate">{i18n.t('footer.offline')}</span>
+        {#if extensionVersion}
+          <span class="font-mono text-[10px] opacity-75 shrink-0">· v{extensionVersion}</span>
+        {/if}
       </div>
 
       {#if isWide}

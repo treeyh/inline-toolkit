@@ -18,7 +18,7 @@
 
 ---
 
-## 功能清單（v0.1.0）
+## 功能清單（v0.1.1）
 
 ### 1. 程式碼懸停透視（Inline Hover）
 - **時間戳識別（`10 / 13 / 16 / 19` 位）**：懸停於秒 / 毫秒 / 微秒 / 奈秒時間戳上（依 `inlineToolkit.hover.timestampYearRange` 預設 `[2000, 2100]` 過濾，避免手機號/訂單號誤判），直接顯示：
@@ -42,7 +42,7 @@
 #### 時間戳轉換（`timestamp`）
 - **即時 Unix 時間戳卡片**：支援 `s`（秒）/ `ms`（毫秒）即時切換，支援 **暫停 / 繼續**（暫停凍結目前時刻，切換 `s`/`ms` 無損對應同一時刻），一鍵 **複製** 與 **插入**。
 - **時間戳 → 時間**：自動識別或手動指定 `s`（10 位）/ `ms`（13 位）/ `μs`（16 位）/ `ns`（19 位），使用 `BigInt` 保留微秒/奈秒亞毫秒精度；支援系統本地 + `★` 收藏 + 熱門 + 完整 IANA 目標時區選擇與夏令時間（DST）標示，輸出自訂格式、帶偏移 ISO 8601、UTC ISO 8601 以及基於 `Intl.RelativeTimeFormat` 的多語言相對時間與星期。
-- **時間 → 時間戳**：支援文字輸入（`YYYY-MM-DD HH:mm:ss(.SSS)`）與原生日期時間選擇器；基於 `Intl.DateTimeFormat.formatToParts` 迭代反算精確 UTC 時刻（正確處理夏令時間切換），輸出秒/毫秒/微秒/奈秒及 UTC/目標時區 ISO 8601。
+- **時間 → 時間戳**：支援文字輸入（`YYYY-MM-DD HH:mm:ss(.SSS)`）；來源時區下拉選單完整顯示 `UTC±` 時差，基於 `Intl.DateTimeFormat.formatToParts` 迭代反算精確 UTC 時刻（正確處理夏令時間切換），輸出秒/毫秒/微秒/奈秒及 UTC/目標時區 ISO 8601。
 - **`⇅` 一鍵互換**：自動切換轉換方向並帶入目前轉換結果與所選時區。
 
 #### 時區轉換（`timezone`）
@@ -51,12 +51,12 @@
 - **`★` 星標聯動**：點亮/取消收藏時區將即時同步寫入 `inlineToolkit.time.favoriteTimezones`，聯動更新內建設定頁、時間戳時區下拉選單與程式碼 Hover 浮窗。
 
 #### UUID 產生/解析（`uuid`）
-- **批次產生**：支援 RFC 9562 單調遞增 **UUID v7（預設）** 與隨機 **UUID v4**，一次產生 `1–100` 筆；支援大小寫、連字號開關、引號包裹（無 / 單引號 / 雙引號），以及單筆或全部 **插入** / **複製**。
+- **批次產生**：支援隨機 **UUID v4（預設）** 與 RFC 9562 單調遞增 **UUID v7**，一次產生 `1–100` 筆；支援大小寫、連字號開關、引號包裹（無 / 單引號 / 雙引號），以及單筆或全部 **插入** / **複製**。
 - **解析與驗證**：支援標準帶連字號及 32 位無連字號 UUID 驗證，識別版本號與變體，並自動反解 UUID v7 內嵌的毫秒時間戳與對應時間。
 
 #### 密碼產生（`password`）
 - **密碼學安全隨機源**：採用 `crypto.getRandomValues` / `node:crypto` 搭配無偏拒絕採樣（Rejection Sampling），絕不使用 `Math.random()`。
-- **自由長度與多候選**：支援手動輸入 `1–4096` 位長度並與快捷滑桿（`4–128`）雙向聯動；支援同時產生 `1 / 5 / 10 / 20` 組候選密碼，每組獨立 **插入** / **複製**，底部提供 **全部重新整理** 與 **複製全部**。
+- **自由長度與多候選**：支援手動輸入 `1–4096` 位長度並與快捷滑桿（`4–128`）雙向聯動；支援同時產生 `1 / 5 / 10 / 20` 組候選密碼，候選清單上方提供 **全部重新整理** 與 **複製全部**，每組支援獨立 **插入** / **複製**。
 - **字元集與熵值評估**：支援大寫、小寫、數字、自訂特殊符號集、排除易混淆字元（`0, O, 1, l, I`），即時計算資訊熵（bits）與強度進度條。
 
 #### 全域搜尋、智慧識別與內建設定
@@ -85,7 +85,7 @@
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 收藏的常用 IANA 時區（同步顯示於面板與懸停浮窗） |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 預設日期時間格式範本（支援 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss`、`SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 快捷插入時間戳與即時時鐘的預設單位（`s` 或 `ms`） |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | 快捷插入 UUID 的預設版本（`v7` 或 `v4`） |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | 快捷插入 UUID 的預設版本（`v4` 或 `v7`） |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | 快捷插入 UUID 時使用大寫字母 |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | 快捷插入 UUID 時包含連字號 |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | 快捷插入 UUID 時的引號包裹方式（`none` / `single` / `double`） |
@@ -119,7 +119,7 @@
 
 ### 從本地 `.vsix` 安裝
 1. 開啟命令選擇區（`Ctrl+Shift+P` / `Cmd+Shift+P`）。
-2. 執行 **`Extensions: Install from VSIX...`**，選擇本地打包產生的 `inline-toolkit-0.1.0.vsix`。
+2. 執行 **`Extensions: Install from VSIX...`**，選擇本地打包產生的 `inline-toolkit-0.1.1.vsix`。
 
 ---
 

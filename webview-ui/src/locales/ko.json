@@ -39,7 +39,6 @@
   "ts.inputPlaceholder": "10/13/16/19자리 숫자 타임스탬프",
   "ts.dateInputLabel": "날짜 및 시간 입력",
   "ts.dateInputPlaceholder": "YYYY-MM-DD HH:mm:ss(.SSS)",
-  "ts.pickDate": "날짜/시간 선택기",
   "ts.targetTz": "대상 시간대",
   "ts.sourceTz": "입력 시간의 시간대",
   "ts.localSystem": "시스템 로컬 시간대",

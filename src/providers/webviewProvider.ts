@@ -71,6 +71,13 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     }
   }
 
+  private getExtensionVersion(): string | undefined {
+    const pkg = this.context.extension?.packageJSON as { version?: unknown } | undefined;
+    return typeof pkg?.version === 'string' && pkg.version.trim().length > 0
+      ? pkg.version.trim()
+      : undefined;
+  }
+
   public resolveWebviewView(webviewView: vscode.WebviewView): void {
     this.disposeList(this.sidebarDisposables);
     this.sidebarView = webviewView;
@@ -317,6 +324,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           type: 'init',
           viewMode,
           hostLanguage: vscode.env.language,
+          extensionVersion: this.getExtensionVersion(),
           settings,
           wideOpen: Boolean(this.widePanel),
           draft: this.draftState,

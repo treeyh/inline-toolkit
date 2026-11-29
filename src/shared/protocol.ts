@@ -60,6 +60,7 @@ export type ExtensionToWebviewMessage =
       type: 'init';
       viewMode: ViewMode;
       hostLanguage: string;
+      extensionVersion?: string;
       settings: InlineToolkitSettings;
       wideOpen: boolean;
       draft?: PanelDraftState;

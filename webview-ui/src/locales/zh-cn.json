@@ -39,7 +39,6 @@
   "ts.inputPlaceholder": "支持 10/13/16/19 位数字时间戳",
   "ts.dateInputLabel": "输入日期时间",
   "ts.dateInputPlaceholder": "YYYY-MM-DD HH:mm:ss(.SSS)",
-  "ts.pickDate": "使用日期时间选择器",
   "ts.targetTz": "目标时区",
   "ts.sourceTz": "输入时间所属时区",
   "ts.localSystem": "系统本地时区",

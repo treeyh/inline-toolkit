@@ -18,7 +18,7 @@
 
 ---
 
-## 功能清单（v0.1.0）
+## 功能清单（v0.1.1）
 
 ### 1. 代码悬停透视（Inline Hover）
 - **时间戳识别（`10 / 13 / 16 / 19` 位）**：悬停在秒 / 毫秒 / 微秒 / 纳秒时间戳上（按 `inlineToolkit.hover.timestampYearRange` 默认 `[2000, 2100]` 过滤，避免手机号/订单号误判），直接展示：
@@ -42,7 +42,7 @@
 #### 时间戳转换（`timestamp`）
 - **实时 Unix 时间戳卡片**：支持 `s`（秒）/ `ms`（毫秒）实时切换，支持 **暂停 / 继续**（暂停冻结当前时刻，切换 `s`/`ms` 无损对应同一时刻），一键 **复制** 与 **插入**。
 - **时间戳 → 时间**：自动识别或手动指定 `s`（10 位）/ `ms`（13 位）/ `μs`（16 位）/ `ns`（19 位），使用 `BigInt` 保留微秒/纳秒亚毫秒精度；支持系统本地 + `★` 收藏 + 热门 + 完整 IANA 目标时区选择与夏令时（DST）标识，输出自定义格式、带偏移 ISO 8601、UTC ISO 8601 以及基于 `Intl.RelativeTimeFormat` 的多语言相对时间与星期。
-- **时间 → 时间戳**：支持文本输入（`YYYY-MM-DD HH:mm:ss(.SSS)`）与原生日期时间选择器；基于 `Intl.DateTimeFormat.formatToParts` 迭代反算精确 UTC 时刻（正确处理夏令时切换），输出秒/毫秒/微秒/纳秒及 UTC/目标时区 ISO 8601。
+- **时间 → 时间戳**：支持文本输入（`YYYY-MM-DD HH:mm:ss(.SSS)`）；源时区下拉列表完整显示 `UTC±` 时差，基于 `Intl.DateTimeFormat.formatToParts` 迭代反算精确 UTC 时刻（正确处理夏令时切换），输出秒/毫秒/微秒/纳秒及 UTC/目标时区 ISO 8601。
 - **`⇅` 一键互换**：自动切换转换方向并携带当前转换结果和所选时区。
 
 #### 时区对比（`timezone`）
@@ -51,12 +51,12 @@
 - **`★` 星标联动**：点亮/取消收藏时区会实时同步写入 `inlineToolkit.time.favoriteTimezones`，联动更新内置设置页、时间戳时区下拉框和代码 Hover 浮窗。
 
 #### UUID 生成与解析（`uuid`）
-- **批量生成**：支持 RFC 9562 单调递增 **UUID v7（默认）** 与随机 **UUID v4**，一次生成 `1–100` 条；支持大小写、连字符开关、引号包裹（无 / 单引号 / 双引号），以及单条或全部 **插入** / **复制**。
+- **批量生成**：支持随机 **UUID v4（默认）** 与 RFC 9562 单调递增 **UUID v7**，一次生成 `1–100` 条；支持大小写、连字符开关、引号包裹（无 / 单引号 / 双引号），以及单条或全部 **插入** / **复制**。
 - **解析与校验**：支持标准带连字符及 32 位无连字符 UUID 校验，识别版本号与变体，并自动反解 UUID v7 内嵌的毫秒时间戳与对应时间。
 
 #### 密码生成（`password`）
 - **密码学安全随机源**：使用 `crypto.getRandomValues` / `node:crypto` 配合无偏拒绝采样（Rejection Sampling），严禁 `Math.random()`。
-- **自由长度与多候选**：支持手动输入 `1–4096` 位长度并与快捷滑块（`4–128`）双向联动；支持 `1 / 5 / 10 / 20` 个候选密码同时生成，每条独立 **插入** / **复制**，底部提供 **全部刷新** 与 **复制全部**。
+- **自由长度与多候选**：支持手动输入 `1–4096` 位长度并与快捷滑块（`4–128`）双向联动；支持 `1 / 5 / 10 / 20` 个候选密码同时生成，候选列表上方提供 **全部刷新** 与 **复制全部**，每条支持独立 **插入** / **复制**。
 - **字符集与熵值评估**：支持大小写、数字、自定义特殊符号池、排除易混淆字符（`0, O, 1, l, I`），实时计算信息熵（bits）与强度进度条。
 
 #### 全局搜索、智能识别与内置设置
@@ -85,7 +85,7 @@
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 星标收藏的 IANA 时区（联动面板与代码 Hover） |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 默认日期时间格式模板（支持 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss`、`SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 快捷插入时间戳与实时卡片默认单位（`s` 或 `ms`） |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | 快捷插入 UUID 默认版本（`v7` 或 `v4`） |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | 快捷插入 UUID 默认版本（`v4` 或 `v7`） |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | 快捷插入 UUID 是否转为大写 |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | 快捷插入 UUID 是否包含连字符 |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | 快捷插入 UUID 引号包裹样式（`none` / `single` / `double`） |
@@ -119,7 +119,7 @@
 
 ### 从本地 `.vsix` 安装
 1. 打开命令面板（`Ctrl+Shift+P` / `Cmd+Shift+P`）。
-2. 执行 **`Extensions: Install from VSIX...`**，选择本地打包生成的 `inline-toolkit-0.1.0.vsix`。
+2. 执行 **`Extensions: Install from VSIX...`**，选择本地打包生成的 `inline-toolkit-0.1.1.vsix`。
 
 ---
 

@@ -18,7 +18,7 @@
 
 ---
 
-## 機能一覧（v0.1.0）
+## 機能一覧（v0.1.1）
 
 ### 1. コードホバープレビュー（Inline Hover）
 - **タイムスタンプ検出（`10 / 13 / 16 / 19` 桁）**：秒・ミリ秒・マイクロ秒・ナノ秒の Unix タイムスタンプにホバーすると（電話番号や注文番号の誤検出を防ぐため `inlineToolkit.hover.timestampYearRange` 既定 `[2000, 2100]` で判定）、以下を表示します：
@@ -42,7 +42,7 @@
 #### タイムスタンプ変換（`timestamp`）
 - **ライブ Unix 時計**：`s`（秒）／`ms`（ミリ秒）をリアルタイム切替、**一時停止／再開**（停止した同一時刻のまま `s`/`ms` を無劣化切替）、ワンクリック **コピー**・**挿入**。
 - **タイムスタンプ → 日時**：`s`（10 桁）／`ms`（13 桁）／`μs`（16 桁）／`ns`（19 桁）の自動判定・手動切替に対応し、`BigInt` でミリ秒未満の精度を保持。システムローカル + ★ お気に入り + 主要 + 全 IANA タイムゾーン選択、夏時間（DST）表示、カスタム書式、オフセット付き ISO 8601、UTC ISO 8601、`Intl.RelativeTimeFormat` による多言語相対時間・曜日を出力します。
-- **日時 → タイムスタンプ**：テキスト入力（`YYYY-MM-DD HH:mm:ss(.SSS)`）およびネイティブ日時ピッカーに対応。`Intl.DateTimeFormat.formatToParts` の反復収束により夏時間を含め正確な UTC を算出し、`s` / `ms` / `μs` / `ns`・UTC / 選択タイムゾーン ISO 8601 を出力します。
+- **日時 → タイムスタンプ**：テキスト入力（`YYYY-MM-DD HH:mm:ss(.SSS)`）に対応。入力タイムゾーン一覧に `UTC±` オフセットを表示し、`Intl.DateTimeFormat.formatToParts` の反復収束により夏時間を含め正確な UTC を算出して `s` / `ms` / `μs` / `ns`・UTC / 選択タイムゾーン ISO 8601 を出力します。
 - **`⇅` ワンクリック入替**：変換結果と選択タイムゾーンを引き継いだまま逆方向へ切り替えます。
 
 #### タイムゾーン変換（`timezone`）
@@ -51,7 +51,7 @@
 - **★ お気に入り連動**：星印を切り替えると `inlineToolkit.time.favoriteTimezones` に即座に同期され、設定画面・タイムスタンプ変換・コードホバーに自動反映されます。
 
 #### UUID 生成/解析（`uuid`）
-- **一括生成**：RFC 9562 単調増加 **UUID v7（既定）** とランダム **UUID v4** を `1–100` 件生成。大文字、ハイフン、引用符（なし／`'...'`／`"..."`）書式切替と、単体／一括の **挿入**・**コピー** に対応。
+- **一括生成**：ランダム **UUID v4（既定）** と RFC 9562 単調増加 **UUID v7** を `1–100` 件生成。大文字、ハイフン、引用符（なし／`'...'`／`"..."`）書式切替と、単体／一括の **挿入**・**コピー** に対応。
 - **解析・検証**：ハイフンあり／32 桁コンパクト形式の UUID を検証し、バージョン・バリアント判定および UUID v7 の埋め込み時刻デコードを行います。
 
 #### パスワード生成（`password`）
@@ -85,7 +85,7 @@
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | パネルとホバーに連動するお気に入り IANA タイムゾーン |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 既定の日時フォーマットテンプレート（`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | クイック挿入とライブ時計の既定単位（`s` または `ms`） |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | クイック挿入時の既定 UUID バージョン（`v7` または `v4`） |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | クイック挿入時の既定 UUID バージョン（`v4` または `v7`） |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | クイック挿入する UUID を大文字化 |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | クイック挿入する UUID にハイフンを含める |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | クイック挿入する UUID の引用符スタイル（`none`, `single`, `double`） |
@@ -119,7 +119,7 @@
 
 ### ローカル `.vsix` パッケージからインストール
 1. コマンドパレット（`Ctrl+Shift+P` / `Cmd+Shift+P`）を開きます。
-2. **`Extensions: Install from VSIX...`** を実行し、`inline-toolkit-0.1.0.vsix` を選択します。
+2. **`Extensions: Install from VSIX...`** を実行し、`inline-toolkit-0.1.1.vsix` を選択します。
 
 ---
 

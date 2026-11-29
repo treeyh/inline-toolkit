@@ -18,7 +18,7 @@
 
 ---
 
-## 주요 기능 (v0.1.0)
+## 주요 기능 (v0.1.1)
 
 ### 1. 코드 호버 미리보기 (Inline Hover)
 - **타임스탬프 감지 (`10 / 13 / 16 / 19`자리)**: 초 / 밀리초 / 마이크로초 / 나노초 Unix 타임스탬프에 호버하면(전화번호·주문번호 오탐 방지를 위해 `inlineToolkit.hover.timestampYearRange` 기본 `[2000, 2100]` 적용) 다음 정보를 표시합니다:
@@ -42,7 +42,7 @@
 #### 타임스탬프 (`timestamp`)
 - **실시간 Unix 시계**: `s`(초) / `ms`(밀리초) 실시간 전환, **일시정지 / 계속**(고정된 동일 시점에서 무손실 단위 전환), 원클릭 **복사** 및 **삽입**.
 - **타임스탬프 → 날짜**: `s`(10자리) / `ms`(13자리) / `μs`(16자리) / `ns`(19자리) 자동 감지 및 수동 선택, `BigInt` 기반 밀리초 미만 정밀도 유지, 시스템 로컬 + ★ 즐겨찾기 + 주요 + 전체 IANA 시간대 선택, 서머타임(DST) 표시, 사용자 서식, 오프셋 포함 ISO 8601, UTC ISO 8601, `Intl.RelativeTimeFormat` 기반 다국어 상대 시각과 요일 출력.
-- **날짜 → 타임스탬프**: 텍스트 입력(`YYYY-MM-DD HH:mm:ss(.SSS)`) 및 네이티브 날짜/시간 선택기 지원; `Intl.DateTimeFormat.formatToParts` 반복 보정으로 서머타임을 정확히 반영해 `s` / `ms` / `μs` / `ns`와 UTC / 선택 시간대 ISO 8601 출력.
+- **날짜 → 타임스탬프**: 텍스트 입력(`YYYY-MM-DD HH:mm:ss(.SSS)`)과 `UTC±` 오프셋이 표시되는 시간대 선택 지원; `Intl.DateTimeFormat.formatToParts` 반복 보정으로 서머타임을 정확히 반영해 `s` / `ms` / `μs` / `ns`와 UTC / 선택 시간대 ISO 8601 출력.
 - **`⇅` 방향 전환**: 변환 결과와 선택된 시간대를 유지한 채 반대 방향으로 즉시 전환.
 
 #### 시간대 변환 (`timezone`)
@@ -51,7 +51,7 @@
 - **★ 즐겨찾기 연동**: 별표를 켜거나 끄면 `inlineToolkit.time.favoriteTimezones`에 즉시 저장되어 설정, 타임스탬프 선택기, 코드 호버에 실시간 반영.
 
 #### UUID 생성/분석 (`uuid`)
-- **일괄 생성**: RFC 9562 단조 증가 **UUID v7(기본)** 및 랜덤 **UUID v4** `1–100`개 일괄 생성; 대문자, 하이픈, 따옴표(`none` / `'...'` / `"..."`) 서식 및 개별/전체 **삽입**·**복사** 지원.
+- **일괄 생성**: 랜덤 **UUID v4(기본)** 및 RFC 9562 단조 증가 **UUID v7** `1–100`개 일괄 생성; 대문자, 하이픈, 따옴표(`none` / `'...'` / `"..."`) 서식 및 개별/전체 **삽입**·**복사** 지원.
 - **분석 / 검증**: 하이픈 포함 및 32자리 축약 UUID 유효성 검증, 버전·변형 판별, UUID v7 내장 밀리초 타임스탬프 디코딩.
 
 #### 비밀번호 생성 (`password`)
@@ -85,7 +85,7 @@
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 패널과 코드 호버에 연동되는 즐겨찾기 IANA 시간대 |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 기본 날짜/시간 형식 템플릿 (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 빠른 타임스탬프 삽입 및 실시간 시계 기본 단위 (`s` 또는 `ms`) |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | 빠른 삽입 기본 UUID 버전 (`v7` 또는 `v4`) |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | 빠른 삽입 기본 UUID 버전 (`v4` 또는 `v7`) |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | 빠른 삽입 UUID 대문자 변환 |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | 빠른 삽입 UUID 하이픈 포함 |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | 빠른 삽입 UUID 따옴표 스타일 (`none`, `single`, `double`) |
@@ -119,7 +119,7 @@
 
 ### 로컬 `.vsix` 패키지로 설치
 1. 명령 팔레트(`Ctrl+Shift+P` / `Cmd+Shift+P`)를 엽니다.
-2. **`Extensions: Install from VSIX...`** 를 실행하고 `inline-toolkit-0.1.0.vsix` 파일을 선택합니다.
+2. **`Extensions: Install from VSIX...`** 를 실행하고 `inline-toolkit-0.1.1.vsix` 파일을 선택합니다.
 
 ---
 

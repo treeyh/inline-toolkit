@@ -39,7 +39,6 @@
   "ts.inputPlaceholder": "10/13/16/19 digits timestamp",
   "ts.dateInputLabel": "Date & Time",
   "ts.dateInputPlaceholder": "YYYY-MM-DD HH:mm:ss(.SSS)",
-  "ts.pickDate": "Pick date & time",
   "ts.targetTz": "Target Timezone",
   "ts.sourceTz": "Source Timezone",
   "ts.localSystem": "Local System",

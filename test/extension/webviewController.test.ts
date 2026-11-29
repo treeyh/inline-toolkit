@@ -202,6 +202,9 @@ function createController() {
   const storage = new Map<string, unknown>();
   const context = {
     extensionUri: { path: '/ext' },
+    extension: {
+      packageJSON: { version: '0.1.1' },
+    },
     globalState: {
       get: (k: string) => storage.get(k),
       update: vi.fn(async (k: string, v: unknown) => {
@@ -443,6 +446,19 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     expect(wide.revealCalls).toHaveLength(1);
     expect(wide.revealCalls[0]?.[0]).not.toBe(-1); // Must not force ViewColumn.Active (-1)
     expect(wide.revealCalls[0]?.[0]).toBe(2);
+
+    controller.dispose();
+  });
+
+  it('sends current extension version in init payload for footer display', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const initMsg = sidebar.posted.find((m) => m.type === 'init');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.1.1');
 
     controller.dispose();
   });

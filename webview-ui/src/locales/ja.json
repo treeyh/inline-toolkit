@@ -39,7 +39,6 @@
   "ts.inputPlaceholder": "10/13/16/19桁の数値",
   "ts.dateInputLabel": "日時入力",
   "ts.dateInputPlaceholder": "YYYY-MM-DD HH:mm:ss(.SSS)",
-  "ts.pickDate": "日時ピッカーを開く",
   "ts.targetTz": "変換先タイムゾーン",
   "ts.sourceTz": "入力日時のタイムゾーン",
   "ts.localSystem": "システムローカル",

@@ -43,11 +43,12 @@
   }
 
   const parsedBaseWall = $derived(parseWallClockString(draft.baseDateTime));
-  const baseUtcDate = $derived.by(() => {
-    if (!parsedBaseWall) return new Date();
+  const validBaseUtcDate = $derived.by(() => {
+    if (!parsedBaseWall) return null;
     const resolved = wallClockToUtcDate(parsedBaseWall, draft.baseZone);
-    return Number.isNaN(resolved.getTime()) ? new Date() : resolved;
+    return Number.isNaN(resolved.getTime()) ? null : resolved;
   });
+  const offsetRefDate = $derived(validBaseUtcDate ?? new Date());
 
   const searchMatches = $derived(searchTimezones(searchQuery, i18n.locale, 50, allIanaZones));
 
@@ -110,18 +111,18 @@
         class="w-full px-2 py-1.5 text-xs vsc-input cursor-pointer"
       >
         {#if !allIanaZones.includes(draft.baseZone)}
-          <option value={draft.baseZone}>{formatIanaZoneWithOffset(draft.baseZone, baseUtcDate)}</option>
+          <option value={draft.baseZone}>{formatIanaZoneWithOffset(draft.baseZone, offsetRefDate)}</option>
         {/if}
         <optgroup label={i18n.t('ts.groupPopular')}>
           {#each popularZoneIds as tzId (tzId)}
             <option value={tzId}>
-              {getTimezoneDisplayName(tzId, i18n.locale)} ({tzId} · {formatUtcOffset(getTimezoneOffsetMinutes(baseUtcDate, tzId))})
+              {getTimezoneDisplayName(tzId, i18n.locale)} ({tzId} · {formatUtcOffset(getTimezoneOffsetMinutes(offsetRefDate, tzId))})
             </option>
           {/each}
         </optgroup>
         <optgroup label={i18n.t('ts.groupAll')}>
           {#each remainingZones as tzId (tzId)}
-            <option value={tzId}>{formatIanaZoneWithOffset(tzId, baseUtcDate)}</option>
+            <option value={tzId}>{formatIanaZoneWithOffset(tzId, offsetRefDate)}</option>
           {/each}
         </optgroup>
       </select>
@@ -151,7 +152,7 @@
         {#if searchMatches.length > 0}
           {#each searchMatches as item (item.id)}
             {@const exists = draft.compareIds.includes(item.id)}
-            {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(baseUtcDate, item.id))}
+            {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(offsetRefDate, item.id))}
             <button
               type="button"
               onmousedown={() => addCompareZone(item.id)}
@@ -183,13 +184,14 @@
   </div>
 
   <!-- Comparison Cards -->
-  <div class="grid gap-2" class:grid-cols-2={isWide} class:grid-cols-1={!isWide}>
-    {#each draft.compareIds as tzId (tzId)}
-      {@const starred = settings.time.favoriteTimezones.includes(tzId)}
-      {@const formatted = formatInZone(baseUtcDate, tzId, false)}
-      {@const [dateStr, timeStr] = formatted.split(' ')}
-      {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(baseUtcDate, tzId))}
-      {@const dst = getDstStatus(baseUtcDate, tzId)}
+  {#if validBaseUtcDate}
+    <div class="grid gap-2" class:grid-cols-2={isWide} class:grid-cols-1={!isWide}>
+      {#each draft.compareIds as tzId (tzId)}
+        {@const starred = settings.time.favoriteTimezones.includes(tzId)}
+        {@const formatted = formatInZone(validBaseUtcDate, tzId, false)}
+        {@const [dateStr, timeStr] = formatted.split(' ')}
+        {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(validBaseUtcDate, tzId))}
+        {@const dst = getDstStatus(validBaseUtcDate, tzId)}
       <div class="vsc-card p-2 space-y-1">
         <div class="flex items-center justify-between gap-1.5">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -252,6 +254,9 @@
           </div>
         </div>
       </div>
-    {/each}
-  </div>
+      {/each}
+    </div>
+  {:else if draft.baseDateTime.trim()}
+    <div class="vsc-card p-3 text-xs text-vsc-error">{i18n.t('ts.invalidDate')}</div>
+  {/if}
 </div>

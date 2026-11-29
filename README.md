@@ -18,7 +18,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 ---
 
-## Features (v0.1.0)
+## Features (v0.1.1)
 
 ### 1. Inline Code Hover Preview
 - **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
@@ -42,7 +42,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 #### Timestamp Converter (`timestamp`)
 - **Live Unix Clock**: Real-time `s` / `ms` switch with **Pause / Resume** (freezing the exact instant for lossless unit switching), one-click **Copy**, and **Insert**.
 - **Timestamp → Date**: Auto-detects or manually selects `s` (10d) / `ms` (13d) / `μs` (16d) / `ns` (19d) with BigInt sub-millisecond precision, full IANA target timezone selector (Local + ★ Favorites + Popular + All IANA), DST indicator, custom format output, ISO 8601 with offset, UTC ISO 8601, and localized relative time & weekday (`Intl.RelativeTimeFormat`).
-- **Date → Timestamp**: Text input (`YYYY-MM-DD HH:mm:ss(.SSS)`) + native date/time picker, source IANA timezone with iterative DST-accurate UTC resolution, outputting `s` / `ms` / `μs` / `ns` + UTC & offset ISO 8601.
+- **Date → Timestamp**: Text input (`YYYY-MM-DD HH:mm:ss(.SSS)`), source IANA timezone with dynamic `UTC±` offsets and iterative DST-accurate UTC resolution, outputting `s` / `ms` / `μs` / `ns` + UTC & offset ISO 8601.
 - **`⇅` One-Click Swap**: Flips direction while carrying over the converted value and selected timezone.
 
 #### Timezone Converter (`timezone`)
@@ -51,7 +51,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **★ Favorite Sync**: Starring or unstarring a timezone syncs immediately to `inlineToolkit.time.favoriteTimezones`, updating the Settings page, Timestamp timezone dropdown, and Code Hover preview.
 
 #### UUID Generator & Parser (`uuid`)
-- **Generate**: RFC 9562 monotonic **UUID v7** (default) and random **UUID v4** (`1–100` batch), with uppercase, hyphen, and quote (`none` / `'...'` / `"..."`) formatting, plus single or batch **Insert** / **Copy**.
+- **Generate**: Random **UUID v4** (default) and RFC 9562 monotonic **UUID v7** (`1–100` batch), with uppercase, hyphen, and quote (`none` / `'...'` / `"..."`) formatting, plus single or batch **Insert** / **Copy**.
 - **Parse / Verify**: Validates standard and compact (32-hex) UUIDs, identifies version and variant, and decodes embedded timestamps from UUID v7.
 
 #### Password Generator (`password`)
@@ -85,7 +85,7 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Starred IANA timezones synced across panel and hover |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Default format template (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Default unit for quick timestamp insert and live clock (`s` or `ms`) |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | Default UUID version for quick insert (`v7` or `v4`) |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | Default UUID version for quick insert (`v4` or `v7`) |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | Format quick-inserted UUIDs in uppercase |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | Include hyphens in quick-inserted UUIDs |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | Quote style for quick-inserted UUIDs (`none`, `single`, `double`) |
@@ -119,7 +119,7 @@ Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Sh
 
 ### From a Local `.vsix` Package
 1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.1.0.vsix`.
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.1.1.vsix`.
 
 ---
 

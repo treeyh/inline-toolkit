@@ -18,7 +18,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ---
 
-## Funciones (v0.1.0)
+## Funciones (v0.1.1)
 
 ### 1. Vista previa Hover en el código
 - **Marcas temporales (`10 / 13 / 16 / 19` dígitos)**: Pasa el cursor sobre marcas temporales Unix en segundos, milisegundos, microsegundos o nanosegundos (filtradas por `inlineToolkit.hover.timestampYearRange`, por defecto `[2000, 2100]`, para evitar falsos positivos con números de teléfono o pedido) para ver:
@@ -42,7 +42,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 #### Conversor de marca temporal (`timestamp`)
 - **Reloj Unix en vivo**: Cambio en tiempo real entre `s` y `ms` con **Pausar / Reanudar** (congela el instante exacto para cambiar de unidad sin pérdida), además de **Copiar** e **Insertar** en un clic.
 - **Marca temporal → Fecha**: Detección automática o selección manual de `s` (10d) / `ms` (13d) / `μs` (16d) / `ns` (19d) con precisión submilisegundo mediante `BigInt`, selector completo de zonas IANA (Local + ★ Favoritas + Populares + Todas las IANA), indicador DST, formato personalizado, ISO 8601 con desplazamiento, UTC ISO 8601 y tiempo relativo + día de la semana (`Intl.RelativeTimeFormat`).
-- **Fecha → Marca temporal**: Entrada de texto (`YYYY-MM-DD HH:mm:ss(.SSS)`) + selector nativo de fecha y hora, zona horaria IANA de origen con resolución iterativa exacta de horario de verano (DST), devolviendo `s` / `ms` / `μs` / `ns` + ISO 8601 UTC y con desplazamiento.
+- **Fecha → Marca temporal**: Entrada de texto (`YYYY-MM-DD HH:mm:ss(.SSS)`), zona horaria IANA de origen con desplazamiento `UTC±` dinámico y resolución iterativa exacta de horario de verano (DST), devolviendo `s` / `ms` / `μs` / `ns` + ISO 8601 UTC y con desplazamiento.
 - **Intercambio rápido `⇅`**: Invierte la dirección trasladando el valor convertido y la zona seleccionada.
 
 #### Zonas horarias (`timezone`)
@@ -51,7 +51,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Sincronización con ★ Favoritas**: Marcar o desmarcar una zona se sincroniza inmediatamente con `inlineToolkit.time.favoriteTimezones`, actualizando Ajustes, el selector de Marcas temporales y la vista Hover.
 
 #### Generador y analizador UUID (`uuid`)
-- **Generar**: **UUID v7** monotónico (RFC 9562, predeterminado) y **UUID v4** aleatorio en lotes de `1–100`, con opciones de mayúsculas, guiones y comillas (`none` / `'...'` / `"..."`), además de **Insertar** / **Copiar** individual o en lote.
+- **Generar**: **UUID v4** aleatorio (predeterminado) y **UUID v7** monotónico (RFC 9562) en lotes de `1–100`, con opciones de mayúsculas, guiones y comillas (`none` / `'...'` / `"..."`), además de **Insertar** / **Copiar** individual o en lote.
 - **Analizar / Verificar**: Valida UUID estándar y compactos (32 hex), identifica versión y variante, y decodifica la marca temporal incrustada en UUID v7.
 
 #### Generador de contraseñas (`password`)
@@ -85,7 +85,7 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Zonas IANA favoritas sincronizadas entre panel y Hover |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Plantilla de formato de fecha/hora (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Unidad predeterminada para inserción rápida y reloj en vivo (`s` o `ms`) |
-| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | Versión UUID predeterminada para inserción rápida (`v7` o `v4`) |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v4"` | Versión UUID predeterminada para inserción rápida (`v4` o `v7`) |
 | `inlineToolkit.uuid.uppercase` | `boolean` | `false` | Formatear en mayúsculas los UUID insertados rápidamente |
 | `inlineToolkit.uuid.hyphens` | `boolean` | `true` | Incluir guiones en los UUID insertados rápidamente |
 | `inlineToolkit.uuid.quote` | `string` | `"none"` | Estilo de comillas para UUID insertados rápidamente (`none`, `single`, `double`) |
@@ -119,7 +119,7 @@ Busca **`Inline Toolkit`** en la vista de Extensiones (`Ctrl+Shift+X` / `Cmd+Shi
 
 ### Desde un paquete `.vsix` local
 1. Abre la paleta de comandos (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.1.0.vsix`.
+2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.1.1.vsix`.
 
 ---
 

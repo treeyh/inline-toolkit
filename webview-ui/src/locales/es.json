@@ -39,7 +39,6 @@
   "ts.inputPlaceholder": "Marca de 10/13/16/19 dígitos",
   "ts.dateInputLabel": "Fecha y hora",
   "ts.dateInputPlaceholder": "YYYY-MM-DD HH:mm:ss(.SSS)",
-  "ts.pickDate": "Selector de fecha y hora",
   "ts.targetTz": "Zona horaria destino",
   "ts.sourceTz": "Zona horaria de origen",
   "ts.localSystem": "Zona local del sistema",
