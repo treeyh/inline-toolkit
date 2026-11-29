@@ -1,0 +1,751 @@
+<script lang="ts">
+  import type { Component } from 'svelte';
+  import { ALL_TOOL_CATEGORIES, SETTINGS_SEARCH_INDEX, TOTAL_TOOL_COUNT } from '@shared/catalog';
+  import { resolveLocale } from '@shared/locales';
+  import {
+    applySettingsDiffToDraft,
+    type PanelAction,
+    type PanelDraftState,
+    type SmartDetectPayload,
+    type ToolId,
+    type ViewMode,
+  } from '@shared/protocol';
+  import {
+    createDefaultSettings,
+    type FlatSettingKey,
+    type InlineToolkitSettings,
+  } from '@shared/settings';
+  import {
+    formatInZone,
+    getSystemTimezone,
+    LOCAL_TIMEZONE_SENTINEL,
+  } from '@shared/tools/timezone';
+  import { i18n } from './lib/i18n.svelte';
+  import {
+    onExtensionMessage,
+    postToExtension,
+    readPersistedDraft,
+    writePersistedDraft,
+  } from './lib/vscode';
+
+  // Lazy dynamic imports so Vite splits every tool into its own async chunk
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const toolLoaders: Record<ToolId, () => Promise<{ default: Component<any> }>> = {
+    timestamp: () => import('./tools/TimestampTool.svelte'),
+    timezone: () => import('./tools/TimezoneTool.svelte'),
+    uuid: () => import('./tools/UuidTool.svelte'),
+    password: () => import('./tools/PasswordTool.svelte'),
+    settings: () => import('./tools/SettingsView.svelte'),
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const loadedTools = new Map<ToolId, Component<any>>();
+
+  function createInitialDraft(baseSettings: InlineToolkitSettings): PanelDraftState {
+    const now = new Date();
+    const localTz = getSystemTimezone();
+    return {
+      activeTool: 'timestamp',
+      timestamp: {
+        direction: 'toDate',
+        tsInput:
+          baseSettings.time.defaultUnit === 'ms'
+            ? String(now.getTime())
+            : String(Math.floor(now.getTime() / 1000)),
+        tsUnit: 'auto',
+        targetTz: LOCAL_TIMEZONE_SENTINEL,
+        dateInput: formatInZone(now, localTz, false),
+        sourceTz: LOCAL_TIMEZONE_SENTINEL,
+      },
+      timezone: {
+        baseZone: localTz,
+        baseDateTime: formatInZone(now, localTz, false).replace(' ', 'T'),
+        compareIds: Array.from(
+          new Set([...baseSettings.time.favoriteTimezones, 'UTC', 'America/New_York', 'Asia/Tokyo'])
+        ).slice(0, 5),
+      },
+      uuid: {
+        mode: 'gen',
+        parseInput: '',
+        count: 5,
+        version: baseSettings.uuid.defaultVersion,
+        uppercase: baseSettings.uuid.uppercase,
+        hyphens: baseSettings.uuid.hyphens,
+        quote: baseSettings.uuid.quote,
+      },
+      password: {
+        length: baseSettings.password.defaultLength,
+        batch: baseSettings.password.defaultCandidateCount,
+        useUpper: true,
+        useLower: true,
+        useNum: true,
+        useSym: true,
+        excludeAmbiguous: baseSettings.password.excludeAmbiguous,
+      },
+    };
+  }
+
+  function mergeDraft(
+    incoming: PanelDraftState | undefined,
+    baseSettings: InlineToolkitSettings
+  ): PanelDraftState {
+    const fallback = createInitialDraft(baseSettings);
+    if (!incoming) return fallback;
+    const mergedTimezone = { ...fallback.timezone!, ...incoming.timezone };
+    mergedTimezone.compareIds = Array.from(new Set(mergedTimezone.compareIds));
+    return {
+      activeTool: incoming.activeTool ?? fallback.activeTool,
+      timestamp: { ...fallback.timestamp!, ...incoming.timestamp },
+      timezone: mergedTimezone,
+      uuid: { ...fallback.uuid!, ...incoming.uuid },
+      password: { ...fallback.password!, ...incoming.password },
+    };
+  }
+
+  let viewMode = $state<ViewMode>('sidebar');
+  let hostLanguage = $state<string>(navigator.language || 'en');
+  let settings = $state<InlineToolkitSettings>(createDefaultSettings());
+  let wideOpen = $state(false);
+  let draft = $state<PanelDraftState>(mergeDraft(readPersistedDraft(), createDefaultSettings()));
+  let smartBanner = $state<SmartDetectPayload | null>(null);
+  let drawerOpen = $state(false);
+  let searchQuery = $state('');
+  let searchFocused = $state(false);
+  let highlightSettingId = $state<string | null>(null);
+  let localToast = $state<string | null>(null);
+  let localToastTimer: number | undefined;
+  let syncTimer: number | undefined;
+  let pendingSyncDraft: PanelDraftState | null = null;
+  let highlightTimer: number | undefined;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let loadedTool = $state<{ id: ToolId; component: Component<any> } | null>(null);
+  let loadingTool = $state(false);
+
+  const isWide = $derived(viewMode === 'editor');
+  const showSidebarPlaceholder = $derived(viewMode === 'sidebar' && wideOpen);
+
+  function showLocalToast(msg: string): void {
+    localToast = msg;
+    if (localToastTimer !== undefined) window.clearTimeout(localToastTimer);
+    localToastTimer = window.setTimeout(() => {
+      localToastTimer = undefined;
+      localToast = null;
+    }, 2200);
+  }
+
+  function clearSyncTimer(): void {
+    if (syncTimer !== undefined) {
+      window.clearTimeout(syncTimer);
+      syncTimer = undefined;
+    }
+    pendingSyncDraft = null;
+  }
+
+  function flushPendingDraftSync(): void {
+    if (syncTimer !== undefined && pendingSyncDraft) {
+      window.clearTimeout(syncTimer);
+      syncTimer = undefined;
+      const toSend = pendingSyncDraft;
+      pendingSyncDraft = null;
+      if (!(viewMode === 'sidebar' && wideOpen)) {
+        postToExtension({ type: 'syncDraft', draft: toSend });
+      }
+    }
+  }
+
+  function persistDraft(next: PanelDraftState): void {
+    draft = next;
+    writePersistedDraft(next);
+    pendingSyncDraft = next;
+    if (syncTimer !== undefined) window.clearTimeout(syncTimer);
+    syncTimer = window.setTimeout(() => {
+      syncTimer = undefined;
+      const toSend = pendingSyncDraft ?? next;
+      pendingSyncDraft = null;
+      postToExtension({ type: 'syncDraft', draft: toSend });
+    }, 180);
+  }
+
+  function handleExpandToWide(): void {
+    clearSyncTimer();
+    postToExtension({ type: 'expandToWide', draft });
+  }
+
+  function handleCollapseToSidebar(): void {
+    clearSyncTimer();
+    postToExtension({ type: 'collapseToSidebar', draft });
+  }
+
+  async function ensureToolLoaded(toolId: ToolId): Promise<void> {
+    const cached = loadedTools.get(toolId);
+    if (cached) {
+      loadedTool = { id: toolId, component: cached };
+      loadingTool = false;
+      return;
+    }
+    loadingTool = true;
+    const mod = await toolLoaders[toolId]();
+    loadedTools.set(toolId, mod.default);
+    if (draft.activeTool === toolId) {
+      loadedTool = { id: toolId, component: mod.default };
+      loadingTool = false;
+    }
+  }
+
+  function switchTool(toolId: ToolId): void {
+    drawerOpen = false;
+    persistDraft({ ...draft, activeTool: toolId });
+    void ensureToolLoaded(toolId);
+  }
+
+  function applySmartPayload(payload: SmartDetectPayload): void {
+    if (payload.kind === 'timestamp') {
+      persistDraft({
+        ...draft,
+        activeTool: 'timestamp',
+        timestamp: {
+          ...draft.timestamp!,
+          direction: 'toDate',
+          tsInput: payload.value,
+          tsUnit: 'auto',
+        },
+      });
+      void ensureToolLoaded('timestamp');
+    } else {
+      persistDraft({
+        ...draft,
+        activeTool: 'uuid',
+        uuid: {
+          ...draft.uuid!,
+          mode: 'parse',
+          parseInput: payload.value,
+        },
+      });
+      void ensureToolLoaded('uuid');
+    }
+    smartBanner = null;
+  }
+
+  function handleSmartDetect(payload: SmartDetectPayload | null): void {
+    if (!payload || settings.smartDetect.mode === 'off') {
+      smartBanner = null;
+      return;
+    }
+    if (settings.smartDetect.mode === 'auto') {
+      applySmartPayload(payload);
+      return;
+    }
+    smartBanner = payload;
+  }
+
+  function handlePanelAction(action: PanelAction): void {
+    if (action.type === 'openTimestamp') {
+      applySmartPayload({ kind: 'timestamp', value: action.value, source: 'selection' });
+    } else if (action.type === 'openUuidParse') {
+      applySmartPayload({ kind: 'uuid', value: action.value, source: 'selection' });
+    } else if (action.type === 'switchTool') {
+      switchTool(action.toolId);
+    }
+  }
+
+  function handleUpdateSetting(key: FlatSettingKey, value: unknown): void {
+    postToExtension({ type: 'updateSetting', key, value });
+  }
+
+  function handleCopy(text: string): void {
+    postToExtension({ type: 'copy', text });
+  }
+
+  function handleInsert(text: string): void {
+    postToExtension({ type: 'insert', text });
+  }
+
+  function handleInsertBatch(values: string[]): void {
+    postToExtension({ type: 'insertBatch', values });
+  }
+
+  // Load locale chunk whenever language setting or VS Code host language changes
+  $effect(() => {
+    const resolved = resolveLocale(settings.ui.language, hostLanguage);
+    void i18n.setLocale(resolved);
+  });
+
+  // Load active tool chunk lazily
+  $effect(() => {
+    void ensureToolLoaded(draft.activeTool);
+  });
+
+  // Subscribe to Extension Host messages
+  $effect(() => {
+    const unsubscribe = onExtensionMessage((msg) => {
+      switch (msg.type) {
+        case 'init': {
+          viewMode = msg.viewMode;
+          hostLanguage = msg.hostLanguage;
+          settings = msg.settings;
+          wideOpen = msg.wideOpen;
+          draft = mergeDraft(msg.draft ?? readPersistedDraft(), msg.settings);
+          writePersistedDraft(draft);
+          void ensureToolLoaded(draft.activeTool);
+          if (msg.viewMode === 'sidebar' && msg.wideOpen) {
+            clearSyncTimer();
+            smartBanner = null;
+          } else if (msg.action) {
+            handlePanelAction(msg.action);
+          } else if (msg.smartDetect) {
+            handleSmartDetect(msg.smartDetect);
+          }
+          break;
+        }
+        case 'settingsUpdated': {
+          const prev = settings;
+          const next = msg.settings;
+          settings = next;
+          if (next.smartDetect.mode !== 'banner') {
+            smartBanner = null;
+          }
+          const synced = applySettingsDiffToDraft(draft, prev, next);
+          if (synced.changed) {
+            draft = synced.draft;
+            writePersistedDraft(synced.draft);
+          }
+          break;
+        }
+        case 'wideStateChanged': {
+          wideOpen = msg.wideOpen;
+          if (msg.wideOpen && viewMode === 'sidebar') {
+            clearSyncTimer();
+          }
+          break;
+        }
+        case 'smartDetect': {
+          handleSmartDetect(msg.payload);
+          break;
+        }
+        case 'action': {
+          handlePanelAction(msg.action);
+          break;
+        }
+        case 'draftSync': {
+          clearSyncTimer();
+          draft = mergeDraft(msg.draft, settings);
+          writePersistedDraft(draft);
+          void ensureToolLoaded(draft.activeTool);
+          break;
+        }
+      }
+    });
+
+    const handlePageHide = () => {
+      flushPendingDraftSync();
+    };
+    window.addEventListener('pagehide', handlePageHide);
+
+    postToExtension({ type: 'ready' });
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      flushPendingDraftSync();
+      if (localToastTimer !== undefined) {
+        window.clearTimeout(localToastTimer);
+        localToastTimer = undefined;
+      }
+      if (highlightTimer !== undefined) {
+        window.clearTimeout(highlightTimer);
+        highlightTimer = undefined;
+      }
+      unsubscribe();
+    };
+  });
+
+  // Global search across current locale + English
+  const searchResults = $derived.by(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return { tools: [], settings: [] };
+
+    const tools: Array<{ id: string; name: string; cat: string; mvp: boolean }> = [];
+    for (const cat of ALL_TOOL_CATEGORIES) {
+      const catName = i18n.t(cat.key);
+      const catEn = i18n.tEn(cat.key);
+      for (const item of cat.items) {
+        const localName = i18n.t(`tool.${item.id}`);
+        const enName = i18n.tEn(`tool.${item.id}`);
+        if (
+          localName.toLowerCase().includes(q) ||
+          enName.toLowerCase().includes(q) ||
+          item.id.includes(q) ||
+          catName.toLowerCase().includes(q) ||
+          catEn.toLowerCase().includes(q)
+        ) {
+          tools.push({ id: item.id, name: localName, cat: catName, mvp: item.mvp });
+        }
+      }
+    }
+
+    const matchedSettings = SETTINGS_SEARCH_INDEX.filter((entry) => {
+      const localName = i18n.t(entry.nameKey).toLowerCase();
+      const enName = i18n.tEn(entry.nameKey).toLowerCase();
+      return localName.includes(q) || enName.includes(q) || entry.key.toLowerCase().includes(q);
+    });
+
+    return { tools, settings: matchedSettings };
+  });
+
+  function selectSearchTool(id: string, mvp: boolean): void {
+    searchQuery = '';
+    searchFocused = false;
+    if (mvp) {
+      switchTool(id as ToolId);
+    } else {
+      showLocalToast(i18n.t('toast.planned', { name: i18n.t(`tool.${id}`) }));
+    }
+  }
+
+  function selectSearchSetting(elId: string): void {
+    searchQuery = '';
+    searchFocused = false;
+    highlightSettingId = null;
+    if (highlightTimer !== undefined) {
+      window.clearTimeout(highlightTimer);
+    }
+    switchTool('settings');
+    highlightTimer = window.setTimeout(() => {
+      highlightTimer = undefined;
+      highlightSettingId = elId;
+    }, 60);
+  }
+</script>
+
+{#if showSidebarPlaceholder}
+  <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3 bg-vsc-sidebar">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-mono font-bold text-sm bg-vsc-hover text-vsc-accent border border-vsc-border">
+      {'{⚡}'}
+    </div>
+    <div class="text-xs font-medium text-vsc-fg">{i18n.t('wide.placeholder')}</div>
+    <button
+      type="button"
+      onclick={() => postToExtension({ type: 'collapseToSidebar' })}
+      class="px-3 py-1.5 text-xs font-medium vsc-btn-primary cursor-pointer"
+    >
+      {i18n.t('footer.collapse')}
+    </button>
+  </div>
+{:else}
+  <div
+    class="h-full w-full flex flex-col min-h-0 relative bg-vsc-sidebar"
+    class:max-w-4xl={isWide}
+    class:mx-auto={isWide}
+    class:border-x={isWide}
+    class:border-vsc-border={isWide}
+  >
+    <!-- 1. Global Search -->
+    <div class="p-2 pb-1.5 shrink-0 relative">
+      <div class="relative">
+        <svg
+          class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-vsc-muted"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input
+          type="text"
+          value={searchQuery}
+          onfocus={() => (searchFocused = true)}
+          onblur={() => window.setTimeout(() => (searchFocused = false), 150)}
+          oninput={(e) => (searchQuery = (e.currentTarget as HTMLInputElement).value)}
+          placeholder={i18n.t('search.placeholder')}
+          class="w-full pl-8 pr-7 py-1.5 text-xs vsc-input"
+          autocomplete="off"
+        />
+        {#if searchQuery}
+          <button
+            type="button"
+            onclick={() => (searchQuery = '')}
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-xs opacity-60 hover:opacity-100 cursor-pointer"
+          >
+            ✕
+          </button>
+        {/if}
+      </div>
+
+      {#if searchFocused && searchQuery.trim()}
+        <div
+          class="absolute left-2 right-2 top-[40px] z-40 rounded-md shadow-xl border border-vsc-widget-border bg-vsc-widget max-h-64 overflow-y-auto py-1"
+        >
+          {#if searchResults.tools.length > 0}
+            <div class="px-2.5 py-1 text-[10px] font-semibold uppercase text-vsc-muted">
+              {i18n.t('search.tools')}
+            </div>
+            {#each searchResults.tools as m (m.id)}
+              <button
+                type="button"
+                onmousedown={() => selectSearchTool(m.id, m.mvp)}
+                class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-vsc-hover cursor-pointer"
+              >
+                <div class="truncate">
+                  <span class="font-medium text-vsc-fg">{m.name}</span>
+                  <span class="ml-1.5 text-[10px] text-vsc-muted">{m.cat}</span>
+                </div>
+                <span class="text-[10px] shrink-0" class:text-vsc-accent={m.mvp} class:text-vsc-muted={!m.mvp}>
+                  {m.mvp ? i18n.t('search.open') : i18n.t('common.planned')}
+                </span>
+              </button>
+            {/each}
+          {/if}
+
+          {#if searchResults.settings.length > 0}
+            <div class="px-2.5 py-1 text-[10px] font-semibold uppercase border-t border-vsc-border mt-1 pt-1.5 text-vsc-muted">
+              ⚙ {i18n.t('search.settings')}
+            </div>
+            {#each searchResults.settings as s (s.elId)}
+              <button
+                type="button"
+                onmousedown={() => selectSearchSetting(s.elId)}
+                class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-vsc-hover cursor-pointer"
+              >
+                <div class="truncate">
+                  <span class="font-medium text-vsc-fg">{i18n.t(s.nameKey)}</span>
+                  <div class="font-mono text-[10px] opacity-65 truncate">{s.key}</div>
+                </div>
+                <span class="text-[10px] shrink-0 text-vsc-accent">{i18n.t('search.locate')}</span>
+              </button>
+            {/each}
+          {/if}
+
+          {#if searchResults.tools.length === 0 && searchResults.settings.length === 0}
+            <div class="px-3 py-2 text-xs text-vsc-muted">
+              {i18n.t('search.empty', { q: searchQuery.trim() })}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    <!-- 2. Quick Navigation Bar -->
+    <nav class="px-2 pb-2 flex items-center gap-1 border-b border-vsc-border shrink-0 overflow-x-auto no-scrollbar">
+      {#each ['timestamp', 'timezone', 'uuid', 'password'] as const as tab (tab)}
+        <button
+          type="button"
+          onclick={() => switchTool(tab)}
+          class="px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          class:bg-vsc-accent={draft.activeTool === tab}
+          class:text-vsc-accent-fg={draft.activeTool === tab}
+          class:text-vsc-muted={draft.activeTool !== tab}
+        >
+          {i18n.t(`nav.${tab}`)}
+        </button>
+      {/each}
+
+      <button
+        type="button"
+        onclick={() => (drawerOpen = true)}
+        class="px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 vsc-btn-sec"
+      >
+        ☰ <span>{i18n.t('nav.all')}</span>
+      </button>
+
+      <button
+        type="button"
+        onclick={() => switchTool('settings')}
+        class="ml-auto px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+        class:bg-vsc-accent={draft.activeTool === 'settings'}
+        class:text-vsc-accent-fg={draft.activeTool === 'settings'}
+        class:text-vsc-muted={draft.activeTool !== 'settings'}
+        title={i18n.t('nav.settings')}
+      >
+        ⚙{#if isWide}<span class="ml-1">{i18n.t('nav.settings')}</span>{/if}
+      </button>
+    </nav>
+
+    <!-- 3. Smart Detect Banner -->
+    {#if smartBanner}
+      <div class="mx-2 mt-2 px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2 text-xs shrink-0 bg-vsc-hover border border-vsc-focus">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="shrink-0">⚡</span>
+          <span class="truncate">
+            {i18n.t(smartBanner.source === 'selection' ? 'smart.srcSelection' : 'smart.srcClipboard')}
+            {i18n.t(smartBanner.kind === 'timestamp' ? 'smart.detectedTs' : 'smart.detectedUuid')}
+            <code class="font-mono opacity-90 ml-1">{smartBanner.value}</code>
+          </span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onclick={() => smartBanner && applySmartPayload(smartBanner)}
+            class="px-2 py-0.5 rounded text-[11px] font-medium vsc-btn-primary cursor-pointer whitespace-nowrap"
+          >
+            {i18n.t('smart.apply')}
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              if (smartBanner) {
+                postToExtension({ type: 'dismissSmartDetect', value: smartBanner.value });
+              }
+              smartBanner = null;
+            }}
+            class="px-1 opacity-70 hover:opacity-100 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    {/if}
+
+    <!-- 4. Lazy-Loaded Tool Workspace -->
+    <main class="flex-1 overflow-y-auto p-2 min-h-0">
+      {#if !i18n.ready || loadingTool || !loadedTool || loadedTool.id !== draft.activeTool}
+        <div class="p-4 text-xs text-vsc-muted">{i18n.t('common.loading')}</div>
+      {:else}
+        {@const ToolComp = loadedTool.component}
+        {#if draft.activeTool === 'timestamp'}
+          <ToolComp
+            {settings}
+            {isWide}
+            draft={draft.timestamp!}
+            onDraftChange={(next: NonNullable<PanelDraftState['timestamp']>) =>
+              persistDraft({ ...draft, timestamp: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+          />
+        {:else if draft.activeTool === 'timezone'}
+          <ToolComp
+            {settings}
+            {isWide}
+            draft={draft.timezone!}
+            onDraftChange={(next: NonNullable<PanelDraftState['timezone']>) =>
+              persistDraft({ ...draft, timezone: next })}
+            onUpdateSetting={handleUpdateSetting}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+          />
+        {:else if draft.activeTool === 'uuid'}
+          <ToolComp
+            {isWide}
+            draft={draft.uuid!}
+            onDraftChange={(next: NonNullable<PanelDraftState['uuid']>) =>
+              persistDraft({ ...draft, uuid: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onInsertBatch={handleInsertBatch}
+          />
+        {:else if draft.activeTool === 'password'}
+          <ToolComp
+            {settings}
+            {isWide}
+            draft={draft.password!}
+            onDraftChange={(next: NonNullable<PanelDraftState['password']>) =>
+              persistDraft({ ...draft, password: next })}
+            onUpdateSetting={handleUpdateSetting}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+          />
+        {:else if draft.activeTool === 'settings'}
+          <ToolComp
+            {settings}
+            highlightId={highlightSettingId}
+            onUpdateSetting={handleUpdateSetting}
+            onResetSettings={() => postToExtension({ type: 'resetSettings' })}
+            onOpenSettingsJson={() => postToExtension({ type: 'openSettingsJson' })}
+            onCopy={handleCopy}
+          />
+        {/if}
+      {/if}
+    </main>
+
+    <!-- 5. All Tools Directory Drawer (8 Categories, 35 Tools) -->
+    {#if drawerOpen}
+      <div class="absolute inset-0 z-30 flex flex-col bg-vsc-sidebar">
+        <div class="p-2.5 flex items-center justify-between border-b border-vsc-border shrink-0 gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-xs font-semibold truncate text-vsc-fg">
+              {i18n.t('drawer.title')}
+            </span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 bg-vsc-badge-bg text-vsc-badge-fg">
+              {ALL_TOOL_CATEGORIES.length} · {TOTAL_TOOL_COUNT}
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick={() => (drawerOpen = false)}
+            class="px-2 py-0.5 text-xs rounded vsc-btn-sec cursor-pointer shrink-0"
+          >
+            {i18n.t('common.back')}
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+          {#each ALL_TOOL_CATEGORIES as cat (cat.key)}
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-2 text-vsc-muted">
+                <span>{i18n.t(cat.key)}</span>
+                <span class="flex-1 h-px bg-vsc-border"></span>
+              </div>
+              <div class="grid gap-1.5" class:grid-cols-3={isWide} class:grid-cols-2={!isWide}>
+                {#each cat.items as item (item.id)}
+                  <button
+                    type="button"
+                    onclick={() => selectSearchTool(item.id, item.mvp)}
+                    class="text-left px-2 py-1.5 rounded border text-xs flex items-center justify-between gap-1 transition-colors cursor-pointer bg-vsc-editor text-vsc-fg"
+                    class:border-vsc-focus={item.mvp}
+                    class:border-vsc-border={!item.mvp}
+                    class:opacity-70={!item.mvp}
+                  >
+                    <span class="truncate font-medium">{i18n.t(`tool.${item.id}`)}</span>
+                    <span
+                      class="text-[9px] px-1 py-0.5 rounded shrink-0"
+                      class:bg-vsc-accent={item.mvp}
+                      class:text-vsc-accent-fg={item.mvp}
+                      class:bg-vsc-btn-sec={!item.mvp}
+                      class:text-vsc-muted={!item.mvp}
+                    >
+                      {item.mvp ? i18n.t('common.available') : i18n.t('common.planned')}
+                    </span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <!-- Local Non-Copy Toast -->
+    {#if localToast}
+      <div class="fixed bottom-10 right-3 z-50 px-2.5 py-1.5 rounded shadow-xl border border-vsc-widget-border bg-vsc-widget text-vsc-fg text-xs max-w-xs truncate">
+        ℹ {localToast}
+      </div>
+    {/if}
+
+    <!-- 6. Footer -->
+    <footer class="h-8 px-2.5 flex items-center justify-between border-t border-vsc-border text-[11px] shrink-0 gap-2 bg-vsc-sidebar">
+      <div class="flex items-center gap-1.5 min-w-0 text-vsc-muted">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span class="truncate">{i18n.t('footer.offline')}</span>
+      </div>
+
+      {#if isWide}
+        <button
+          type="button"
+          onclick={handleCollapseToSidebar}
+          class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
+        >
+          {i18n.t('footer.collapse')}
+        </button>
+      {:else}
+        <button
+          type="button"
+          onclick={handleExpandToWide}
+          class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
+        >
+          {i18n.t('footer.expand')}
+        </button>
+      {/if}
+    </footer>
+  </div>
+{/if}

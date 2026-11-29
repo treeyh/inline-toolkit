@@ -1,0 +1,449 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from '../../src/shared/protocol.js';
+
+interface MockWebviewHarness {
+  posted: ExtensionToWebviewMessage[];
+  receive: (msg: WebviewToExtensionMessage) => void;
+  disposeCount: () => number;
+  triggerDispose: () => void;
+  triggerVisibility: (visible: boolean) => void;
+  triggerViewState: (visible: boolean) => void;
+  revealCalls: Array<unknown[]>;
+  setViewColumn: (col: number | undefined) => void;
+}
+
+const configStore = new Map<string, unknown>();
+let configChangeListener:
+  | ((e: { affectsConfiguration: (section: string) => boolean }) => void)
+  | null = null;
+
+const harnesses = {
+  sidebar: null as MockWebviewHarness | null,
+  wide: null as MockWebviewHarness | null,
+  focusHook: null as (() => void) | null,
+};
+
+function createFakeWebview() {
+  const posted: ExtensionToWebviewMessage[] = [];
+  const revealCalls: Array<unknown[]> = [];
+  let messageListener: ((msg: WebviewToExtensionMessage) => void) | null = null;
+  let disposeListener: (() => void) | null = null;
+  let visibilityListener: (() => void) | null = null;
+  let viewStateListener: ((e: { webviewPanel: { visible: boolean } }) => void) | null = null;
+  let disposedListeners = 0;
+  let viewColumn: number | undefined = 1;
+
+  const webview = {
+    options: {},
+    html: '',
+    cspSource: 'https://test.vscode-cdn.net',
+    asWebviewUri: (uri: { path: string }) => ({ toString: () => `https://test.vscode-cdn.net${uri.path}` }),
+    postMessage: vi.fn((msg: ExtensionToWebviewMessage) => {
+      posted.push(msg);
+      return Promise.resolve(true);
+    }),
+    onDidReceiveMessage: vi.fn((cb: (msg: WebviewToExtensionMessage) => void, _thisArg?: unknown, disposables?: Array<{ dispose: () => void }>) => {
+      messageListener = cb;
+      const d = {
+        dispose: () => {
+          disposedListeners += 1;
+          if (messageListener === cb) messageListener = null;
+        },
+      };
+      disposables?.push(d);
+      return d;
+    }),
+  };
+
+  let visible = true;
+  const viewOrPanel = {
+    webview,
+    get visible() {
+      return visible;
+    },
+    get viewColumn() {
+      return viewColumn;
+    },
+    iconPath: undefined as unknown,
+    reveal: vi.fn((...args: unknown[]) => {
+      revealCalls.push(args);
+    }),
+    dispose: vi.fn(() => {
+      disposeListener?.();
+    }),
+    onDidChangeVisibility: vi.fn((cb: () => void, _thisArg?: unknown, disposables?: Array<{ dispose: () => void }>) => {
+      visibilityListener = cb;
+      const d = {
+        dispose: () => {
+          disposedListeners += 1;
+          if (visibilityListener === cb) visibilityListener = null;
+        },
+      };
+      disposables?.push(d);
+      return d;
+    }),
+    onDidChangeViewState: vi.fn(
+      (
+        cb: (e: { webviewPanel: { visible: boolean } }) => void,
+        _thisArg?: unknown,
+        disposables?: Array<{ dispose: () => void }>
+      ) => {
+        viewStateListener = cb;
+        const d = {
+          dispose: () => {
+            disposedListeners += 1;
+            if (viewStateListener === cb) viewStateListener = null;
+          },
+        };
+        disposables?.push(d);
+        return d;
+      }
+    ),
+    onDidDispose: vi.fn((cb: () => void, _thisArg?: unknown, disposables?: Array<{ dispose: () => void }>) => {
+      disposeListener = cb;
+      const d = {
+        dispose: () => {
+          disposedListeners += 1;
+          if (disposeListener === cb) disposeListener = null;
+        },
+      };
+      disposables?.push(d);
+      return d;
+    }),
+  };
+
+  const harness: MockWebviewHarness = {
+    posted,
+    receive: (msg) => messageListener?.(msg),
+    disposeCount: () => disposedListeners,
+    triggerDispose: () => disposeListener?.(),
+    triggerVisibility: (v) => {
+      visible = v;
+      visibilityListener?.();
+    },
+    triggerViewState: (v) => {
+      visible = v;
+      viewStateListener?.({ webviewPanel: { visible: v } });
+    },
+    revealCalls,
+    setViewColumn: (col) => {
+      viewColumn = col;
+    },
+  };
+
+  return { viewOrPanel, harness };
+}
+
+vi.mock('vscode', () => {
+  return {
+    Uri: {
+      joinPath: (base: { path: string }, ...segments: string[]) => ({
+        path: `${base.path}/${segments.join('/')}`,
+      }),
+    },
+    ViewColumn: { Active: -1, One: 1, Two: 2 },
+    ConfigurationTarget: { Global: 1, Workspace: 2 },
+    env: {
+      language: 'en',
+      clipboard: {
+        readText: vi.fn(async () => ''),
+        writeText: vi.fn(async () => undefined),
+      },
+    },
+    commands: {
+      executeCommand: vi.fn(async (cmd: string) => {
+        if (cmd === 'inlineToolkit.sidebarView.focus') {
+          harnesses.focusHook?.();
+        }
+      }),
+    },
+    workspace: {
+      getConfiguration: vi.fn(() => ({
+        get: (key: string, fallback?: unknown) =>
+          configStore.has(key) ? configStore.get(key) : fallback,
+        inspect: (key: string) => ({
+          globalValue: configStore.get(key),
+          workspaceValue: undefined,
+        }),
+        update: vi.fn(async (key: string, value: unknown) => {
+          if (value === undefined) {
+            configStore.delete(key);
+          } else {
+            configStore.set(key, value);
+          }
+        }),
+      })),
+      onDidChangeConfiguration: vi.fn(
+        (cb: (e: { affectsConfiguration: (section: string) => boolean }) => void) => {
+          configChangeListener = cb;
+          return {
+            dispose: () => {
+              if (configChangeListener === cb) configChangeListener = null;
+            },
+          };
+        }
+      ),
+    },
+    window: {
+      createWebviewPanel: vi.fn(() => {
+        const { viewOrPanel, harness } = createFakeWebview();
+        harnesses.wide = harness;
+        return viewOrPanel;
+      }),
+      showInformationMessage: vi.fn(),
+      showWarningMessage: vi.fn(),
+    },
+  };
+});
+
+import { InlineToolkitWebviewController } from '../../src/providers/webviewProvider.js';
+
+function createController() {
+  const storage = new Map<string, unknown>();
+  const context = {
+    extensionUri: { path: '/ext' },
+    globalState: {
+      get: (k: string) => storage.get(k),
+      update: vi.fn(async (k: string, v: unknown) => {
+        storage.set(k, v);
+      }),
+    },
+  } as never;
+
+  const editorTracker = {
+    getSelectedText: vi.fn(() => null),
+    insertValues: vi.fn(async () => true),
+  } as never;
+
+  return new InlineToolkitWebviewController(context, editorTracker);
+}
+
+describe('InlineToolkitWebviewController lifecycle and state sync', () => {
+  beforeEach(() => {
+    configStore.clear();
+    configChangeListener = null;
+    harnesses.sidebar = null;
+    harnesses.wide = null;
+    harnesses.focusHook = null;
+  });
+
+  it('delivers pendingAction on ready instead of dropping it when sidebar is newly resolved', async () => {
+    const controller = createController();
+    harnesses.focusHook = () => {
+      const { viewOrPanel, harness } = createFakeWebview();
+      harnesses.sidebar = harness;
+      controller.resolveWebviewView(viewOrPanel as never);
+    };
+
+    // Sidebar has never been opened; focus triggers resolveWebviewView, but JS has not sent ready yet.
+    await controller.openPanel({ type: 'openTimestamp', value: '1764310700' });
+
+    // Must NOT have posted action before ready
+    expect(harnesses.sidebar!.posted).toHaveLength(0);
+
+    // Once webview finishes loading and sends ready, init must carry the pending action
+    harnesses.sidebar!.receive({ type: 'ready' });
+    await vi.waitFor(() => {
+      expect(harnesses.sidebar!.posted.some((m) => m.type === 'init')).toBe(true);
+    });
+    const initMsg = harnesses.sidebar!.posted.find((m) => m.type === 'init');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.action : null).toEqual({
+      type: 'openTimestamp',
+      value: '1764310700',
+    });
+
+    controller.dispose();
+  });
+
+  it('preserves wide panel draft when sidebar placeholder triggers collapseToSidebar', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    // Expand from sidebar (activeTool: timestamp)
+    sidebar.receive({ type: 'expandToWide', draft: { activeTool: 'timestamp' } });
+    await vi.waitFor(() => expect(harnesses.wide).not.toBeNull());
+    harnesses.wide!.receive({ type: 'ready' });
+
+    // User switches to password tool in wide panel
+    harnesses.wide!.receive({ type: 'syncDraft', draft: { activeTool: 'password' } });
+
+    // User clicks "Collapse to sidebar" from sidebar placeholder (even if stale draft were included)
+    sidebar.receive({ type: 'collapseToSidebar', draft: { activeTool: 'timestamp' } });
+
+    await vi.waitFor(() => {
+      expect(sidebar.posted.some((m) => m.type === 'draftSync')).toBe(true);
+    });
+    const syncMsg = sidebar.posted.find((m) => m.type === 'draftSync');
+    expect(syncMsg && syncMsg.type === 'draftSync' ? syncMsg.draft.activeTool : null).toBe(
+      'password'
+    );
+
+    controller.dispose();
+  });
+
+  it('disposes per-panel listeners when wide panel closes', async () => {
+    const controller = createController();
+    await controller.openWidePanel();
+    const firstWide = harnesses.wide!;
+    expect(firstWide.disposeCount()).toBe(0);
+
+    firstWide.triggerDispose();
+    expect(firstWide.disposeCount()).toBeGreaterThanOrEqual(3);
+
+    controller.dispose();
+  });
+
+  it('retains pendingAction until ready when a hidden wide panel is revealed by hover', async () => {
+    const controller = createController();
+    await controller.openWidePanel();
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+    wide.posted.length = 0;
+
+    // User switches back to a code tab -> wide panel becomes hidden and VS Code releases its DOM
+    wide.triggerViewState(false);
+
+    // User clicks "Inspect in Panel" on a UUID v7 hover while wide panel is hidden
+    await controller.openPanel({
+      type: 'openUuidParse',
+      value: '019a9f82-3b1c-7d2a-8e4f-1a2b3c4d5e6f',
+    });
+
+    // Must NOT post action to a destroyed webview before it sends ready again
+    expect(wide.posted).toHaveLength(0);
+
+    // Rebuilt wide webview finishes booting and sends ready -> receives action in init
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+    const initMsg = wide.posted.find((m) => m.type === 'init');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.action : null).toEqual({
+      type: 'openUuidParse',
+      value: '019a9f82-3b1c-7d2a-8e4f-1a2b3c4d5e6f',
+    });
+
+    controller.dispose();
+  });
+
+  it('does not let placeholder sidebar ready steal pendingAction meant for wide panel', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+
+    // Open wide panel with a Hover action (wide panel has not sent ready yet)
+    await controller.openWidePanel({ type: 'openTimestamp', value: '1764310700' });
+    const wide = harnesses.wide!;
+
+    // Sidebar mounts/reloads while wide panel is open and posts ready first
+    sidebar.posted.length = 0;
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const sidebarInit = sidebar.posted.find((m) => m.type === 'init');
+    expect(sidebarInit && sidebarInit.type === 'init' ? sidebarInit.action : null).toBeNull();
+
+    // Wide panel then finishes booting and posts ready -> must still receive the pending action
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+    const wideInit = wide.posted.find((m) => m.type === 'init');
+    expect(wideInit && wideInit.type === 'init' ? wideInit.action : null).toEqual({
+      type: 'openTimestamp',
+      value: '1764310700',
+    });
+
+    controller.dispose();
+  });
+
+  it('ignores delayed syncDraft from sidebar while wide panel is active', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    await controller.openWidePanel();
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    wide.receive({ type: 'syncDraft', draft: { activeTool: 'uuid' } });
+
+    // Stale debounced syncDraft arrives late from sidebar
+    sidebar.receive({ type: 'syncDraft', draft: { activeTool: 'timestamp' } });
+
+    // Closing wide panel should sync 'uuid' back to sidebar, NOT the stale 'timestamp'
+    sidebar.posted.length = 0;
+    wide.triggerDispose();
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'draftSync')).toBe(true));
+    const syncMsg = sidebar.posted.find((m) => m.type === 'draftSync');
+    expect(syncMsg && syncMsg.type === 'draftSync' ? syncMsg.draft.activeTool : null).toBe('uuid');
+
+    controller.dispose();
+  });
+
+  it('syncs updated tool default settings into persisted draftState so reload does not revert them', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    sidebar.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'settings',
+        uuid: {
+          mode: 'gen',
+          parseInput: '',
+          count: 5,
+          version: 'v7',
+          uppercase: false,
+          hyphens: true,
+          quote: 'none',
+        },
+        password: {
+          length: 20,
+          batch: 5,
+          useUpper: true,
+          useLower: true,
+          useNum: true,
+          useSym: true,
+          excludeAmbiguous: true,
+        },
+      },
+    });
+
+    // User changes uuid.defaultVersion -> v4 and password.defaultLength -> 32
+    configStore.set('uuid.defaultVersion', 'v4');
+    configStore.set('password.defaultLength', 32);
+    configChangeListener?.({ affectsConfiguration: (s) => s === 'inlineToolkit' });
+
+    // Simulate sidebar reload (hide + re-show -> ready)
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const initMsg = sidebar.posted.find((m) => m.type === 'init');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.draft?.uuid?.version : null).toBe('v4');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.draft?.password?.length : null).toBe(32);
+
+    controller.dispose();
+  });
+
+  it('reveals an already-open wide panel in its existing viewColumn instead of moving it to ViewColumn.Active', async () => {
+    const controller = createController();
+    await controller.openWidePanel();
+    const wide = harnesses.wide!;
+    wide.setViewColumn(2);
+
+    await controller.openWidePanel();
+    expect(wide.revealCalls).toHaveLength(1);
+    expect(wide.revealCalls[0]?.[0]).not.toBe(-1); // Must not force ViewColumn.Active (-1)
+    expect(wide.revealCalls[0]?.[0]).toBe(2);
+
+    controller.dispose();
+  });
+});

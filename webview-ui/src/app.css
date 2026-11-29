@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vsc-sidebar: var(--vscode-sideBar-background, #252526);
+  --color-vsc-editor: var(--vscode-editor-background, #1e1e1e);
+  --color-vsc-widget: var(--vscode-editorWidget-background, #252526);
+  --color-vsc-widget-border: var(--vscode-editorWidget-border, #454545);
+  --color-vsc-hover: var(--vscode-list-hoverBackground, #2a2d2e);
+  --color-vsc-border: var(--vscode-panel-border, #3c3c3c);
+  --color-vsc-fg: var(--vscode-foreground, #cccccc);
+  --color-vsc-muted: var(--vscode-descriptionForeground, #8b8b8b);
+  --color-vsc-input-bg: var(--vscode-input-background, #3c3c3c);
+  --color-vsc-input-fg: var(--vscode-input-foreground, #e2e2e2);
+  --color-vsc-input-border: var(--vscode-input-border, #4d4d4d);
+  --color-vsc-accent: var(--vscode-button-background, #007acc);
+  --color-vsc-accent-hover: var(--vscode-button-hoverBackground, #1a8ad4);
+  --color-vsc-accent-fg: var(--vscode-button-foreground, #ffffff);
+  --color-vsc-btn-sec: var(--vscode-button-secondaryBackground, #3a3d41);
+  --color-vsc-btn-sec-hover: var(--vscode-button-secondaryHoverBackground, #45494e);
+  --color-vsc-btn-sec-fg: var(--vscode-button-secondaryForeground, #ffffff);
+  --color-vsc-focus: var(--vscode-focusBorder, #007fd4);
+  --color-vsc-badge-bg: var(--vscode-badge-background, #4d4d4d);
+  --color-vsc-badge-fg: var(--vscode-badge-foreground, #ffffff);
+  --color-vsc-error: var(--vscode-errorForeground, #f48771);
+  --font-mono: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  --font-sans: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-vsc-sidebar);
+  color: var(--color-vsc-fg);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, 0.4));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground, rgba(121, 121, 121, 0.7));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  height: 3px;
+}
+
+.vsc-input {
+  background-color: var(--color-vsc-input-bg);
+  color: var(--color-vsc-input-fg);
+  border: 1px solid var(--color-vsc-input-border);
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+.vsc-input:focus {
+  border-color: var(--color-vsc-focus);
+}
+
+.vsc-btn-primary {
+  background-color: var(--color-vsc-accent);
+  color: var(--color-vsc-accent-fg);
+  border-radius: 4px;
+  transition: background-color 0.12s ease;
+}
+
+.vsc-btn-primary:hover {
+  background-color: var(--color-vsc-accent-hover);
+}
+
+.vsc-btn-sec {
+  background-color: var(--color-vsc-btn-sec);
+  color: var(--color-vsc-btn-sec-fg);
+  border-radius: 4px;
+  transition: background-color 0.12s ease;
+}
+
+.vsc-btn-sec:hover {
+  background-color: var(--color-vsc-btn-sec-hover);
+}
+
+.vsc-card {
+  background-color: var(--color-vsc-editor);
+  border: 1px solid var(--color-vsc-border);
+  border-radius: 6px;
+}
+
+.vsc-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--color-vsc-btn-sec);
+  border: 1px solid var(--color-vsc-border);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.vsc-toggle[data-checked='true'] {
+  background-color: var(--color-vsc-accent);
+  border-color: var(--color-vsc-accent);
+}
+
+.vsc-toggle-knob {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--color-vsc-accent-fg);
+  transform: translateX(2px);
+  transition: transform 0.15s ease;
+}
+
+.vsc-toggle[data-checked='true'] .vsc-toggle-knob {
+  transform: translateX(16px);
+}
+
+input[type='range'],
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-vsc-accent);
+}
+
+@keyframes flashSetting {
+  0% {
+    box-shadow: 0 0 0 2px var(--color-vsc-focus);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.setting-highlight {
+  animation: flashSetting 1.4s ease-out;
+}

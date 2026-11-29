@@ -1,0 +1,306 @@
+{
+  "name": "inline-toolkit",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
+  "version": "0.1.0",
+  "publisher": "Treeyh",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/treeyh/inline-toolkit.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "toolkit",
+    "devtools",
+    "developer",
+    "timestamp",
+    "timezone",
+    "uuid",
+    "uuidv7",
+    "password",
+    "offline",
+    "hover"
+  ],
+  "l10n": "./l10n",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "inline-toolkit",
+          "title": "%viewContainer.title%",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "inline-toolkit": [
+        {
+          "type": "webview",
+          "id": "inlineToolkit.sidebarView",
+          "name": "%view.sidebar.name%"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "inlineToolkit.openPanel",
+        "title": "%command.openPanel%"
+      },
+      {
+        "command": "inlineToolkit.openWidePanel",
+        "title": "%command.openWidePanel%"
+      },
+      {
+        "command": "inlineToolkit.insertTimestamp",
+        "title": "%command.insertTimestamp%"
+      },
+      {
+        "command": "inlineToolkit.insertUuid",
+        "title": "%command.insertUuid%"
+      },
+      {
+        "command": "inlineToolkit.insertPassword",
+        "title": "%command.insertPassword%"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "inlineToolkit.openPanel",
+        "key": "ctrl+alt+shift+t",
+        "mac": "cmd+alt+shift+t"
+      }
+    ],
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "inlineToolkit.ui.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "zh-cn",
+            "zh-tw",
+            "es",
+            "ja",
+            "ko"
+          ],
+          "default": "auto",
+          "order": 1,
+          "description": "%config.ui.language%"
+        },
+        "inlineToolkit.ui.showCopyToast": {
+          "type": "boolean",
+          "default": true,
+          "order": 2,
+          "description": "%config.ui.showCopyToast%"
+        },
+        "inlineToolkit.panel.defaultLocation": {
+          "type": "string",
+          "enum": [
+            "sidebar",
+            "editor"
+          ],
+          "default": "sidebar",
+          "order": 3,
+          "description": "%config.panel.defaultLocation%"
+        },
+        "inlineToolkit.smartDetect.mode": {
+          "type": "string",
+          "enum": [
+            "banner",
+            "auto",
+            "off"
+          ],
+          "default": "banner",
+          "order": 4,
+          "description": "%config.smartDetect.mode%"
+        },
+        "inlineToolkit.smartDetect.readClipboard": {
+          "type": "boolean",
+          "default": true,
+          "order": 5,
+          "description": "%config.smartDetect.readClipboard%"
+        },
+        "inlineToolkit.hover.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 6,
+          "description": "%config.hover.enabled%"
+        },
+        "inlineToolkit.hover.detectTimestamp": {
+          "type": "boolean",
+          "default": true,
+          "order": 7,
+          "description": "%config.hover.detectTimestamp%"
+        },
+        "inlineToolkit.hover.detectUuidV7": {
+          "type": "boolean",
+          "default": true,
+          "order": 8,
+          "description": "%config.hover.detectUuidV7%"
+        },
+        "inlineToolkit.hover.timestampYearRange": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            2000,
+            2100
+          ],
+          "order": 9,
+          "description": "%config.hover.timestampYearRange%"
+        },
+        "inlineToolkit.hover.excludeLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "markdown",
+            "plaintext"
+          ],
+          "order": 10,
+          "description": "%config.hover.excludeLanguages%"
+        },
+        "inlineToolkit.time.favoriteTimezones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "UTC",
+            "America/New_York",
+            "Asia/Tokyo"
+          ],
+          "order": 11,
+          "description": "%config.time.favoriteTimezones%"
+        },
+        "inlineToolkit.time.defaultFormat": {
+          "type": "string",
+          "default": "YYYY-MM-DD HH:mm:ss",
+          "order": 12,
+          "description": "%config.time.defaultFormat%"
+        },
+        "inlineToolkit.time.defaultUnit": {
+          "type": "string",
+          "enum": [
+            "s",
+            "ms"
+          ],
+          "default": "ms",
+          "order": 13,
+          "description": "%config.time.defaultUnit%"
+        },
+        "inlineToolkit.uuid.defaultVersion": {
+          "type": "string",
+          "enum": [
+            "v7",
+            "v4"
+          ],
+          "default": "v7",
+          "order": 14,
+          "description": "%config.uuid.defaultVersion%"
+        },
+        "inlineToolkit.uuid.uppercase": {
+          "type": "boolean",
+          "default": false,
+          "order": 15,
+          "description": "%config.uuid.uppercase%"
+        },
+        "inlineToolkit.uuid.hyphens": {
+          "type": "boolean",
+          "default": true,
+          "order": 16,
+          "description": "%config.uuid.hyphens%"
+        },
+        "inlineToolkit.uuid.quote": {
+          "type": "string",
+          "enum": [
+            "none",
+            "single",
+            "double"
+          ],
+          "default": "none",
+          "order": 17,
+          "description": "%config.uuid.quote%"
+        },
+        "inlineToolkit.uuid.multiCursorUnique": {
+          "type": "boolean",
+          "default": true,
+          "order": 18,
+          "description": "%config.uuid.multiCursorUnique%"
+        },
+        "inlineToolkit.password.defaultLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "default": 20,
+          "order": 19,
+          "description": "%config.password.defaultLength%"
+        },
+        "inlineToolkit.password.defaultCandidateCount": {
+          "type": "integer",
+          "enum": [
+            1,
+            5,
+            10,
+            20
+          ],
+          "default": 5,
+          "order": 20,
+          "description": "%config.password.defaultCandidateCount%"
+        },
+        "inlineToolkit.password.excludeAmbiguous": {
+          "type": "boolean",
+          "default": true,
+          "order": 21,
+          "description": "%config.password.excludeAmbiguous%"
+        },
+        "inlineToolkit.password.symbols": {
+          "type": "string",
+          "default": "!@#$%^&*-_=+",
+          "order": 22,
+          "description": "%config.password.symbols%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build:extension": "node esbuild.mjs --production",
+    "build:extension:dev": "node esbuild.mjs",
+    "watch:extension": "node esbuild.mjs --watch",
+    "build:webview": "pnpm --filter inline-toolkit-webview build",
+    "build": "pnpm run build:extension && pnpm run build:webview",
+    "typecheck": "tsc --noEmit && pnpm --filter inline-toolkit-webview check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "vscode:prepublish": "pnpm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
+  }
+}

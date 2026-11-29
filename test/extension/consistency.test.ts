@@ -1,0 +1,86 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ALL_TOOL_CATEGORIES, SETTINGS_SEARCH_INDEX } from '../../src/shared/catalog.js';
+import { SUPPORTED_LOCALES } from '../../src/shared/locales.js';
+import { FLAT_SETTING_KEYS } from '../../src/shared/settings.js';
+
+const ROOT = path.resolve(__dirname, '../..');
+
+function readJson(relPath: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, relPath), 'utf8')) as Record<string, unknown>;
+}
+
+describe('manifest, configuration, and 6-language i18n consistency', () => {
+  it('keeps package.json configuration properties in 1:1 sync with FLAT_SETTING_KEYS', () => {
+    const pkg = readJson('package.json') as {
+      contributes: { configuration: { properties: Record<string, unknown> } };
+      activationEvents: string[];
+    };
+
+    // Never use "*" activation event
+    expect(pkg.activationEvents).not.toContain('*');
+
+    const manifestKeys = Object.keys(pkg.contributes.configuration.properties)
+      .map((k) => k.replace(/^inlineToolkit\./, ''))
+      .sort();
+    const sharedKeys = [...FLAT_SETTING_KEYS].sort();
+
+    expect(manifestKeys).toEqual(sharedKeys);
+  });
+
+  it('defines every %nls% placeholder from package.json in all 6 package.nls*.json files', () => {
+    const pkgRaw = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
+    const placeholders = Array.from(new Set([...pkgRaw.matchAll(/%([a-zA-Z0-9._-]+)%/g)].map((m) => m[1]!))).sort();
+
+    const enNls = readJson('package.nls.json');
+    const enKeys = Object.keys(enNls).sort();
+
+    for (const p of placeholders) {
+      expect(enNls).toHaveProperty(p);
+    }
+
+    for (const loc of SUPPORTED_LOCALES) {
+      const file = loc === 'en' ? 'package.nls.json' : `package.nls.${loc}.json`;
+      const dict = readJson(file);
+      expect(Object.keys(dict).sort()).toEqual(enKeys);
+    }
+  });
+
+  it('keeps all 6 l10n Extension Host bundles key-aligned', () => {
+    const enKeys = Object.keys(readJson('l10n/bundle.l10n.json')).sort();
+    for (const loc of SUPPORTED_LOCALES) {
+      const file = loc === 'en' ? 'l10n/bundle.l10n.json' : `l10n/bundle.l10n.${loc}.json`;
+      const dict = readJson(file);
+      expect(Object.keys(dict).sort()).toEqual(enKeys);
+    }
+  });
+
+  it('keeps all 6 Webview locale JSONs key-aligned and covering all 34 tools & settings', () => {
+    const enDict = readJson('webview-ui/src/locales/en.json');
+    const enKeys = Object.keys(enDict).sort();
+
+    for (const loc of SUPPORTED_LOCALES) {
+      const dict = readJson(`webview-ui/src/locales/${loc}.json`);
+      expect(Object.keys(dict).sort()).toEqual(enKeys);
+    }
+
+    let totalTools = 0;
+    let mvpCount = 0;
+    for (const cat of ALL_TOOL_CATEGORIES) {
+      expect(enDict).toHaveProperty(cat.key);
+      for (const item of cat.items) {
+        totalTools += 1;
+        if (item.mvp) mvpCount += 1;
+        expect(enDict).toHaveProperty(`tool.${item.id}`);
+      }
+    }
+    expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
+    expect(mvpCount).toBe(4);
+    expect(totalTools).toBe(35);
+
+    for (const entry of SETTINGS_SEARCH_INDEX) {
+      expect(enDict).toHaveProperty(entry.nameKey);
+    }
+  });
+});

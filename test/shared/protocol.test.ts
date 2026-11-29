@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cloneForPostMessage,
+  type PanelDraftState,
+  type WebviewToExtensionMessage,
+} from '../../src/shared/protocol.js';
+
+function deepProxy<T extends object>(target: T): T {
+  const copy = (Array.isArray(target) ? [...target] : { ...target }) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(copy)) {
+    if (v && typeof v === 'object') {
+      copy[k] = deepProxy(v as object);
+    }
+  }
+  return new Proxy(copy, {}) as T;
+}
+
+describe('protocol postMessage serialization safety', () => {
+  it('strips nested Proxy objects (such as Svelte 5 $state) so structuredClone succeeds', () => {
+    const proxiedDraft = deepProxy<PanelDraftState>({
+      activeTool: 'timezone',
+      timestamp: {
+        direction: 'toDate',
+        tsInput: '1764310700',
+        tsUnit: 'auto',
+        targetTz: '__LOCAL__',
+        dateInput: '2026-11-28 12:00:00',
+        sourceTz: '__LOCAL__',
+      },
+      timezone: {
+        baseZone: 'Asia/Shanghai',
+        baseDateTime: '2026-11-28T12:00:00',
+        compareIds: ['UTC', 'America/New_York'],
+      },
+    });
+
+    const msg: WebviewToExtensionMessage = {
+      type: 'expandToWide',
+      draft: proxiedDraft,
+    };
+
+    // Sanity check: raw message with Proxy fails structuredClone just like window.postMessage
+    expect(() => structuredClone(msg)).toThrow();
+
+    const safe = cloneForPostMessage(msg);
+    expect(() => structuredClone(safe)).not.toThrow();
+    expect(safe).toEqual({
+      type: 'expandToWide',
+      draft: {
+        activeTool: 'timezone',
+        timestamp: {
+          direction: 'toDate',
+          tsInput: '1764310700',
+          tsUnit: 'auto',
+          targetTz: '__LOCAL__',
+          dateInput: '2026-11-28 12:00:00',
+          sourceTz: '__LOCAL__',
+        },
+        timezone: {
+          baseZone: 'Asia/Shanghai',
+          baseDateTime: '2026-11-28T12:00:00',
+          compareIds: ['UTC', 'America/New_York'],
+        },
+      },
+    });
+  });
+});
