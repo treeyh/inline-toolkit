@@ -2,9 +2,10 @@
   "name": "inline-toolkit",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "Treeyh",
   "license": "MIT",
+  "icon": "media/inline_toolkit_png.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/treeyh/inline-toolkit.git"
@@ -207,10 +208,10 @@
         "inlineToolkit.uuid.defaultVersion": {
           "type": "string",
           "enum": [
-            "v7",
-            "v4"
+            "v4",
+            "v7"
           ],
-          "default": "v7",
+          "default": "v4",
           "order": 14,
           "description": "%config.uuid.defaultVersion%"
         },

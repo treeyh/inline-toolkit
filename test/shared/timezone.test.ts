@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   formatDateWithPattern,
+  formatIanaZoneWithOffset,
   formatInZone,
   formatIsoWithOffset,
   formatUtcOffset,
@@ -137,5 +138,18 @@ describe('timezone core utilities', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('formats IANA timezone labels with dynamic UTC +/- offset for winter and summer dates', () => {
+    const winter = new Date('2026-01-15T12:00:00Z');
+    const summer = new Date('2026-07-15T12:00:00Z');
+
+    expect(formatIanaZoneWithOffset('Asia/Bangkok', winter)).toBe('Asia/Bangkok (UTC+7)');
+    expect(formatIanaZoneWithOffset('Asia/Kathmandu', winter)).toBe('Asia/Kathmandu (UTC+5:45)');
+    expect(formatIanaZoneWithOffset('Pacific/Honolulu', winter)).toBe('Pacific/Honolulu (UTC-10)');
+    expect(formatIanaZoneWithOffset('Africa/Abidjan', winter)).toBe('Africa/Abidjan (UTC+0)');
+    expect(formatIanaZoneWithOffset('America/Phoenix', summer)).toBe('America/Phoenix (UTC-7)');
+    expect(formatIanaZoneWithOffset('America/Detroit', winter)).toBe('America/Detroit (UTC-5)');
+    expect(formatIanaZoneWithOffset('America/Detroit', summer)).toBe('America/Detroit (UTC-4)');
   });
 });

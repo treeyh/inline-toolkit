@@ -100,7 +100,7 @@ export function createDefaultSettings(): InlineToolkitSettings {
       defaultUnit: 'ms',
     },
     uuid: {
-      defaultVersion: 'v7',
+      defaultVersion: 'v4',
       uppercase: false,
       hyphens: true,
       quote: 'none',

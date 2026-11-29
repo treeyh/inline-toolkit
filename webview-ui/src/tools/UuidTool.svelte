@@ -87,21 +87,21 @@
               <input
                 type="radio"
                 name="uuid-ver"
-                value="v7"
-                checked={draft.version === 'v7'}
-                onchange={() => updateDraft({ version: 'v7' })}
-              />
-              <span>{i18n.t('uuid.v7Label')}</span>
-            </label>
-            <label class="flex items-center gap-1 cursor-pointer">
-              <input
-                type="radio"
-                name="uuid-ver"
                 value="v4"
                 checked={draft.version === 'v4'}
                 onchange={() => updateDraft({ version: 'v4' })}
               />
               <span>{i18n.t('uuid.v4Label')}</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input
+                type="radio"
+                name="uuid-ver"
+                value="v7"
+                checked={draft.version === 'v7'}
+                onchange={() => updateDraft({ version: 'v7' })}
+              />
+              <span>{i18n.t('uuid.v7Label')}</span>
             </label>
           </div>
         </div>

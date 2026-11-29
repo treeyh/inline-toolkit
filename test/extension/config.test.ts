@@ -43,6 +43,12 @@ describe('config reading, deduplication, and scoped updates', () => {
     updateCalls.length = 0;
   });
 
+  it('defaults uuid.defaultVersion to v4 when unset', () => {
+    expect(getSettings().uuid.defaultVersion).toBe('v4');
+    globalStore.set('uuid.defaultVersion', 'v7');
+    expect(getSettings().uuid.defaultVersion).toBe('v7');
+  });
+
   it('trims and deduplicates favoriteTimezones while filtering invalid IANA zones', () => {
     globalStore.set('time.favoriteTimezones', [
       'UTC',

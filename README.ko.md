@@ -1,0 +1,160 @@
+# Inline Toolkit
+
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | 한국어
+
+**100% 오프라인 초경량 VS Code 인라인 도구 모음(DevTools & 생산성 유틸리티)**으로, 코드 호버 미리보기, 다중 커서 삽입, 사이드바 / 와이드 에디터 듀얼 패널을 제공합니다.
+
+**VS Code(`>= 1.85.0`)** 용으로 제작되었으며 **Open VSX** 호환 편집기(**Cursor**, **Windsurf**, **VSCodium**)를 지원합니다.
+
+---
+
+## 주요 장점
+
+- **100% 오프라인 & 프라이버시 우선** — 네트워크 요청 0건, 텔레메트리 없음, 엄격한 Webview CSP(`default-src 'none'`). 모든 계산이 로컬에서 실행됩니다.
+- **네이티브 에디터 워크플로** — 코드 속 타임스탬프나 UUID v7에 마우스를 올리면 즉시 미리보기, 복사, ISO 8601 제자리 대치, 패널 열기가 가능하며 여러 커서에 한 번에 값을 삽입할 수 있습니다.
+- **사이드바 / 와이드 듀얼 패널** — 좁은 사이드바(`280px–360px`) 우선 레이아웃을 지원하고, 한 번의 클릭으로 2열 와이드 에디터 탭으로 확장되며 라이트 / 다크 / 고대비 테마를 자동 상속합니다.
+- **초경량 & 지연 로딩** — `esbuild` 단일 번들 Extension Host + Svelte 5 Runes / Tailwind CSS v4 Webview로 구성되어 도구별·언어별 청크를 동적 `import()`로 분리 로드합니다.
+- **6개 언어 기본 내장** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`).
+
+---
+
+## 주요 기능 (v0.1.0)
+
+### 1. 코드 호버 미리보기 (Inline Hover)
+- **타임스탬프 감지 (`10 / 13 / 16 / 19`자리)**: 초 / 밀리초 / 마이크로초 / 나노초 Unix 타임스탬프에 호버하면(전화번호·주문번호 오탐 방지를 위해 `inlineToolkit.hover.timestampYearRange` 기본 `[2000, 2100]` 적용) 다음 정보를 표시합니다:
+  - 로컬 서식 시각 (`inlineToolkit.time.defaultFormat` 반영)
+  - UTC ISO 8601 시각
+  - 즐겨찾기(★)로 등록된 모든 시간대 시각
+  - 빠른 작업: **로컬 복사**, **ISO로 변경** (기존 따옴표 유지 및 대치 전 문서 변경 여부 검증), **패널 열기**
+- **UUID v7 감지**: RFC 9562 UUID v7 리터럴에 호버하면 내장된 생성 시각(로컬 시각, UTC ISO 8601, 밀리초 타임스탬프)을 디코딩하고 **패널에서 분석** 링크를 제공합니다.
+
+### 2. 빠른 명령 및 다중 커서 삽입
+| 명령 이름 | 명령 ID | 기본 단축키 | 설명 |
+| :--- | :--- | :--- | :--- |
+| **Inline Toolkit: 패널 열기** | `inlineToolkit.openPanel` | `Ctrl+Alt+Shift+T` / `Cmd+Alt+Shift+T` | 기본 위치(사이드바 또는 와이드 탭)로 패널을 열고 스마트 감지 실행 |
+| **Inline Toolkit: 와이드 에디터 탭으로 열기** | `inlineToolkit.openWidePanel` | — | 편집기 영역에 2열 와이드 패널 열기 / 포커스 |
+| **Inline Toolkit: 현재 타임스탬프 삽입** | `inlineToolkit.insertTimestamp` | — | 커서 위치에 현재 Unix 타임스탬프 삽입 (`time.defaultUnit`에 따라 `s` / `ms`) |
+| **Inline Toolkit: UUID 삽입** | `inlineToolkit.insertUuid` | — | 기본 형식으로 UUID v7 또는 v4 삽입 (다중 커서별 고유 생성 지원) |
+| **Inline Toolkit: 강력한 비밀번호 삽입** | `inlineToolkit.insertPassword` | — | CSPRNG로 생성한 강력한 비밀번호를 커서 위치에 삽입 (다중 커서 지원) |
+
+### 3. 패널 내장 도구
+
+#### 타임스탬프 (`timestamp`)
+- **실시간 Unix 시계**: `s`(초) / `ms`(밀리초) 실시간 전환, **일시정지 / 계속**(고정된 동일 시점에서 무손실 단위 전환), 원클릭 **복사** 및 **삽입**.
+- **타임스탬프 → 날짜**: `s`(10자리) / `ms`(13자리) / `μs`(16자리) / `ns`(19자리) 자동 감지 및 수동 선택, `BigInt` 기반 밀리초 미만 정밀도 유지, 시스템 로컬 + ★ 즐겨찾기 + 주요 + 전체 IANA 시간대 선택, 서머타임(DST) 표시, 사용자 서식, 오프셋 포함 ISO 8601, UTC ISO 8601, `Intl.RelativeTimeFormat` 기반 다국어 상대 시각과 요일 출력.
+- **날짜 → 타임스탬프**: 텍스트 입력(`YYYY-MM-DD HH:mm:ss(.SSS)`) 및 네이티브 날짜/시간 선택기 지원; `Intl.DateTimeFormat.formatToParts` 반복 보정으로 서머타임을 정확히 반영해 `s` / `ms` / `μs` / `ns`와 UTC / 선택 시간대 ISO 8601 출력.
+- **`⇅` 방향 전환**: 변환 결과와 선택된 시간대를 유지한 채 반대 방향으로 즉시 전환.
+
+#### 시간대 변환 (`timezone`)
+- `Intl.supportedValuesOf('timeZone')` 기반 전체 IANA 시간대 데이터베이스에서 임의의 기준 시각을 실시간 비교.
+- **6개 언어 검색**: IANA ID, 약어(`EST`, `JST`, `KST`, `IST` 등), 6개 언어 도시명(예: `뉴욕`, `New York`, `纽约`, `Nueva York`, `ニューヨーク`)으로 검색 및 비교 카드 추가.
+- **★ 즐겨찾기 연동**: 별표를 켜거나 끄면 `inlineToolkit.time.favoriteTimezones`에 즉시 저장되어 설정, 타임스탬프 선택기, 코드 호버에 실시간 반영.
+
+#### UUID 생성/분석 (`uuid`)
+- **일괄 생성**: RFC 9562 단조 증가 **UUID v7(기본)** 및 랜덤 **UUID v4** `1–100`개 일괄 생성; 대문자, 하이픈, 따옴표(`none` / `'...'` / `"..."`) 서식 및 개별/전체 **삽입**·**복사** 지원.
+- **분석 / 검증**: 하이픈 포함 및 32자리 축약 UUID 유효성 검증, 버전·변형 판별, UUID v7 내장 밀리초 타임스탬프 디코딩.
+
+#### 비밀번호 생성 (`password`)
+- **암호학적으로 안전한 난수**: `crypto.getRandomValues` / `node:crypto`와 편향 없는 거부 샘플링(Rejection Sampling)을 사용하며 `Math.random()`을 절대 사용하지 않습니다.
+- **자유 길이 & 다중 후보**: `1–4096`자리 자유 입력과 슬라이더(`4–128`) 양방향 연동, `1 / 5 / 10 / 20`개 후보 동시 생성, 항목별 **삽입**·**복사**, **모두 새로고침**, **모두 복사** 제공.
+- **문자 집합 & 엔트로피**: 대문자, 소문자, 숫자, 편집 가능한 특수문자 집합, 혼동 문자(`0, O, 1, l, I`) 제외 옵션, 실시간 엔트로피(`bits`) 및 강도 미터 표시.
+
+#### 전체 검색, 스마트 감지 및 내장 설정
+- **전체 검색**: 현재 표시 언어와 영어로 도구 및 설정 항목을 동시에 검색.
+- **스마트 감지**: 패널을 열 때 선택 영역이나 클립보드의 타임스탬프/UUID를 감지하여 상단 배너로 안내하거나 자동 입력.
+- **내장 설정**: VS Code `settings.json`과 실시간 양방향 동기화, JSON 미리보기, 원클릭 초기화 지원.
+
+---
+
+## 설정 옵션
+
+모든 설정은 `inlineToolkit.*` 네임스페이스 아래에 있으며 내장 설정 탭 또는 VS Code 설정 UI / `settings.json`에서 변경할 수 있습니다:
+
+| 설정 | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | UI 및 호버 미리보기 언어 (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`) |
+| `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 복사 또는 삽입 후 알림 토스트 표시 |
+| `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 단축키/명령으로 패널을 열 때 기본 위치 (`sidebar` 또는 `editor`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 타임스탬프/UUID 감지 시 동작 모드 (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | 패널 열기 시 스마트 감지를 위한 시스템 클립보드 읽기 허용 |
+| `inlineToolkit.hover.enabled` | `boolean` | `true` | 코드 호버 미리보기 활성화 |
+| `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | 호버 시 10/13/16/19자리 타임스탬프 감지 |
+| `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | 호버 시 UUID v7 내장 생성 시각 감지 |
+| `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 오탐 방지를 위한 유효 UTC 연도 범위 `[최소연도, 최대연도]` |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 코드 호버 미리보기에서 제외할 파일 언어 ID 목록 |
+| `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 패널과 코드 호버에 연동되는 즐겨찾기 IANA 시간대 |
+| `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 기본 날짜/시간 형식 템플릿 (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
+| `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 빠른 타임스탬프 삽입 및 실시간 시계 기본 단위 (`s` 또는 `ms`) |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | 빠른 삽입 기본 UUID 버전 (`v7` 또는 `v4`) |
+| `inlineToolkit.uuid.uppercase` | `boolean` | `false` | 빠른 삽입 UUID 대문자 변환 |
+| `inlineToolkit.uuid.hyphens` | `boolean` | `true` | 빠른 삽입 UUID 하이픈 포함 |
+| `inlineToolkit.uuid.quote` | `string` | `"none"` | 빠른 삽입 UUID 따옴표 스타일 (`none`, `single`, `double`) |
+| `inlineToolkit.uuid.multiCursorUnique` | `boolean` | `true` | 다중 커서 삽입 시 커서마다 고유 UUID 생성 |
+| `inlineToolkit.password.defaultLength` | `integer` | `20` | 기본 생성 비밀번호 길이 (`1–4096`) |
+| `inlineToolkit.password.defaultCandidateCount` | `integer` | `5` | 패널 기본 후보 비밀번호 개수 (`1`, `5`, `10`, `20`) |
+| `inlineToolkit.password.excludeAmbiguous` | `boolean` | `true` | 기본적으로 혼동 문자 (`0, O, 1, l, I`) 제외 |
+| `inlineToolkit.password.symbols` | `string` | `"!@#$%^&*-_=+"` | 비밀번호 생성용 사용자 지정 특수문자 집합 |
+
+---
+
+## 로드맵
+
+전체 도구 목록에는 **8개 카테고리 / 총 35개 도구**가 계획되어 있습니다 (MVP v0.1.0에 4개 제공):
+
+- **시간**: 타임스탬프 *(MVP)*, 시간대 변환 *(MVP)*, 시간 정보, 시간 차이, 시간 계산
+- **생성기**: UUID 생성/분석 *(MVP)*, 비밀번호 생성 *(MVP)*, 랜덤 문자열, 바코드, QR 생성, QR 읽기
+- **인코딩/디코딩**: Base64, URL 변환, Unicode, HTML 엔티티, ASCII
+- **해시**: MD5, SHA1, SHA256, SHA512
+- **암호화**: AES, DES, 3DES, RC4, Rabbit
+- **URL**: URL 파싱
+- **수학**: 진법 변환, 삼각함수, 순열/조합, 난수, 소수 판별
+- **기타**: Crontab, 단위 변환, 직렬화, 환율 조회 *(추후 네트워크가 필요한 도구는 기본 비활성화·명시적 옵트인 방식)*
+
+---
+
+## 설치 방법
+
+### VS Code Marketplace / Open VSX에서 설치
+확장 보기(`Ctrl+Shift+X` / `Cmd+Shift+X`)에서 **`Inline Toolkit`** 을 검색한 뒤 **Install**을 클릭합니다.
+
+### 로컬 `.vsix` 패키지로 설치
+1. 명령 팔레트(`Ctrl+Shift+P` / `Cmd+Shift+P`)를 엽니다.
+2. **`Extensions: Install from VSIX...`** 를 실행하고 `inline-toolkit-0.1.0.vsix` 파일을 선택합니다.
+
+---
+
+## 로컬 개발 및 빌드
+
+**Node.js 20+** 및 **pnpm**이 필요합니다.
+
+```bash
+# 워크스페이스 의존성 설치 (Extension Host + webview-ui 포함)
+pnpm install
+
+# Extension Host (esbuild) 및 Webview UI (Vite + Svelte 5 + Tailwind v4) 빌드
+pnpm run build
+
+# 단위 테스트 및 일관성 테스트 실행 (Vitest)
+pnpm test
+
+# TypeScript 및 Svelte 5 타입 검사
+pnpm run typecheck
+
+# .vsix 패키지 생성
+pnpm run package
+```
+
+빌드 후 프로젝트 루트에서 `code --extensionDevelopmentPath=.` 를 실행해 Extension Development Host 창을 띄우거나, 생성된 `.vsix`를 설치하여 테스트할 수 있습니다.
+
+---
+
+## 개인정보 보호
+
+- **네트워크 요청 없음**: 외부 HTTP/WebSocket 통신을 전혀 수행하지 않으며 모든 리소스가 로컬에 번들링되어 있습니다.
+- **클립보드 접근**: 패널을 열 때 `inlineToolkit.smartDetect.readClipboard`가 활성화된 경우에만 스마트 감지 목적으로 클립보드를 읽습니다 (설정에서 언제든 끌 수 있습니다).
+
+---
+
+## 라이선스
+
+[MIT](./LICENSE)

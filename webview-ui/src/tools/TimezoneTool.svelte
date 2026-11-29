@@ -3,6 +3,7 @@
   import type { FlatSettingKey, InlineToolkitSettings } from '@shared/settings';
   import { parseWallClockString } from '@shared/tools/timestamp';
   import {
+    formatIanaZoneWithOffset,
     formatInZone,
     formatUtcOffset,
     getAllIanaTimezones,
@@ -41,17 +42,17 @@
     onDraftChange({ ...draft, ...patch });
   }
 
+  const parsedBaseWall = $derived(parseWallClockString(draft.baseDateTime));
   const baseUtcDate = $derived.by(() => {
-    const parsed = parseWallClockString(draft.baseDateTime);
-    if (!parsed) return new Date();
-    const resolved = wallClockToUtcDate(parsed, draft.baseZone);
+    if (!parsedBaseWall) return new Date();
+    const resolved = wallClockToUtcDate(parsedBaseWall, draft.baseZone);
     return Number.isNaN(resolved.getTime()) ? new Date() : resolved;
   });
 
   const searchMatches = $derived(searchTimezones(searchQuery, i18n.locale, 50, allIanaZones));
 
   function handleSetNow(): void {
-    const formatted = formatInZone(new Date(), draft.baseZone, false).replace(' ', 'T');
+    const formatted = formatInZone(new Date(), draft.baseZone, false);
     updateDraft({ baseDateTime: formatted });
   }
 
@@ -92,13 +93,16 @@
 
     <div class="grid grid-cols-1 gap-2">
       <input
-        type="datetime-local"
-        step="1"
+        type="text"
         value={draft.baseDateTime}
         oninput={(e) =>
           updateDraft({ baseDateTime: (e.currentTarget as HTMLInputElement).value })}
+        placeholder={i18n.t('ts.dateInputPlaceholder')}
         class="w-full px-2 py-1.5 text-xs font-mono vsc-input"
       />
+      {#if draft.baseDateTime.trim() && !parsedBaseWall}
+        <div class="text-[11px] text-vsc-error">{i18n.t('ts.invalidDate')}</div>
+      {/if}
       <select
         value={draft.baseZone}
         onchange={(e) =>
@@ -106,16 +110,18 @@
         class="w-full px-2 py-1.5 text-xs vsc-input cursor-pointer"
       >
         {#if !allIanaZones.includes(draft.baseZone)}
-          <option value={draft.baseZone}>{draft.baseZone}</option>
+          <option value={draft.baseZone}>{formatIanaZoneWithOffset(draft.baseZone, baseUtcDate)}</option>
         {/if}
         <optgroup label={i18n.t('ts.groupPopular')}>
           {#each popularZoneIds as tzId (tzId)}
-            <option value={tzId}>{getTimezoneDisplayName(tzId, i18n.locale)} ({tzId})</option>
+            <option value={tzId}>
+              {getTimezoneDisplayName(tzId, i18n.locale)} ({tzId} · {formatUtcOffset(getTimezoneOffsetMinutes(baseUtcDate, tzId))})
+            </option>
           {/each}
         </optgroup>
         <optgroup label={i18n.t('ts.groupAll')}>
           {#each remainingZones as tzId (tzId)}
-            <option value={tzId}>{tzId}</option>
+            <option value={tzId}>{formatIanaZoneWithOffset(tzId, baseUtcDate)}</option>
           {/each}
         </optgroup>
       </select>
@@ -145,6 +151,7 @@
         {#if searchMatches.length > 0}
           {#each searchMatches as item (item.id)}
             {@const exists = draft.compareIds.includes(item.id)}
+            {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(baseUtcDate, item.id))}
             <button
               type="button"
               onmousedown={() => addCompareZone(item.id)}
@@ -153,7 +160,9 @@
             >
               <div class="truncate">
                 <span class="font-medium text-vsc-fg">{item.displayName}</span>
-                <span class="ml-1.5 text-[10px] text-vsc-muted">{item.id}</span>
+                <span class="ml-1.5 text-[10px] font-mono text-vsc-muted">
+                  {item.id} · {offsetStr}
+                </span>
               </div>
               <span class="text-[10px] shrink-0 text-vsc-accent">
                 {exists ? i18n.t('tz.added') : i18n.t('tz.add')}

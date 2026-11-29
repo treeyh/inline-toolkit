@@ -1,0 +1,160 @@
+# Inline Toolkit
+
+[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文 | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+
+**100% 本地離線、極速輕量的 VS Code 多功能內聯工具箱（DevTools & 通用效率工具）**，主打編輯器原生內聯程式碼懸停透視（Hover）、多游標批次插入以及側邊欄 / 寬螢幕雙模面板。
+
+支援 **VS Code（`>= 1.85.0`）** 以及 **Open VSX** 生態編輯器（**Cursor**、**Windsurf**、**VSCodium**）。
+
+---
+
+## 核心特色
+
+- **100% 離線與隱私安全** — 零網路請求、零遙測上報、嚴格 Webview CSP（`default-src 'none'`），全部計算皆於本地完成。
+- **編輯器原生內聯體驗** — 滑鼠懸停在程式碼中的時間戳或 UUID v7 上即可即時預覽、複製、就地取代為 ISO 8601 或於面板展開；支援多游標一鍵批次插入。
+- **側邊欄 / 寬螢幕雙模面板** — 專為窄側邊欄（`280px–360px`）深度最佳化，底部一鍵展開為編輯區雙欄寬螢幕分頁，原生繼承淺色 / 深色 / 高對比度主題。
+- **極速輕量與按需分包** — Extension Host 由 `esbuild` 單檔打包，Webview 採用 Svelte 5 Runes + Tailwind CSS v4 建置，各工具頁與多語言包皆動態 `import()` 獨立分包。
+- **內建 6 國語言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)。
+
+---
+
+## 功能清單（v0.1.0）
+
+### 1. 程式碼懸停透視（Inline Hover）
+- **時間戳識別（`10 / 13 / 16 / 19` 位）**：懸停於秒 / 毫秒 / 微秒 / 奈秒時間戳上（依 `inlineToolkit.hover.timestampYearRange` 預設 `[2000, 2100]` 過濾，避免手機號/訂單號誤判），直接顯示：
+  - 本地格式化時間（遵循 `inlineToolkit.time.defaultFormat`）
+  - UTC ISO 8601 時間
+  - 全部星標收藏時區時間
+  - 快捷操作：**複製本地時間**、**取代為 ISO**（自動判斷是否已有引號，並於寫入前驗證文件內容未變更）、**於面板開啟**
+- **UUID v7 識別**：懸停於 RFC 9562 UUID v7 字串上，自動反解內嵌建立時間（本地時間、UTC ISO 8601、毫秒時間戳），支援一鍵 **於面板解析**。
+
+### 2. 快捷命令與多游標插入
+| 命令名稱 | 命令 ID | 預設快捷鍵 | 說明 |
+| :--- | :--- | :--- | :--- |
+| **Inline Toolkit: 開啟面板** | `inlineToolkit.openPanel` | `Ctrl+Alt+Shift+T` / `Cmd+Alt+Shift+T` | 依預設位置（側邊欄或寬螢幕分頁）開啟面板並觸發智慧識別 |
+| **Inline Toolkit: 於寬螢幕編輯區開啟** | `inlineToolkit.openWidePanel` | — | 於編輯區開啟或聚焦雙欄寬螢幕面板 |
+| **Inline Toolkit: 插入目前時間戳** | `inlineToolkit.insertTimestamp` | — | 於游標處插入目前 Unix 時間戳（依 `time.defaultUnit` 輸出 `s` 或 `ms`） |
+| **Inline Toolkit: 插入 UUID** | `inlineToolkit.insertUuid` | — | 依預設格式插入 UUID v7 或 v4；支援多游標每游標產生獨立值 |
+| **Inline Toolkit: 插入強密碼** | `inlineToolkit.insertPassword` | — | 使用 CSPRNG 產生並直接插入強密碼（支援多游標） |
+
+### 3. 面板內建工具
+
+#### 時間戳轉換（`timestamp`）
+- **即時 Unix 時間戳卡片**：支援 `s`（秒）/ `ms`（毫秒）即時切換，支援 **暫停 / 繼續**（暫停凍結目前時刻，切換 `s`/`ms` 無損對應同一時刻），一鍵 **複製** 與 **插入**。
+- **時間戳 → 時間**：自動識別或手動指定 `s`（10 位）/ `ms`（13 位）/ `μs`（16 位）/ `ns`（19 位），使用 `BigInt` 保留微秒/奈秒亞毫秒精度；支援系統本地 + `★` 收藏 + 熱門 + 完整 IANA 目標時區選擇與夏令時間（DST）標示，輸出自訂格式、帶偏移 ISO 8601、UTC ISO 8601 以及基於 `Intl.RelativeTimeFormat` 的多語言相對時間與星期。
+- **時間 → 時間戳**：支援文字輸入（`YYYY-MM-DD HH:mm:ss(.SSS)`）與原生日期時間選擇器；基於 `Intl.DateTimeFormat.formatToParts` 迭代反算精確 UTC 時刻（正確處理夏令時間切換），輸出秒/毫秒/微秒/奈秒及 UTC/目標時區 ISO 8601。
+- **`⇅` 一鍵互換**：自動切換轉換方向並帶入目前轉換結果與所選時區。
+
+#### 時區轉換（`timezone`）
+- 基於原生 `Intl.supportedValuesOf('timeZone')` 涵蓋完整 IANA 時區資料庫，支援任意基準時間跨時區即時對比。
+- **6 國語言檢索**：支援依 IANA ID、時區縮寫（`EST`、`JST`、`KST`、`IST` 等）及 6 國語言城市名（如 `紐約`、`New York`、`Nueva York`、`ニューヨーク`、`뉴욕`）搜尋加入對比卡片。
+- **`★` 星標聯動**：點亮/取消收藏時區將即時同步寫入 `inlineToolkit.time.favoriteTimezones`，聯動更新內建設定頁、時間戳時區下拉選單與程式碼 Hover 浮窗。
+
+#### UUID 產生/解析（`uuid`）
+- **批次產生**：支援 RFC 9562 單調遞增 **UUID v7（預設）** 與隨機 **UUID v4**，一次產生 `1–100` 筆；支援大小寫、連字號開關、引號包裹（無 / 單引號 / 雙引號），以及單筆或全部 **插入** / **複製**。
+- **解析與驗證**：支援標準帶連字號及 32 位無連字號 UUID 驗證，識別版本號與變體，並自動反解 UUID v7 內嵌的毫秒時間戳與對應時間。
+
+#### 密碼產生（`password`）
+- **密碼學安全隨機源**：採用 `crypto.getRandomValues` / `node:crypto` 搭配無偏拒絕採樣（Rejection Sampling），絕不使用 `Math.random()`。
+- **自由長度與多候選**：支援手動輸入 `1–4096` 位長度並與快捷滑桿（`4–128`）雙向聯動；支援同時產生 `1 / 5 / 10 / 20` 組候選密碼，每組獨立 **插入** / **複製**，底部提供 **全部重新整理** 與 **複製全部**。
+- **字元集與熵值評估**：支援大寫、小寫、數字、自訂特殊符號集、排除易混淆字元（`0, O, 1, l, I`），即時計算資訊熵（bits）與強度進度條。
+
+#### 全域搜尋、智慧識別與內建設定
+- **全域雙語檢索**：頂部搜尋框同時依目前介面語言與英文檢索全部工具與設定項目，點擊設定項目自動跳轉並高亮定位。
+- **智慧識別（Smart Detect）**：開啟面板時依設定偵測編輯器選取區或剪貼簿中的時間戳/UUID，支援頂部提示條或自動切換填入。
+- **內建設定頁**：與 VS Code `settings.json` 即時雙向同步，支援 JSON 預覽、直達 `settings.json` 與一鍵重設預設值。
+
+---
+
+## 設定項目一覽
+
+所有設定皆位於 `inlineToolkit.*` 命名空間下，可於內建設定頁或 VS Code 原生設定 / `settings.json` 中編輯：
+
+| 設定項目 | 型別 | 預設值 | 說明 |
+| :--- | :--- | :--- | :--- |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | 介面與懸停浮窗顯示語言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`） |
+| `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 複製或插入後是否顯示右下角通知 |
+| `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 透過快捷鍵或命令開啟面板的預設位置（`sidebar` 側邊欄 / `editor` 寬螢幕分頁） |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 從選取區域或剪貼簿識別到時間戳/UUID 時的處理模式（`banner` / `auto` / `off`） |
+| `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | 開啟面板時是否允許讀取系統剪貼簿進行智慧識別 |
+| `inlineToolkit.hover.enabled` | `boolean` | `true` | 程式碼懸停透視總開關 |
+| `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | 懸停時識別 10/13/16/19 位時間戳 |
+| `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | 懸停時識別 UUID v7 並反解內嵌建立時間 |
+| `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 時間戳懸停識別的有效 UTC 年份區間 `[最小年份, 最大年份]` |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 排除程式碼懸停透視的檔案語言 ID 清單 |
+| `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 收藏的常用 IANA 時區（同步顯示於面板與懸停浮窗） |
+| `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 預設日期時間格式範本（支援 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss`、`SSS`） |
+| `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 快捷插入時間戳與即時時鐘的預設單位（`s` 或 `ms`） |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | 快捷插入 UUID 的預設版本（`v7` 或 `v4`） |
+| `inlineToolkit.uuid.uppercase` | `boolean` | `false` | 快捷插入 UUID 時使用大寫字母 |
+| `inlineToolkit.uuid.hyphens` | `boolean` | `true` | 快捷插入 UUID 時包含連字號 |
+| `inlineToolkit.uuid.quote` | `string` | `"none"` | 快捷插入 UUID 時的引號包裹方式（`none` / `single` / `double`） |
+| `inlineToolkit.uuid.multiCursorUnique` | `boolean` | `true` | 多游標插入時是否為每個游標產生互不相同的 UUID |
+| `inlineToolkit.password.defaultLength` | `integer` | `20` | 預設產生的密碼長度（`1–4096`） |
+| `inlineToolkit.password.defaultCandidateCount` | `integer` | `5` | 面板預設同時產生的候選密碼數量（`1`、`5`、`10`、`20`） |
+| `inlineToolkit.password.excludeAmbiguous` | `boolean` | `true` | 預設排除易混淆字元（`0, O, 1, l, I`） |
+| `inlineToolkit.password.symbols` | `string` | `"!@#$%^&*-_=+"` | 密碼產生使用的自訂特殊符號集 |
+
+---
+
+## 路線圖規劃
+
+面板「全部工具目錄」預規劃 **8 大分類共 35 項工具**（MVP v0.1.0 已交付 4 項）：
+
+- **時間**：時間戳轉換 *（已上線）*、時區轉換 *（已上線）*、時間資訊、時間差、時間計算
+- **產生器**：UUID 產生/解析 *（已上線）*、密碼產生 *（已上線）*、隨機字串、條碼、QR 碼產生、讀取 QR 碼
+- **編碼解碼**：Base64、URL 編解碼、Unicode、HTML 實體、ASCII
+- **雜湊**：MD5、SHA1、SHA256、SHA512
+- **加解密**：AES、DES、3DES、RC4、Rabbit
+- **URL**：URL 解析
+- **數學**：進位轉換、三角函數、排列組合、亂數、質數
+- **其他**：Crontab、單位轉換、序列化、匯率查詢 *（未來涉及聯網的功能預設關閉，需使用者明確啟用）*
+
+---
+
+## 安裝方式
+
+### 從擴充功能市集安裝（VS Code Marketplace / Open VSX）
+在擴充功能檢視（`Ctrl+Shift+X` / `Cmd+Shift+X`）中搜尋 **`Inline Toolkit`** 並點擊安裝。
+
+### 從本地 `.vsix` 安裝
+1. 開啟命令選擇區（`Ctrl+Shift+P` / `Cmd+Shift+P`）。
+2. 執行 **`Extensions: Install from VSIX...`**，選擇本地打包產生的 `inline-toolkit-0.1.0.vsix`。
+
+---
+
+## 本地開發與建置
+
+環境需求：**Node.js 20+** 與 **pnpm**。
+
+```bash
+# 安裝工作區相依套件（包含 Extension Host 與 webview-ui）
+pnpm install
+
+# 建置擴充功能後端（esbuild）與前端 Webview（Vite + Svelte 5 + Tailwind v4）
+pnpm run build
+
+# 執行單元測試與一致性測試（Vitest）
+pnpm test
+
+# 執行 TypeScript 與 Svelte 5 型別檢查
+pnpm run typecheck
+
+# 打包產生 .vsix 安裝檔
+pnpm run package
+```
+
+建置完成後，可於專案根目錄執行 `code --extensionDevelopmentPath=.` 啟動擴充功能開發宿主視窗，或安裝打包產生的 `.vsix` 進行實機測試。
+
+---
+
+## 隱私說明
+
+- **零網路請求**：本擴充功能不發起任何外部 HTTP / WebSocket 請求，所有程式碼、樣式與多語言資源皆本地打包。
+- **剪貼簿存取**：僅在開啟面板且 `inlineToolkit.smartDetect.readClipboard` 開啟時讀取系統剪貼簿用於智慧識別（可隨時於設定中關閉）。
+
+---
+
+## 授權條款
+
+[MIT](./LICENSE)

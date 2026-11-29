@@ -397,7 +397,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
           mode: 'gen',
           parseInput: '',
           count: 5,
-          version: 'v7',
+          version: 'v4',
           uppercase: false,
           hyphens: true,
           quote: 'none',
@@ -414,8 +414,8 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
       },
     });
 
-    // User changes uuid.defaultVersion -> v4 and password.defaultLength -> 32
-    configStore.set('uuid.defaultVersion', 'v4');
+    // User changes uuid.defaultVersion -> v7 and password.defaultLength -> 32
+    configStore.set('uuid.defaultVersion', 'v7');
     configStore.set('password.defaultLength', 32);
     configChangeListener?.({ affectsConfiguration: (s) => s === 'inlineToolkit' });
 
@@ -427,7 +427,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.draft?.uuid?.version : null).toBe('v4');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.draft?.uuid?.version : null).toBe('v7');
     expect(initMsg && initMsg.type === 'init' ? initMsg.draft?.password?.length : null).toBe(32);
 
     controller.dispose();

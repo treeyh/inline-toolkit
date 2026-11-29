@@ -1,0 +1,160 @@
+# Inline Toolkit
+
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | 日本語 | [한국어](./README.ko.md)
+
+**100% オフライン・超軽量な VS Code 開発者向けインラインツールボックス（DevTools & 効率化ツール）**。コードホバー解析、マルチカーソル挿入、サイドバー／ワイドエディタタブの 2 モードパネルを備えています。
+
+**VS Code（`>= 1.85.0`）** 向けに設計され、**Open VSX** 互換エディタ（**Cursor**、**Windsurf**、**VSCodium**）にも対応しています。
+
+---
+
+## 特長
+
+- **100% オフライン & プライバシー重視** — ネットワーク通信ゼロ、テレメトリゼロ、厳格な Webview CSP（`default-src 'none'`）。すべての処理をローカルで完結します。
+- **エディタ統合インライン体験** — コード内のタイムスタンプや UUID v7 にマウスホバーするだけで時刻プレビュー、コピー、ISO 8601 へのインライン置換、パネル展開が可能。マルチカーソル一括挿入にも対応します。
+- **サイドバー／ワイド 2 モード** — 狭いサイドバー（`280px–360px`）優先設計で、フッターからワンクリックで 2 カラムのワイドエディタタブへ拡張可能。ライト／ダーク／ハイコントラストの各テーマに自動追従します。
+- **超軽量 & 遅延読み込み** — Extension Host は `esbuild` で単一ファイル化、Webview は Svelte 5 Runes + Tailwind CSS v4 で構築し、各ツールと言語パックを動的 `import()` で分割ロードします。
+- **6 言語を標準搭載** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)。
+
+---
+
+## 機能一覧（v0.1.0）
+
+### 1. コードホバープレビュー（Inline Hover）
+- **タイムスタンプ検出（`10 / 13 / 16 / 19` 桁）**：秒・ミリ秒・マイクロ秒・ナノ秒の Unix タイムスタンプにホバーすると（電話番号や注文番号の誤検出を防ぐため `inlineToolkit.hover.timestampYearRange` 既定 `[2000, 2100]` で判定）、以下を表示します：
+  - ローカル整形時刻（`inlineToolkit.time.defaultFormat` に準拠）
+  - UTC ISO 8601 時刻
+  - お気に入り登録済みタイムゾーン時刻
+  - クイック操作：**ローカルコピー**、**ISO に置換**（既存の引用符を考慮し、置換前にドキュメント変更がないか検証）、**パネルで開く**
+- **UUID v7 検出**：RFC 9562 UUID v7 リテラルにホバーすると埋め込み生成時刻（ローカル時刻、UTC ISO 8601、ミリ秒タイムスタンプ）を解析し、ワンクリックで **パネルで解析** できます。
+
+### 2. クイックコマンド & マルチカーソル挿入
+| コマンド名 | コマンド ID | 既定ショートカット | 説明 |
+| :--- | :--- | :--- | :--- |
+| **Inline Toolkit: パネルを開く** | `inlineToolkit.openPanel` | `Ctrl+Alt+Shift+T` / `Cmd+Alt+Shift+T` | 既定位置（サイドバーまたはワイドタブ）でパネルを開きスマート検出を実行 |
+| **Inline Toolkit: ワイドエディタタブで開く** | `inlineToolkit.openWidePanel` | — | エディタ領域に 2 カラムのワイドタブを開く／フォーカス |
+| **Inline Toolkit: 現在のタイムスタンプを挿入** | `inlineToolkit.insertTimestamp` | — | カーソル位置に現在の Unix タイムスタンプを挿入（`time.defaultUnit` に従い `s` / `ms`） |
+| **Inline Toolkit: UUID を挿入** | `inlineToolkit.insertUuid` | — | 既定フォーマットで UUID v7 / v4 を挿入（マルチカーソル個別生成に対応） |
+| **Inline Toolkit: 強力パスワードを挿入** | `inlineToolkit.insertPassword` | — | CSPRNG で生成した強力パスワードをカーソル位置へ挿入（マルチカーソル対応） |
+
+### 3. パネル内蔵ツール
+
+#### タイムスタンプ変換（`timestamp`）
+- **ライブ Unix 時計**：`s`（秒）／`ms`（ミリ秒）をリアルタイム切替、**一時停止／再開**（停止した同一時刻のまま `s`/`ms` を無劣化切替）、ワンクリック **コピー**・**挿入**。
+- **タイムスタンプ → 日時**：`s`（10 桁）／`ms`（13 桁）／`μs`（16 桁）／`ns`（19 桁）の自動判定・手動切替に対応し、`BigInt` でミリ秒未満の精度を保持。システムローカル + ★ お気に入り + 主要 + 全 IANA タイムゾーン選択、夏時間（DST）表示、カスタム書式、オフセット付き ISO 8601、UTC ISO 8601、`Intl.RelativeTimeFormat` による多言語相対時間・曜日を出力します。
+- **日時 → タイムスタンプ**：テキスト入力（`YYYY-MM-DD HH:mm:ss(.SSS)`）およびネイティブ日時ピッカーに対応。`Intl.DateTimeFormat.formatToParts` の反復収束により夏時間を含め正確な UTC を算出し、`s` / `ms` / `μs` / `ns`・UTC / 選択タイムゾーン ISO 8601 を出力します。
+- **`⇅` ワンクリック入替**：変換結果と選択タイムゾーンを引き継いだまま逆方向へ切り替えます。
+
+#### タイムゾーン変換（`timezone`）
+- `Intl.supportedValuesOf('timeZone')` による全 IANA タイムゾーン間で任意の基準時刻を一括比較。
+- **6 言語検索**：IANA ID、略称（`EST`、`JST`、`KST`、`IST` など）、6 言語の都市名（例：`ニューヨーク`、`New York`、`纽约`、`Nueva York`、`뉴욕`）で検索・カード追加が可能。
+- **★ お気に入り連動**：星印を切り替えると `inlineToolkit.time.favoriteTimezones` に即座に同期され、設定画面・タイムスタンプ変換・コードホバーに自動反映されます。
+
+#### UUID 生成/解析（`uuid`）
+- **一括生成**：RFC 9562 単調増加 **UUID v7（既定）** とランダム **UUID v4** を `1–100` 件生成。大文字、ハイフン、引用符（なし／`'...'`／`"..."`）書式切替と、単体／一括の **挿入**・**コピー** に対応。
+- **解析・検証**：ハイフンあり／32 桁コンパクト形式の UUID を検証し、バージョン・バリアント判定および UUID v7 の埋め込み時刻デコードを行います。
+
+#### パスワード生成（`password`）
+- **暗号論的安全ランダム**：`crypto.getRandomValues` / `node:crypto` + 棄却サンプリング（モジュロ偏りなし）を使用し、`Math.random()` は一切使用しません。
+- **自由長 & 複数候補**：`1–4096` 文字の自由入力とスライダー（`4–128`）が双方向連動。`1 / 5 / 10 / 20` 件の候補を同時生成し、各候補の **挿入**・**コピー**、**すべて更新**、**すべてコピー** を提供。
+- **文字種 & エントロピー**：英大文字・英小文字・数字・編集可能な記号セット・紛らわしい文字（`0, O, 1, l, I`）除外、リアルタイムのエントロピー（bits）と強度ゲージ表示。
+
+#### グローバル検索・スマート検出・内蔵設定
+- **グローバル検索**：現在の表示言語と英語の両方でツールと設定項目を同時検索。
+- **スマート検出**：パネル起動時に選択範囲やクリップボードのタイムスタンプ／UUID を検出し、上部バナー表示または自動入力を実行。
+- **内蔵設定**：VS Code の `settings.json` とリアルタイム双方向同期し、JSON プレビューとワンクリック初期化を備えます。
+
+---
+
+## 設定項目一覧
+
+すべての設定は `inlineToolkit.*` 名前空間に属し、内蔵設定タブまたは VS Code 標準設定／`settings.json` から変更できます：
+
+| 設定キー | 型 | 既定値 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | UI およびホバー表示言語（`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`） |
+| `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | コピーまたは挿入後に通知トーストを表示 |
+| `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | ショートカット／コマンド起動時の既定位置（`sidebar` または `editor`） |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | タイムスタンプ／UUID 検出時の動作（`banner`, `auto`, `off`） |
+| `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | パネル起動時のスマート検出でクリップボード読み取りを許可 |
+| `inlineToolkit.hover.enabled` | `boolean` | `true` | コードホバープレビューを有効化 |
+| `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | ホバー時に 10/13/16/19 桁タイムスタンプを検出 |
+| `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | ホバー時に UUID v7 の埋め込み時刻を検出 |
+| `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 誤検出防止のための有効な UTC 年範囲 `[最小年, 最大年]` |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | ホバープレビューから除外する言語 ID リスト |
+| `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | パネルとホバーに連動するお気に入り IANA タイムゾーン |
+| `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 既定の日時フォーマットテンプレート（`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`） |
+| `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | クイック挿入とライブ時計の既定単位（`s` または `ms`） |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | クイック挿入時の既定 UUID バージョン（`v7` または `v4`） |
+| `inlineToolkit.uuid.uppercase` | `boolean` | `false` | クイック挿入する UUID を大文字化 |
+| `inlineToolkit.uuid.hyphens` | `boolean` | `true` | クイック挿入する UUID にハイフンを含める |
+| `inlineToolkit.uuid.quote` | `string` | `"none"` | クイック挿入する UUID の引用符スタイル（`none`, `single`, `double`） |
+| `inlineToolkit.uuid.multiCursorUnique` | `boolean` | `true` | マルチカーソル挿入時に各カーソルへ個別の UUID を生成 |
+| `inlineToolkit.password.defaultLength` | `integer` | `20` | 既定のパスワード長（`1–4096`） |
+| `inlineToolkit.password.defaultCandidateCount` | `integer` | `5` | パネルに表示する既定の候補数（`1`, `5`, `10`, `20`） |
+| `inlineToolkit.password.excludeAmbiguous` | `boolean` | `true` | 紛らわしい文字（`0, O, 1, l, I`）を既定で除外 |
+| `inlineToolkit.password.symbols` | `string` | `"!@#$%^&*-_=+"` | パスワード生成のカスタム記号セット |
+
+---
+
+## ロードマップ
+
+「全ツール一覧」ドロワーには **8 カテゴリ・全 35 ツール** の計画を収録しています（MVP v0.1.0 で 4 ツールを提供済み）：
+
+- **時間**：タイムスタンプ *（MVP）*、タイムゾーン *（MVP）*、日時情報、時間差、日時計算
+- **生成**：UUID 生成/解析 *（MVP）*、パスワード生成 *（MVP）*、ランダム文字列、バーコード、QR 生成、QR 読取
+- **エンコード**：Base64、URL 変換、Unicode、HTML 実体、ASCII
+- **ハッシュ**：MD5、SHA1、SHA256、SHA512
+- **暗号化**：AES、DES、3DES、RC4、Rabbit
+- **URL**：URL 解析
+- **数学**：進数変換、三角関数、順列・組合せ、乱数、素数判定
+- **その他**：Crontab、単位変換、シリアライズ、為替レート *（将来的な通信機能は既定オフ・オプトイン方式）*
+
+---
+
+## インストール
+
+### VS Code Marketplace / Open VSX からインストール
+拡張機能ビュー（`Ctrl+Shift+X` / `Cmd+Shift+X`）で **`Inline Toolkit`** を検索し、**Install** をクリックします。
+
+### ローカル `.vsix` パッケージからインストール
+1. コマンドパレット（`Ctrl+Shift+P` / `Cmd+Shift+P`）を開きます。
+2. **`Extensions: Install from VSIX...`** を実行し、`inline-toolkit-0.1.0.vsix` を選択します。
+
+---
+
+## 開発・ビルド
+
+**Node.js 20+** と **pnpm** が必要です。
+
+```bash
+# 依存関係をインストール（Extension Host + webview-ui ワークスペース）
+pnpm install
+
+# Extension Host (esbuild) と Webview UI (Vite + Svelte 5 + Tailwind v4) をビルド
+pnpm run build
+
+# ユニットテスト・整合性テストを実行 (Vitest)
+pnpm test
+
+# TypeScript と Svelte 5 コンポーネントの型チェック
+pnpm run typecheck
+
+# .vsix パッケージを作成
+pnpm run package
+```
+
+ビルド後、プロジェクトルートで `code --extensionDevelopmentPath=.` を実行して Extension Development Host を起動するか、生成された `.vsix` をインストールして動作確認できます。
+
+---
+
+## プライバシー
+
+- **ネットワーク通信ゼロ**：外部への HTTP / WebSocket 通信は一切行わず、すべてのアセットをローカルに同梱しています。
+- **クリップボード参照**：パネル起動時に `inlineToolkit.smartDetect.readClipboard` が有効な場合のみスマート検出目的で参照します（設定からいつでもオフにできます）。
+
+---
+
+## ライセンス
+
+[MIT](./LICENSE)

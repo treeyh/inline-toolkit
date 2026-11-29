@@ -1,6 +1,11 @@
 <script lang="ts">
   import type { Component } from 'svelte';
-  import { ALL_TOOL_CATEGORIES, SETTINGS_SEARCH_INDEX, TOTAL_TOOL_COUNT } from '@shared/catalog';
+  import {
+    ALL_TOOL_CATEGORIES,
+    SETTINGS_SEARCH_INDEX,
+    VISIBLE_TOOL_CATEGORIES,
+    VISIBLE_TOOL_COUNT,
+  } from '@shared/catalog';
   import { resolveLocale } from '@shared/locales';
   import {
     applySettingsDiffToDraft,
@@ -59,7 +64,7 @@
       },
       timezone: {
         baseZone: localTz,
-        baseDateTime: formatInZone(now, localTz, false).replace(' ', 'T'),
+        baseDateTime: formatInZone(now, localTz, false),
         compareIds: Array.from(
           new Set([...baseSettings.time.favoriteTimezones, 'UTC', 'America/New_York', 'Asia/Tokyo'])
         ).slice(0, 5),
@@ -658,7 +663,7 @@
       {/if}
     </main>
 
-    <!-- 5. All Tools Directory Drawer (8 Categories, 35 Tools) -->
+    <!-- 5. All Tools Directory Drawer (Available Tools Only) -->
     {#if drawerOpen}
       <div class="absolute inset-0 z-30 flex flex-col bg-vsc-sidebar">
         <div class="p-2.5 flex items-center justify-between border-b border-vsc-border shrink-0 gap-2">
@@ -667,7 +672,7 @@
               {i18n.t('drawer.title')}
             </span>
             <span class="text-[10px] px-1.5 py-0.5 rounded shrink-0 bg-vsc-badge-bg text-vsc-badge-fg">
-              {ALL_TOOL_CATEGORIES.length} · {TOTAL_TOOL_COUNT}
+              {VISIBLE_TOOL_CATEGORIES.length} · {VISIBLE_TOOL_COUNT}
             </span>
           </div>
           <button
@@ -680,7 +685,7 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
-          {#each ALL_TOOL_CATEGORIES as cat (cat.key)}
+          {#each VISIBLE_TOOL_CATEGORIES as cat (cat.key)}
             <div class="space-y-1.5">
               <div class="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-2 text-vsc-muted">
                 <span>{i18n.t(cat.key)}</span>

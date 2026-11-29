@@ -298,6 +298,11 @@ export function formatUtcOffset(offsetMinutes: number): string {
   return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, '0')}`;
 }
 
+export function formatIanaZoneWithOffset(tzId: string, refDate: Date): string {
+  const off = formatUtcOffset(getTimezoneOffsetMinutes(refDate, tzId));
+  return `${tzId} (${off})`;
+}
+
 export function formatIsoOffset(offsetMinutes: number): string {
   const sign = offsetMinutes >= 0 ? '+' : '-';
   const abs = Math.abs(offsetMinutes);

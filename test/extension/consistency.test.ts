@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_TOOL_CATEGORIES, SETTINGS_SEARCH_INDEX } from '../../src/shared/catalog.js';
+import {
+  ALL_TOOL_CATEGORIES,
+  SETTINGS_SEARCH_INDEX,
+  VISIBLE_TOOL_CATEGORIES,
+  VISIBLE_TOOL_COUNT,
+} from '../../src/shared/catalog.js';
 import { SUPPORTED_LOCALES } from '../../src/shared/locales.js';
 import { FLAT_SETTING_KEYS } from '../../src/shared/settings.js';
 
@@ -82,5 +87,16 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     for (const entry of SETTINGS_SEARCH_INDEX) {
       expect(enDict).toHaveProperty(entry.nameKey);
     }
+  });
+
+  it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
+    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(2);
+    expect(VISIBLE_TOOL_COUNT).toBe(4);
+    for (const cat of VISIBLE_TOOL_CATEGORIES) {
+      expect(cat.items.length).toBeGreaterThan(0);
+      expect(cat.items.every((item) => item.mvp)).toBe(true);
+    }
+    const visibleIds = VISIBLE_TOOL_CATEGORIES.flatMap((cat) => cat.items.map((i) => i.id));
+    expect(visibleIds).toEqual(['timestamp', 'timezone', 'uuid', 'password']);
   });
 });

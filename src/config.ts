@@ -45,7 +45,7 @@ export function getSettings(): InlineToolkitSettings {
   const defaultUnit: TimestampQuickUnit = unitRaw === 's' ? 's' : 'ms';
 
   const uuidVerRaw = cfg.get<string>('uuid.defaultVersion');
-  const defaultVersion: UuidVersion = uuidVerRaw === 'v4' ? 'v4' : 'v7';
+  const defaultVersion: UuidVersion = uuidVerRaw === 'v7' ? 'v7' : 'v4';
 
   const quoteRaw = cfg.get<string>('uuid.quote');
   const quote: UuidQuoteStyle =

@@ -1,19 +1,160 @@
 # Inline Toolkit
 
-100% offline, ultra-lightweight VS Code inline toolkit & developer utilities (DevTools) with inline hover previews, multi-cursor insertion, and dual sidebar/wide panel.
+English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+
+**100% offline, ultra-lightweight VS Code inline toolkit & developer utilities (DevTools)** with native inline code hover previews, multi-cursor insertion, and a dual Sidebar / Wide Editor panel.
+
+Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**Cursor**, **Windsurf**, **VSCodium**).
+
+---
+
+## Why Inline Toolkit?
+
+- **100% Offline & Privacy-First** — Zero network requests, zero telemetry, strict Webview CSP (`default-src 'none'`). All calculations run locally.
+- **Native Editor Workflow** — Hover over timestamps or UUID v7 strings right in your code to preview, copy, replace with ISO 8601 in place, or inspect in the panel; insert values across multiple cursors in one keystroke.
+- **Dual Sidebar & Wide Panel** — Designed narrow-first (`280px–360px`) for the Activity Bar sidebar, with one-click expansion to a two-column Wide Editor Tab and automatic Light / Dark / High Contrast theme inheritance.
+- **Ultra-Lightweight & Fast** — Single-file bundled Extension Host (`esbuild`) + Svelte 5 Runes Webview with lazy per-tool and per-locale code splitting.
+- **6 Built-in Languages** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), and 한국어 (`ko`).
+
+---
 
 ## Features (v0.1.0)
 
-- **Inline Code Hover Preview**: Hover over 10/13/16/19-digit Unix timestamps or UUID v7 strings to preview local time, UTC, and starred timezones, copy local time, replace with ISO 8601, or inspect in the panel.
-- **Quick & Multi-Cursor Commands**:
-  - `Inline Toolkit: Open Panel` (`Ctrl+Alt+Shift+T` / `Cmd+Alt+Shift+T`)
-  - `Inline Toolkit: Open in Wide Editor Tab`
-  - `Inline Toolkit: Insert Current Timestamp`
-  - `Inline Toolkit: Insert UUID` (multi-cursor unique or identical)
-  - `Inline Toolkit: Insert Strong Password` (CSPRNG)
-- **Dual Sidebar / Wide Editor Panel**:
-  - **Timestamp**: Live `s`/`ms` clock with pause/resume, bidirectional conversion (10/13/16/19 digits ↔ wall clock with IANA timezone & DST support), and one-click direction swap.
-  - **Timezone**: Compare any base wall-clock time across IANA timezones with 6-language city/abbreviation search and starred timezone sync.
-  - **UUID**: RFC 9562 UUID v7 (monotonic) & v4 batch generator (1–100) + UUID validator & v7 embedded timestamp decoder.
-  - **Password**: CSPRNG rejection-sampled multi-candidate generator (length 1–4096) with custom symbols, ambiguous character filter, and entropy strength meter.
-  - **Settings & 6 Languages**: Real-time sync with VS Code settings in English, 简体中文, 繁體中文, Español, 日本語, and 한국어.
+### 1. Inline Code Hover Preview
+- **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
+  - Local formatted time (respecting `inlineToolkit.time.defaultFormat`)
+  - UTC ISO 8601 time
+  - All starred favorite timezones
+  - Quick actions: **Copy Local**, **Replace ISO** (quote-aware with content verification before editing), and **Open Panel**
+- **UUID v7**: Hover over RFC 9562 UUID v7 literals to decode the embedded creation timestamp (Local time, UTC ISO 8601, millisecond epoch) with a one-click **Inspect in Panel** link.
+
+### 2. Quick Commands & Multi-Cursor Insertion
+| Command | Command ID | Default Keybinding | Description |
+| :--- | :--- | :--- | :--- |
+| **Inline Toolkit: Open Panel** | `inlineToolkit.openPanel` | `Ctrl+Alt+Shift+T` / `Cmd+Alt+Shift+T` | Open panel in default location (Sidebar or Wide Tab) with Smart Detect |
+| **Inline Toolkit: Open in Wide Editor Tab** | `inlineToolkit.openWidePanel` | — | Open or focus the two-column Wide Editor Tab |
+| **Inline Toolkit: Insert Current Timestamp** | `inlineToolkit.insertTimestamp` | — | Insert current Unix timestamp (`s` or `ms` per `time.defaultUnit`) at cursor(s) |
+| **Inline Toolkit: Insert UUID** | `inlineToolkit.insertUuid` | — | Insert UUID v7 or v4 at cursor(s); supports unique UUID per cursor |
+| **Inline Toolkit: Insert Strong Password** | `inlineToolkit.insertPassword` | — | Generate and insert CSPRNG strong password(s) at cursor(s) |
+
+### 3. Panel Tools
+
+#### Timestamp Converter (`timestamp`)
+- **Live Unix Clock**: Real-time `s` / `ms` switch with **Pause / Resume** (freezing the exact instant for lossless unit switching), one-click **Copy**, and **Insert**.
+- **Timestamp → Date**: Auto-detects or manually selects `s` (10d) / `ms` (13d) / `μs` (16d) / `ns` (19d) with BigInt sub-millisecond precision, full IANA target timezone selector (Local + ★ Favorites + Popular + All IANA), DST indicator, custom format output, ISO 8601 with offset, UTC ISO 8601, and localized relative time & weekday (`Intl.RelativeTimeFormat`).
+- **Date → Timestamp**: Text input (`YYYY-MM-DD HH:mm:ss(.SSS)`) + native date/time picker, source IANA timezone with iterative DST-accurate UTC resolution, outputting `s` / `ms` / `μs` / `ns` + UTC & offset ISO 8601.
+- **`⇅` One-Click Swap**: Flips direction while carrying over the converted value and selected timezone.
+
+#### Timezone Converter (`timezone`)
+- Convert any base date/time across the full IANA timezone database (`Intl.supportedValuesOf('timeZone')`).
+- **6-Language Search**: Search by IANA ID, abbreviations (`EST`, `JST`, `KST`, `IST`, ...), or localized city names (e.g. `New York`, `纽约`, `Nueva York`, `ニューヨーク`, `뉴욕`).
+- **★ Favorite Sync**: Starring or unstarring a timezone syncs immediately to `inlineToolkit.time.favoriteTimezones`, updating the Settings page, Timestamp timezone dropdown, and Code Hover preview.
+
+#### UUID Generator & Parser (`uuid`)
+- **Generate**: RFC 9562 monotonic **UUID v7** (default) and random **UUID v4** (`1–100` batch), with uppercase, hyphen, and quote (`none` / `'...'` / `"..."`) formatting, plus single or batch **Insert** / **Copy**.
+- **Parse / Verify**: Validates standard and compact (32-hex) UUIDs, identifies version and variant, and decodes embedded timestamps from UUID v7.
+
+#### Password Generator (`password`)
+- **Cryptographically Secure**: Uses CSPRNG (`crypto.getRandomValues` / `node:crypto`) with unbiased rejection sampling — never `Math.random()`.
+- **Flexible Length & Multi-Candidates**: Free length input `1–4096` synced with quick slider (`4–128`), generating `1 / 5 / 10 / 20` candidates simultaneously with individual **Insert** / **Copy**, **Refresh All**, and **Copy All**.
+- **Charset & Entropy**: Uppercase, lowercase, digits, editable custom symbols, optional ambiguous-character filter (`0, O, 1, l, I`), and live entropy (`bits`) strength meter.
+
+#### Global Search, Smart Detect & Built-in Settings
+- **Global Search**: Filter tools and settings simultaneously in both your active display language and English.
+- **Smart Detect**: Optionally inspects editor selection or clipboard when opening the panel to show a fill banner or auto-fill matching timestamps/UUIDs.
+- **Built-in Settings**: Live two-way sync with VS Code `settings.json`, JSON preview, and one-click reset.
+
+---
+
+## Configuration
+
+All settings are under the `inlineToolkit.*` namespace and can be edited either in the built-in Settings tab or VS Code's native Settings UI / `settings.json`:
+
+| Setting | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | Display language (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`) |
+| `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Show notification toast after copying or inserting values |
+| `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Default open location (`sidebar` or `editor`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Reaction when timestamp/UUID is detected (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | Allow reading clipboard for Smart Detect on panel open |
+| `inlineToolkit.hover.enabled` | `boolean` | `true` | Enable inline code hover previews |
+| `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | Detect 10/13/16/19-digit timestamps on hover |
+| `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | Detect UUID v7 embedded timestamps on hover |
+| `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Valid UTC year range `[minYear, maxYear]` for timestamp hover |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Language IDs excluded from hover previews |
+| `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Starred IANA timezones synced across panel and hover |
+| `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Default format template (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
+| `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Default unit for quick timestamp insert and live clock (`s` or `ms`) |
+| `inlineToolkit.uuid.defaultVersion` | `string` | `"v7"` | Default UUID version for quick insert (`v7` or `v4`) |
+| `inlineToolkit.uuid.uppercase` | `boolean` | `false` | Format quick-inserted UUIDs in uppercase |
+| `inlineToolkit.uuid.hyphens` | `boolean` | `true` | Include hyphens in quick-inserted UUIDs |
+| `inlineToolkit.uuid.quote` | `string` | `"none"` | Quote style for quick-inserted UUIDs (`none`, `single`, `double`) |
+| `inlineToolkit.uuid.multiCursorUnique` | `boolean` | `true` | Generate a distinct UUID for each cursor during multi-cursor insert |
+| `inlineToolkit.password.defaultLength` | `integer` | `20` | Default password length (`1–4096`) |
+| `inlineToolkit.password.defaultCandidateCount` | `integer` | `5` | Default candidate count in panel (`1`, `5`, `10`, `20`) |
+| `inlineToolkit.password.excludeAmbiguous` | `boolean` | `true` | Exclude ambiguous characters (`0, O, 1, l, I`) by default |
+| `inlineToolkit.password.symbols` | `string` | `"!@#$%^&*-_=+"` | Custom symbol pool for password generation |
+
+---
+
+## Roadmap
+
+The All Tools Directory showcases **8 categories / 35 tools** planned for future releases (4 available in MVP v0.1.0):
+
+- **Time**: Timestamp *(MVP)*, Timezone *(MVP)*, Time Info, Time Diff, Time Calc
+- **Generators**: UUID Gen/Parse *(MVP)*, Password Gen *(MVP)*, Random String, Barcode, QR Generator, QR Reader
+- **Encode / Decode**: Base64, URL Codec, Unicode, HTML Entities, ASCII
+- **Hash**: MD5, SHA1, SHA256, SHA512
+- **Crypto**: AES, DES, 3DES, RC4, Rabbit
+- **URL**: URL Parser
+- **Math**: Base Converter, Trigonometry, Perm & Comb, Random Number, Prime Check
+- **Other**: Crontab, Unit Converter, Serialization, Exchange Rate *(opt-in network access, disabled by default)*
+
+---
+
+## Installation
+
+### From VS Code Marketplace / Open VSX
+Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`) and click **Install**.
+
+### From a Local `.vsix` Package
+1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.1.0.vsix`.
+
+---
+
+## Development
+
+Requires **Node.js 20+** and **pnpm**.
+
+```bash
+# Install dependencies (workspace includes extension + webview-ui)
+pnpm install
+
+# Build Extension Host (esbuild) and Webview UI (Vite + Svelte 5 + Tailwind v4)
+pnpm run build
+
+# Run unit & consistency tests (Vitest)
+pnpm test
+
+# Type-check Extension Host and Svelte 5 components
+pnpm run typecheck
+
+# Package .vsix
+pnpm run package
+```
+
+To test locally in VS Code after building, launch an Extension Development Host with `code --extensionDevelopmentPath=.` or install the packaged `.vsix`.
+
+---
+
+## Privacy
+
+- **Zero network requests**: Inline Toolkit makes no external HTTP/WebSocket calls and bundles all assets locally.
+- **Clipboard access**: Only reads the system clipboard when opening the panel **and** `inlineToolkit.smartDetect.readClipboard` is enabled (`true` by default; disable anytime in Settings).
+
+---
+
+## License
+
+[MIT](./LICENSE)

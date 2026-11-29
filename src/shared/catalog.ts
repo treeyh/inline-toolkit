@@ -89,6 +89,24 @@ export const TOTAL_TOOL_COUNT = ALL_TOOL_CATEGORIES.reduce(
   0
 );
 
+export function getVisibleToolCategories(
+  categories: readonly CatalogCategory[] = ALL_TOOL_CATEGORIES
+): CatalogCategory[] {
+  return categories
+    .map((cat) => ({
+      ...cat,
+      items: cat.items.filter((item) => item.mvp),
+    }))
+    .filter((cat) => cat.items.length > 0);
+}
+
+export const VISIBLE_TOOL_CATEGORIES: readonly CatalogCategory[] = getVisibleToolCategories();
+
+export const VISIBLE_TOOL_COUNT = VISIBLE_TOOL_CATEGORIES.reduce(
+  (sum, cat) => sum + cat.items.length,
+  0
+);
+
 export interface SettingSearchEntry {
   elId: string;
   key: string;

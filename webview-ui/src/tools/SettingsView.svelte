@@ -394,8 +394,8 @@
               onUpdateSetting('uuid.defaultVersion', (e.currentTarget as HTMLSelectElement).value)}
             class="px-2 py-1 text-xs vsc-input cursor-pointer"
           >
-            <option value="v7">v7</option>
             <option value="v4">v4</option>
+            <option value="v7">v7</option>
           </select>
           <select
             value={settings.uuid.quote}

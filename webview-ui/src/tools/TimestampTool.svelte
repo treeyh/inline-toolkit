@@ -11,6 +11,7 @@
   } from '@shared/tools/timestamp';
   import {
     formatDateWithPattern,
+    formatIanaZoneWithOffset,
     formatInZone,
     formatIsoWithOffset,
     formatUtcOffset,
@@ -192,10 +193,6 @@
     ];
   });
 
-  const nativePickerValue = $derived(
-    wallUtcDate ? formatInZone(wallUtcDate, resolvedSourceIana, false).replace(' ', 'T') : ''
-  );
-
   function handleSwap(): void {
     if (draft.direction === 'toDate') {
       const carry = parsedTs?.date ?? new Date();
@@ -230,29 +227,6 @@
   function handleNowDate(): void {
     const sourceIana = resolveIanaZone(draft.sourceTz);
     updateDraft({ dateInput: formatInZone(new Date(), sourceIana, false) });
-  }
-
-  let datePickerEl = $state<HTMLInputElement | undefined>(undefined);
-
-  function openDatePicker(): void {
-    if (!datePickerEl) return;
-    if (typeof datePickerEl.showPicker === 'function') {
-      try {
-        datePickerEl.showPicker();
-        return;
-      } catch {
-        // Fallback when showPicker is unavailable or restricted
-      }
-    }
-    datePickerEl.focus();
-    datePickerEl.click();
-  }
-
-  function handleNativePicker(e: Event): void {
-    const val = (e.currentTarget as HTMLInputElement).value;
-    if (!val) return;
-    const formatted = val.replace('T', ' ');
-    updateDraft({ dateInput: formatted.length === 16 ? `${formatted}:00` : formatted });
   }
 </script>
 
@@ -439,7 +413,7 @@
             </optgroup>
             <optgroup label={i18n.t('ts.groupAll')}>
               {#each remainingIana as tzId (tzId)}
-                <option value={tzId}>{tzId}</option>
+                <option value={tzId}>{formatIanaZoneWithOffset(tzId, toDateRef)}</option>
               {/each}
             </optgroup>
           </select>
@@ -534,38 +508,15 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-          <input
-            id="ts-date-input"
-            type="text"
-            value={draft.dateInput}
-            oninput={(e) =>
-              updateDraft({ dateInput: (e.currentTarget as HTMLInputElement).value })}
-            placeholder={i18n.t('ts.dateInputPlaceholder')}
-            class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono vsc-input"
-          />
-          <div class="relative shrink-0">
-            <button
-              type="button"
-              onclick={openDatePicker}
-              class="px-2 py-1.5 text-xs vsc-btn-sec cursor-pointer flex items-center justify-center"
-              title={i18n.t('ts.pickDate')}
-              aria-label={i18n.t('ts.pickDate')}
-            >
-              📅
-            </button>
-            <input
-              bind:this={datePickerEl}
-              type="datetime-local"
-              step="1"
-              tabindex="-1"
-              aria-hidden="true"
-              value={nativePickerValue}
-              onchange={handleNativePicker}
-              class="absolute inset-0 opacity-0 pointer-events-none w-full h-full"
-            />
-          </div>
-        </div>
+        <input
+          id="ts-date-input"
+          type="text"
+          value={draft.dateInput}
+          oninput={(e) =>
+            updateDraft({ dateInput: (e.currentTarget as HTMLInputElement).value })}
+          placeholder={i18n.t('ts.dateInputPlaceholder')}
+          class="w-full px-2.5 py-1.5 text-xs font-mono vsc-input"
+        />
 
         <div class="space-y-1 pt-1.5 border-t border-vsc-border">
           <div class="flex items-center justify-between gap-2 text-[11px]">
@@ -597,7 +548,7 @@
             </optgroup>
             <optgroup label={i18n.t('ts.groupAll')}>
               {#each remainingIana as tzId (tzId)}
-                <option value={tzId}>{tzId}</option>
+                <option value={tzId}>{formatIanaZoneWithOffset(tzId, toTsRef)}</option>
               {/each}
             </optgroup>
           </select>
