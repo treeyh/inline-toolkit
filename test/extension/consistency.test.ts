@@ -61,7 +61,7 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 6 Webview locale JSONs key-aligned and covering all 34 tools & settings', () => {
+  it('keeps all 6 Webview locale JSONs key-aligned and covering all 35 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -81,7 +81,7 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
       }
     }
     expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
-    expect(mvpCount).toBe(4);
+    expect(mvpCount).toBe(13);
     expect(totalTools).toBe(35);
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
@@ -90,13 +90,27 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
   });
 
   it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
-    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(2);
-    expect(VISIBLE_TOOL_COUNT).toBe(4);
+    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(4);
+    expect(VISIBLE_TOOL_COUNT).toBe(13);
     for (const cat of VISIBLE_TOOL_CATEGORIES) {
       expect(cat.items.length).toBeGreaterThan(0);
       expect(cat.items.every((item) => item.mvp)).toBe(true);
     }
     const visibleIds = VISIBLE_TOOL_CATEGORIES.flatMap((cat) => cat.items.map((i) => i.id));
-    expect(visibleIds).toEqual(['timestamp', 'timezone', 'uuid', 'password']);
+    expect(visibleIds).toEqual([
+      'timestamp',
+      'timezone',
+      'uuid',
+      'password',
+      'qrcode-gen',
+      'qrcode-read',
+      'base64',
+      'url-enc',
+      'unicode',
+      'md5',
+      'sha1',
+      'sha256',
+      'sha512',
+    ]);
   });
 });

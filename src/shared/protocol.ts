@@ -4,10 +4,61 @@ import type {
   UuidQuoteStyle,
   UuidVersion,
 } from './settings.js';
+import type { HashOutputFormat, ShaAlgorithm } from './tools/hash.js';
+import type { QrErrorCorrection, QrSizePx } from './tools/qrcode.js';
 import type { TimestampInputUnit } from './tools/timestamp.js';
+import type { UnicodeFormat } from './tools/unicode.js';
+import type { UrlCodecScope } from './tools/urlCodec.js';
 
-export type ToolId = 'timestamp' | 'timezone' | 'uuid' | 'password' | 'settings';
+export type ToolId =
+  | 'timestamp'
+  | 'timezone'
+  | 'uuid'
+  | 'password'
+  | 'qrcode'
+  | 'base64'
+  | 'url-enc'
+  | 'unicode'
+  | 'md5'
+  | 'sha'
+  | 'settings';
 export type ViewMode = 'sidebar' | 'editor';
+
+export interface ToolRoute {
+  toolId: ToolId;
+  shaAlgo?: ShaAlgorithm;
+  qrMode?: 'gen' | 'read';
+}
+
+const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
+  'timestamp',
+  'timezone',
+  'uuid',
+  'password',
+  'qrcode',
+  'base64',
+  'url-enc',
+  'unicode',
+  'md5',
+  'sha',
+  'settings',
+]);
+
+export function resolveToolRoute(catalogId: string): ToolRoute | null {
+  if (catalogId === 'sha1' || catalogId === 'sha256' || catalogId === 'sha512') {
+    return { toolId: 'sha', shaAlgo: catalogId };
+  }
+  if (catalogId === 'qrcode-gen') {
+    return { toolId: 'qrcode', qrMode: 'gen' };
+  }
+  if (catalogId === 'qrcode-read') {
+    return { toolId: 'qrcode', qrMode: 'read' };
+  }
+  if (DIRECT_TOOL_IDS.has(catalogId)) {
+    return { toolId: catalogId as ToolId };
+  }
+  return null;
+}
 
 export interface SmartDetectPayload {
   kind: 'timestamp' | 'uuid';
@@ -18,6 +69,7 @@ export interface SmartDetectPayload {
 export type PanelAction =
   | { type: 'openTimestamp'; value: string }
   | { type: 'openUuidParse'; value: string }
+  | { type: 'openQrGenerate'; value: string }
   | { type: 'switchTool'; toolId: ToolId };
 
 export interface PanelDraftState {
@@ -52,6 +104,51 @@ export interface PanelDraftState {
     useNum: boolean;
     useSym: boolean;
     excludeAmbiguous: boolean;
+  };
+  qrcode?: {
+    mode: 'gen' | 'read';
+    input: string;
+    ecl: QrErrorCorrection;
+    size: QrSizePx;
+    margin: number;
+    fgColor: string;
+    bgColor: string;
+    readInvert: boolean;
+  };
+  base64?: {
+    mode: 'encode' | 'decode';
+    input: string;
+    urlSafe: boolean;
+    noPad: boolean;
+    lineMode: boolean;
+  };
+  urlEnc?: {
+    mode: 'encode' | 'decode';
+    input: string;
+    scope: UrlCodecScope;
+    plusSpace: boolean;
+  };
+  unicode?: {
+    mode: 'encode' | 'decode';
+    input: string;
+    format: UnicodeFormat;
+    nonAsciiOnly: boolean;
+    uppercase: boolean;
+  };
+  md5?: {
+    input: string;
+    format: HashOutputFormat;
+    uppercase: boolean;
+    hmacKey: string;
+    compareInput: string;
+  };
+  sha?: {
+    algo: ShaAlgorithm;
+    input: string;
+    format: HashOutputFormat;
+    uppercase: boolean;
+    hmacKey: string;
+    compareInput: string;
   };
 }
 
@@ -90,7 +187,7 @@ export type ExtensionToWebviewMessage =
 
 export type WebviewToExtensionMessage =
   | { type: 'ready' }
-  | { type: 'copy'; text: string }
+  | { type: 'copy'; text: string; silent?: boolean }
   | { type: 'insert'; text: string }
   | { type: 'insertBatch'; values: string[] }
   | { type: 'updateSetting'; key: FlatSettingKey; value: unknown }
@@ -99,7 +196,16 @@ export type WebviewToExtensionMessage =
   | { type: 'expandToWide'; draft?: PanelDraftState }
   | { type: 'collapseToSidebar'; draft?: PanelDraftState }
   | { type: 'syncDraft'; draft: PanelDraftState }
-  | { type: 'dismissSmartDetect'; value: string };
+  | { type: 'dismissSmartDetect'; value: string }
+  | {
+      type: 'saveFile';
+      defaultFileName: string;
+      contentBase64: string;
+      filterName: string;
+      extensions: string[];
+    }
+  | { type: 'requestSelectionForQr' }
+  | { type: 'openExternalUrl'; url: string };
 
 export function applySettingsDiffToDraft(
   draft: PanelDraftState,

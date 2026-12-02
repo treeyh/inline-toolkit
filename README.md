@@ -18,7 +18,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 ---
 
-## Features (v0.1.1)
+## Features (v0.2.0)
 
 ### 1. Inline Code Hover Preview
 - **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
@@ -58,6 +58,22 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **Cryptographically Secure**: Uses CSPRNG (`crypto.getRandomValues` / `node:crypto`) with unbiased rejection sampling — never `Math.random()`.
 - **Flexible Length & Multi-Candidates**: Free length input `1–4096` synced with quick slider (`4–128`), generating `1 / 5 / 10 / 20` candidates simultaneously with individual **Insert** / **Copy**, **Refresh All**, and **Copy All**.
 - **Charset & Entropy**: Uppercase, lowercase, digits, editable custom symbols, optional ambiguous-character filter (`0, O, 1, l, I`), and live entropy (`bits`) strength meter.
+
+#### QR Code Generator & Reader (`qrcode`)
+- **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder, and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
+- **Offline Reader (`jsqr`)**: Decode QR codes locally via clipboard paste (`Ctrl/Cmd+V`), drag-and-drop, file picker, or Data URL with **Invert Preprocessing** for light-on-dark QR codes, bounding polygon preview, and smart content classification (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
+
+#### Base64 Codec (`base64`)
+- UTF-8 safe encode/decode with **URL-Safe (`-_`)**, **Omit `=` Padding**, **Line-by-Line** mode, `⇅` swap, byte-length counter, and one-click `data:text/plain;charset=utf-8;base64,...` copy.
+
+#### URL Codec (`url-enc`)
+- Switch between **`encodeURIComponent`** and **`encodeURI`** scopes, toggle form-style `+` space handling, `⇅` swap, and inspect parsed **Query Parameters** with per-value copy.
+
+#### Unicode Codec (`unicode`)
+- Encode/decode `\uXXXX`, ES6 `\u{XXXX}`, `U+XXXX`, and HTML `&#xXXXX;` / `&#DDDD;` formats with non-ASCII filter, uppercase toggle, `⇅` swap, and a **Code Point & UTF-8 Hex Inspector**.
+
+#### Hash & HMAC (`md5`, `sha`)
+- Local **MD5** (32-char & 16-char) and unified **SHA** (**SHA-1 / SHA-256 / SHA-512**) digest calculators supporting **Hex / Base64** output, uppercase toggle, optional **HMAC** secret key, and live **Hash Compare** verification.
 
 #### Global Search, Smart Detect & Built-in Settings
 - **Global Search**: Filter tools and settings simultaneously in both your active display language and English.
@@ -99,12 +115,12 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 
 ## Roadmap
 
-The All Tools Directory showcases **8 categories / 35 tools** planned for future releases (4 available in MVP v0.1.0):
+The All Tools Directory plans **8 categories / 35 tools** (**13 available in v0.2.0**):
 
-- **Time**: Timestamp *(MVP)*, Timezone *(MVP)*, Time Info, Time Diff, Time Calc
-- **Generators**: UUID Gen/Parse *(MVP)*, Password Gen *(MVP)*, Random String, Barcode, QR Generator, QR Reader
-- **Encode / Decode**: Base64, URL Codec, Unicode, HTML Entities, ASCII
-- **Hash**: MD5, SHA1, SHA256, SHA512
+- **Time**: Timestamp *(Available)*, Timezone *(Available)*, Time Info, Time Diff, Time Calc
+- **Generators**: UUID Gen/Parse *(Available)*, Password Gen *(Available)*, Random String, Barcode, QR Generator *(Available)*, QR Reader *(Available)*
+- **Encode / Decode**: Base64 *(Available)*, URL Codec *(Available)*, Unicode *(Available)*, HTML Entities, ASCII
+- **Hash**: MD5 *(Available)*, SHA1 *(Available)*, SHA256 *(Available)*, SHA512 *(Available)*
 - **Crypto**: AES, DES, 3DES, RC4, Rabbit
 - **URL**: URL Parser
 - **Math**: Base Converter, Trigonometry, Perm & Comb, Random Number, Prime Check
@@ -119,7 +135,7 @@ Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Sh
 
 ### From a Local `.vsix` Package
 1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.1.1.vsix`.
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.2.0.vsix`.
 
 ---
 

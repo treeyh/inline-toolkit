@@ -21,5 +21,8 @@
   "toast.insertFailed": "无法插入到目标编辑器（文档可能为只读）",
   "toast.replaceMismatch": "文档内容已变更，已取消替换",
   "toast.settingsReset": "已重置 Inline Toolkit 默认配置",
+  "toast.fileSaved": "已保存 {0}",
+  "toast.saveFailed": "保存 {0} 失败",
+  "toast.noSelection": "当前编辑器没有选中的文本",
   "panel.wideTitle": "Inline Toolkit"
 }

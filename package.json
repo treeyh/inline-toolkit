@@ -2,7 +2,7 @@
   "name": "inline-toolkit",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "Treeyh",
   "license": "MIT",
   "icon": "media/inline_toolkit_png.png",
@@ -25,6 +25,13 @@
     "uuid",
     "uuidv7",
     "password",
+    "qrcode",
+    "base64",
+    "url",
+    "unicode",
+    "md5",
+    "sha256",
+    "hash",
     "offline",
     "hover"
   ],
@@ -301,6 +308,7 @@
     "@types/vscode": "1.85.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"
   }

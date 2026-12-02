@@ -21,5 +21,8 @@
   "toast.insertFailed": "No se pudo insertar en el editor destino (el documento puede ser de solo lectura)",
   "toast.replaceMismatch": "Reemplazo omitido porque el documento cambió",
   "toast.settingsReset": "Ajustes de Inline Toolkit restablecidos",
+  "toast.fileSaved": "Guardado {0}",
+  "toast.saveFailed": "No se pudo guardar {0}",
+  "toast.noSelection": "No hay texto seleccionado en el editor activo",
   "panel.wideTitle": "Inline Toolkit"
 }

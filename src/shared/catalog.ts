@@ -1,6 +1,7 @@
 export interface CatalogToolItem {
   id: string;
   mvp: boolean;
+  aliases?: string;
 }
 
 export interface CatalogCategory {
@@ -26,16 +27,32 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
       { id: 'password', mvp: true },
       { id: 'rand-str', mvp: false },
       { id: 'barcode', mvp: false },
-      { id: 'qrcode-gen', mvp: false },
-      { id: 'qrcode-read', mvp: false },
+      {
+        id: 'qrcode-gen',
+        mvp: true,
+        aliases: 'qr qrcode generate 二维码 二維碼 生成 產生 QRコード',
+      },
+      {
+        id: 'qrcode-read',
+        mvp: true,
+        aliases: 'qr qrcode scan decode read 二维码 二維碼 扫码 掃碼 识别 識別 読取 읽기',
+      },
     ],
   },
   {
     key: 'cat.codec',
     items: [
-      { id: 'base64', mvp: false },
-      { id: 'url-enc', mvp: false },
-      { id: 'unicode', mvp: false },
+      { id: 'base64', mvp: true, aliases: 'b64 base64url encode decode 编码 解码 編碼 解碼' },
+      {
+        id: 'url-enc',
+        mvp: true,
+        aliases: 'url uri encodeuricomponent decodeuricomponent percent query 编码 解码',
+      },
+      {
+        id: 'unicode',
+        mvp: true,
+        aliases: 'utf8 utf16 codepoint escape emoji \\u 码点 碼位 编码 解码',
+      },
       { id: 'html-entity', mvp: false },
       { id: 'ascii', mvp: false },
     ],
@@ -43,10 +60,10 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
   {
     key: 'cat.hash',
     items: [
-      { id: 'md5', mvp: false },
-      { id: 'sha1', mvp: false },
-      { id: 'sha256', mvp: false },
-      { id: 'sha512', mvp: false },
+      { id: 'md5', mvp: true, aliases: 'hash digest hmac checksum 16 32 摘要 哈希 雜湊 ハッシュ 해시' },
+      { id: 'sha1', mvp: true, aliases: 'sha sha-1 hash digest hmac checksum 摘要 哈希 雜湊 ハッシュ 해시' },
+      { id: 'sha256', mvp: true, aliases: 'sha sha-256 sha2 hash digest hmac checksum 摘要 哈希 雜湊 ハッシュ 해시' },
+      { id: 'sha512', mvp: true, aliases: 'sha sha-512 sha2 hash digest hmac checksum 摘要 哈希 雜湊 ハッシュ 해시' },
     ],
   },
   {

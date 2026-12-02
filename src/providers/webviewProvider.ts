@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
+import { homedir } from 'node:os';
+import * as path from 'node:path';
 import { getSettings, resetAllSettings, updateFlatSetting } from '../config.js';
 import type { EditorTracker } from '../editorActions.js';
 import { formatHostMessage } from '../i18n.js';
@@ -336,7 +338,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
 
       case 'copy': {
         await vscode.env.clipboard.writeText(message.text);
-        if (settings.ui.showCopyToast) {
+        if (settings.ui.showCopyToast && !message.silent) {
           const preview =
             message.text.length > 28 ? `${message.text.slice(0, 28)}…` : message.text;
           vscode.window.showInformationMessage(formatHostMessage(locale, 'toast.copied', preview));
@@ -402,6 +404,54 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
 
       case 'dismissSmartDetect': {
         this.dismissedClipboardValue = message.value;
+        break;
+      }
+
+      case 'saveFile': {
+        const safeName =
+          path.basename(message.defaultFileName.replace(/\\/g, '/')) || 'file';
+        const defaultDir =
+          vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(homedir());
+        const uri = await vscode.window.showSaveDialog({
+          defaultUri: vscode.Uri.joinPath(defaultDir, safeName),
+          filters: { [message.filterName]: message.extensions },
+        });
+        if (uri) {
+          const savedName = path.posix.basename(uri.path) || safeName;
+          try {
+            const bytes = Buffer.from(message.contentBase64, 'base64');
+            await vscode.workspace.fs.writeFile(uri, bytes);
+            if (settings.ui.showCopyToast) {
+              vscode.window.showInformationMessage(
+                formatHostMessage(locale, 'toast.fileSaved', savedName)
+              );
+            }
+          } catch {
+            vscode.window.showWarningMessage(
+              formatHostMessage(locale, 'toast.saveFailed', savedName)
+            );
+          }
+        }
+        break;
+      }
+
+      case 'requestSelectionForQr': {
+        const selected = this.editorTracker.getSelectedText();
+        if (selected && selected.trim().length > 0) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openQrGenerate', value: selected },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'openExternalUrl': {
+        if (/^https?:\/\/\S+/i.test(message.url)) {
+          await vscode.env.openExternal(vscode.Uri.parse(message.url));
+        }
         break;
       }
     }

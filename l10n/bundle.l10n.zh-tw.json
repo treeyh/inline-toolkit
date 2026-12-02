@@ -21,5 +21,8 @@
   "toast.insertFailed": "無法插入至目標編輯器（文件可能為唯讀）",
   "toast.replaceMismatch": "文件內容已變更，已取消取代",
   "toast.settingsReset": "已重設 Inline Toolkit 預設設定",
+  "toast.fileSaved": "已儲存 {0}",
+  "toast.saveFailed": "儲存 {0} 失敗",
+  "toast.noSelection": "目前編輯器沒有選取的文字",
   "panel.wideTitle": "Inline Toolkit"
 }

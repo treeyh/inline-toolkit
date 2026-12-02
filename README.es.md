@@ -18,7 +18,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ---
 
-## Funciones (v0.1.1)
+## Funciones (v0.2.0)
 
 ### 1. Vista previa Hover en el código
 - **Marcas temporales (`10 / 13 / 16 / 19` dígitos)**: Pasa el cursor sobre marcas temporales Unix en segundos, milisegundos, microsegundos o nanosegundos (filtradas por `inlineToolkit.hover.timestampYearRange`, por defecto `[2000, 2100]`, para evitar falsos positivos con números de teléfono o pedido) para ver:
@@ -58,6 +58,22 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Criptográficamente seguro**: Usa CSPRNG (`crypto.getRandomValues` / `node:crypto`) con muestreo por rechazo sin sesgo — nunca `Math.random()`.
 - **Longitud libre y múltiples candidatas**: Longitud manual de `1–4096` sincronizada con el deslizador (`4–128`), generando `1 / 5 / 10 / 20` candidatas simultáneas con **Insertar** / **Copiar** por fila, **Regenerar todo** y **Copiar todo**.
 - **Caracteres y entropía**: Mayúsculas, minúsculas, dígitos, conjunto editable de símbolos especiales, filtro opcional de caracteres ambiguos (`0, O, 1, l, I`) y medidor de entropía (`bits`) en tiempo real.
+
+#### Generador y lector QR (`qrcode`)
+- **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
+- **Lectura sin conexión (`jsqr`)**: Decodifica códigos QR localmente pegando capturas (`Ctrl/Cmd+V`), arrastrando imágenes, eligiendo archivos o pegando Data URL, con preprocesamiento invertido, polígono de detección y clasificación inteligente (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
+
+#### Base64 (`base64`)
+- Codificación/decodificación UTF-8 con **URL-Safe (`-_`)**, **sin relleno `=`**, **modo línea por línea**, intercambio `⇅` y exportación rápida a `Data URL`.
+
+#### URL Codec (`url-enc`)
+- Alterna entre **`encodeURIComponent`** y **`encodeURI`**, modo `+` para espacios, intercambio `⇅` y vista previa interactiva de **parámetros Query**.
+
+#### Unicode (`unicode`)
+- Convierte `\uXXXX`, ES6 `\u{XXXX}`, `U+XXXX` y entidades HTML `&#xXXXX;` / `&#DDDD;` con filtro no-ASCII, mayúsculas, intercambio `⇅` e **inspector de puntos de código y hex UTF-8**.
+
+#### Hash y HMAC (`md5`, `sha`)
+- Cálculo local de **MD5** (32 y 16 caracteres) y panel unificado **SHA** (**SHA-1 / SHA-256 / SHA-512**), con salida **Hex / Base64**, **HMAC** opcional y **comparación de hash** en tiempo real.
 
 #### Búsqueda global, detección inteligente y ajustes integrados
 - **Búsqueda global**: Filtra herramientas y ajustes simultáneamente en tu idioma activo y en inglés.
@@ -99,12 +115,12 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 
 ## Hoja de ruta
 
-El directorio completo incluye **8 categorías / 35 herramientas** planificadas (4 disponibles en MVP v0.1.0):
+El directorio completo incluye **8 categorías / 35 herramientas** planificadas (**13 disponibles en v0.2.0**):
 
-- **Tiempo**: Marca temporal *(MVP)*, Zonas horarias *(MVP)*, Info temporal, Diferencia, Cálculo
-- **Generadores**: Generar UUID *(MVP)*, Contraseña *(MVP)*, Cadena azar, Cód. barras, Generar QR, Leer QR
-- **Codificación**: Base64, URL Codec, Unicode, Entidad HTML, ASCII
-- **Hash**: MD5, SHA1, SHA256, SHA512
+- **Tiempo**: Marca temporal *(Disponible)*, Zonas horarias *(Disponible)*, Info temporal, Diferencia, Cálculo
+- **Generadores**: Generar UUID *(Disponible)*, Contraseña *(Disponible)*, Cadena azar, Cód. barras, Generar QR *(Disponible)*, Leer QR *(Disponible)*
+- **Codificación**: Base64 *(Disponible)*, URL Codec *(Disponible)*, Unicode *(Disponible)*, Entidad HTML, ASCII
+- **Hash**: MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
 - **Cifrado**: AES, DES, 3DES, RC4, Rabbit
 - **URL**: Analizar URL
 - **Matemáticas**: Conversor base, Trigonometría, Permutación, Núm. azar, Primos
@@ -119,7 +135,7 @@ Busca **`Inline Toolkit`** en la vista de Extensiones (`Ctrl+Shift+X` / `Cmd+Shi
 
 ### Desde un paquete `.vsix` local
 1. Abre la paleta de comandos (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.1.1.vsix`.
+2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.2.0.vsix`.
 
 ---
 

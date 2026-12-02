@@ -1,3 +1,4 @@
+import * as os from 'node:os';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from '../../src/shared/protocol.js';
 
@@ -134,20 +135,39 @@ function createFakeWebview() {
   return { viewOrPanel, harness };
 }
 
+const mockVscodeState = {
+  workspaceFolders: undefined as Array<{ uri: { path: string } }> | undefined,
+  writeFileMock: vi.fn(async (_uri: { path: string }, _bytes: Uint8Array) => undefined),
+  showSaveDialogMock: vi.fn(async (_opts: unknown) => undefined as { path: string } | undefined),
+  showInformationMessageMock: vi.fn(),
+  showWarningMessageMock: vi.fn(),
+  openExternalMock: vi.fn(async (_uri: { toString: () => string }) => true),
+  clipboardWriteMock: vi.fn(async (_text: string) => undefined),
+};
+
 vi.mock('vscode', () => {
   return {
     Uri: {
       joinPath: (base: { path: string }, ...segments: string[]) => ({
         path: `${base.path}/${segments.join('/')}`,
       }),
+      file: (p: string) => ({
+        path: p,
+        fsPath: p,
+        scheme: 'file',
+      }),
+      parse: (u: string) => ({
+        toString: () => u,
+      }),
     },
     ViewColumn: { Active: -1, One: 1, Two: 2 },
     ConfigurationTarget: { Global: 1, Workspace: 2 },
     env: {
       language: 'en',
+      openExternal: (uri: { toString: () => string }) => mockVscodeState.openExternalMock(uri),
       clipboard: {
         readText: vi.fn(async () => ''),
-        writeText: vi.fn(async () => undefined),
+        writeText: (text: string) => mockVscodeState.clipboardWriteMock(text),
       },
     },
     commands: {
@@ -158,6 +178,13 @@ vi.mock('vscode', () => {
       }),
     },
     workspace: {
+      get workspaceFolders() {
+        return mockVscodeState.workspaceFolders;
+      },
+      fs: {
+        writeFile: (uri: { path: string }, bytes: Uint8Array) =>
+          mockVscodeState.writeFileMock(uri, bytes),
+      },
       getConfiguration: vi.fn(() => ({
         get: (key: string, fallback?: unknown) =>
           configStore.has(key) ? configStore.get(key) : fallback,
@@ -190,20 +217,23 @@ vi.mock('vscode', () => {
         harnesses.wide = harness;
         return viewOrPanel;
       }),
-      showInformationMessage: vi.fn(),
-      showWarningMessage: vi.fn(),
+      showSaveDialog: (opts: unknown) => mockVscodeState.showSaveDialogMock(opts),
+      showInformationMessage: (...args: unknown[]) =>
+        mockVscodeState.showInformationMessageMock(...args),
+      showWarningMessage: (...args: unknown[]) =>
+        mockVscodeState.showWarningMessageMock(...args),
     },
   };
 });
 
 import { InlineToolkitWebviewController } from '../../src/providers/webviewProvider.js';
 
-function createController() {
+function createController(selectedText: string | null = null) {
   const storage = new Map<string, unknown>();
   const context = {
     extensionUri: { path: '/ext' },
     extension: {
-      packageJSON: { version: '0.1.1' },
+      packageJSON: { version: '0.2.0' },
     },
     globalState: {
       get: (k: string) => storage.get(k),
@@ -214,7 +244,7 @@ function createController() {
   } as never;
 
   const editorTracker = {
-    getSelectedText: vi.fn(() => null),
+    getSelectedText: vi.fn(() => selectedText),
     insertValues: vi.fn(async () => true),
   } as never;
 
@@ -228,6 +258,13 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     harnesses.sidebar = null;
     harnesses.wide = null;
     harnesses.focusHook = null;
+    mockVscodeState.workspaceFolders = undefined;
+    mockVscodeState.writeFileMock.mockReset().mockResolvedValue(undefined);
+    mockVscodeState.showSaveDialogMock.mockReset().mockResolvedValue(undefined);
+    mockVscodeState.showInformationMessageMock.mockReset();
+    mockVscodeState.showWarningMessageMock.mockReset();
+    mockVscodeState.openExternalMock.mockReset().mockResolvedValue(true);
+    mockVscodeState.clipboardWriteMock.mockReset().mockResolvedValue(undefined);
   });
 
   it('delivers pendingAction on ready instead of dropping it when sidebar is newly resolved', async () => {
@@ -458,8 +495,86 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.1.1');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.2.0');
 
     controller.dispose();
+  });
+
+  it('saves files using sanitized basename, homedir fallback when no workspace, actual saved name toast, and error handling', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    // Case 1: No workspace folder -> defaultUri falls back to os.homedir() + sanitized basename
+    mockVscodeState.showSaveDialogMock.mockResolvedValueOnce({ path: '/tmp/renamed-qr.svg' });
+    sidebar.receive({
+      type: 'saveFile',
+      defaultFileName: '../../qrcode.svg',
+      contentBase64: Buffer.from('<svg/>').toString('base64'),
+      filterName: 'SVG',
+      extensions: ['svg'],
+    });
+
+    await vi.waitFor(() => expect(mockVscodeState.writeFileMock).toHaveBeenCalledTimes(1));
+    const saveOpts = mockVscodeState.showSaveDialogMock.mock.calls[0]?.[0] as {
+      defaultUri: { path: string };
+    };
+    expect(saveOpts.defaultUri.path).toBe(`${os.homedir()}/qrcode.svg`);
+    expect(mockVscodeState.showInformationMessageMock).toHaveBeenCalledWith('Saved renamed-qr.svg');
+
+    // Case 2: Write failure -> caught cleanly and reports warning toast
+    mockVscodeState.showSaveDialogMock.mockResolvedValueOnce({ path: '/readonly/out.png' });
+    mockVscodeState.writeFileMock.mockRejectedValueOnce(new Error('EACCES'));
+    sidebar.receive({
+      type: 'saveFile',
+      defaultFileName: 'qrcode.png',
+      contentBase64: Buffer.from('png').toString('base64'),
+      filterName: 'PNG',
+      extensions: ['png'],
+    });
+
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
+    expect(mockVscodeState.showWarningMessageMock.mock.calls[0]?.[0]).toContain('Failed to save');
+
+    controller.dispose();
+  });
+
+  it('handles requestSelectionForQr, validates openExternalUrl schemes, and supports silent copy', async () => {
+    const controllerWithSel = createController('https://inline-toolkit.dev');
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    controllerWithSel.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestSelectionForQr' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openQrGenerate', value: 'https://inline-toolkit.dev' },
+    });
+
+    // openExternalUrl allows http/https and rejects unsafe schemes
+    h1.receive({ type: 'openExternalUrl', url: 'https://inline-toolkit.dev/docs' });
+    h1.receive({ type: 'openExternalUrl', url: 'javascript:alert(1)' });
+    h1.receive({ type: 'openExternalUrl', url: 'file:///etc/passwd' });
+    await vi.waitFor(() => expect(mockVscodeState.openExternalMock).toHaveBeenCalledTimes(1));
+
+    // silent copy writes clipboard without popping duplicate host toast
+    h1.receive({ type: 'copy', text: 'data:image/png;base64,abc', silent: true });
+    await vi.waitFor(() => expect(mockVscodeState.clipboardWriteMock).toHaveBeenCalledTimes(1));
+    expect(mockVscodeState.showInformationMessageMock).not.toHaveBeenCalled();
+
+    controllerWithSel.dispose();
+
+    // Empty selection warns user
+    const controllerNoSel = createController(null);
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    controllerNoSel.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    h2.receive({ type: 'requestSelectionForQr' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
+    controllerNoSel.dispose();
   });
 });

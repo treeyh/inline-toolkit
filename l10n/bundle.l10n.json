@@ -21,5 +21,8 @@
   "toast.insertFailed": "Could not insert into the target editor (the document may be read-only)",
   "toast.replaceMismatch": "Skipped replacement because the document content changed",
   "toast.settingsReset": "Inline Toolkit settings reset to defaults",
+  "toast.fileSaved": "Saved {0}",
+  "toast.saveFailed": "Failed to save {0}",
+  "toast.noSelection": "No text selected in the active editor",
   "panel.wideTitle": "Inline Toolkit"
 }

@@ -21,5 +21,8 @@
   "toast.insertFailed": "対象エディタへ挿入できませんでした（読み取り専用の可能性があります）",
   "toast.replaceMismatch": "ドキュメントが変更されたため置換を中止しました",
   "toast.settingsReset": "Inline Toolkit の設定を初期化しました",
+  "toast.fileSaved": "{0} を保存しました",
+  "toast.saveFailed": "{0} の保存に失敗しました",
+  "toast.noSelection": "アクティブなエディタに選択テキストがありません",
   "panel.wideTitle": "Inline Toolkit"
 }

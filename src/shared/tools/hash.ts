@@ -1,0 +1,468 @@
+import { bytesToBase64 } from './base64.js';
+
+const utf8Encoder = new TextEncoder();
+
+export const SHA_ALGORITHMS = ['sha1', 'sha256', 'sha512'] as const;
+export type ShaAlgorithm = (typeof SHA_ALGORITHMS)[number];
+
+export const HASH_ALGORITHMS = ['md5', ...SHA_ALGORITHMS] as const;
+export type HashAlgorithm = (typeof HASH_ALGORITHMS)[number];
+
+export type HashOutputFormat = 'hex' | 'base64';
+
+export interface HashOptions {
+  format: HashOutputFormat;
+  uppercase: boolean;
+  hmacKey?: string;
+}
+
+export interface HashAlgorithmSpec {
+  id: HashAlgorithm;
+  label: string;
+  bits: number;
+  blockSize: number;
+  digest: (bytes: Uint8Array) => Uint8Array;
+}
+
+function bytesToHex(bytes: Uint8Array, upper: boolean): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i]!.toString(16).padStart(2, '0');
+  }
+  return upper ? out.toUpperCase() : out;
+}
+
+// ---- Pure TS MD5 (RFC 1321) ----
+const MD5_S: readonly number[] = [
+  7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+  5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+  6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+];
+const MD5_K: readonly number[] = Array.from(
+  { length: 64 },
+  (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0
+);
+
+export function md5Bytes(bytes: Uint8Array): Uint8Array {
+  const len = bytes.length;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(paddedLen - 8, (len * 8) >>> 0, true);
+  dv.setUint32(paddedLen - 4, Math.floor(len / 0x20000000) >>> 0, true);
+
+  let a0 = 0x67452301;
+  let b0 = 0xefcdab89;
+  let c0 = 0x98badcfe;
+  let d0 = 0x10325476;
+  const M = new Uint32Array(16);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let j = 0; j < 16; j++) {
+      M[j] = dv.getUint32(offset + j * 4, true);
+    }
+    let a = a0;
+    let b = b0;
+    let c = c0;
+    let d = d0;
+    for (let i = 0; i < 64; i++) {
+      let f: number;
+      let g: number;
+      if (i < 16) {
+        f = (b & c) | (~b & d);
+        g = i;
+      } else if (i < 32) {
+        f = (d & b) | (~d & c);
+        g = (5 * i + 1) % 16;
+      } else if (i < 48) {
+        f = b ^ c ^ d;
+        g = (3 * i + 5) % 16;
+      } else {
+        f = c ^ (b | ~d);
+        g = (7 * i) % 16;
+      }
+      const tmp = d;
+      d = c;
+      c = b;
+      const x = (a + f + MD5_K[i]! + M[g]!) >>> 0;
+      const s = MD5_S[i]!;
+      const rot = ((x << s) | (x >>> (32 - s))) >>> 0;
+      b = (b + rot) >>> 0;
+      a = tmp;
+    }
+    a0 = (a0 + a) >>> 0;
+    b0 = (b0 + b) >>> 0;
+    c0 = (c0 + c) >>> 0;
+    d0 = (d0 + d) >>> 0;
+  }
+
+  const out = new Uint8Array(16);
+  const outDv = new DataView(out.buffer);
+  outDv.setUint32(0, a0, true);
+  outDv.setUint32(4, b0, true);
+  outDv.setUint32(8, c0, true);
+  outDv.setUint32(12, d0, true);
+  return out;
+}
+
+// ---- Pure TS SHA-1 (FIPS 180-4) ----
+export function sha1Bytes(bytes: Uint8Array): Uint8Array {
+  const len = bytes.length;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(paddedLen - 8, Math.floor(len / 0x20000000) >>> 0, false);
+  dv.setUint32(paddedLen - 4, (len * 8) >>> 0, false);
+
+  let h0 = 0x67452301;
+  let h1 = 0xefcdab89;
+  let h2 = 0x98badcfe;
+  let h3 = 0x10325476;
+  let h4 = 0xc3d2e1f0;
+  const W = new Uint32Array(80);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let j = 0; j < 16; j++) {
+      W[j] = dv.getUint32(offset + j * 4, false);
+    }
+    for (let i = 16; i < 80; i++) {
+      const x = W[i - 3]! ^ W[i - 8]! ^ W[i - 14]! ^ W[i - 16]!;
+      W[i] = ((x << 1) | (x >>> 31)) >>> 0;
+    }
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+    for (let i = 0; i < 80; i++) {
+      let f: number;
+      let k: number;
+      if (i < 20) {
+        f = (b & c) | (~b & d);
+        k = 0x5a827999;
+      } else if (i < 40) {
+        f = b ^ c ^ d;
+        k = 0x6ed9eba1;
+      } else if (i < 60) {
+        f = (b & c) | (b & d) | (c & d);
+        k = 0x8f1bbcdc;
+      } else {
+        f = b ^ c ^ d;
+        k = 0xca62c1d6;
+      }
+      const temp = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + W[i]!) >>> 0;
+      e = d;
+      d = c;
+      c = ((b << 30) | (b >>> 2)) >>> 0;
+      b = a;
+      a = temp;
+    }
+    h0 = (h0 + a) >>> 0;
+    h1 = (h1 + b) >>> 0;
+    h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0;
+  }
+
+  const out = new Uint8Array(20);
+  const outDv = new DataView(out.buffer);
+  outDv.setUint32(0, h0, false);
+  outDv.setUint32(4, h1, false);
+  outDv.setUint32(8, h2, false);
+  outDv.setUint32(12, h3, false);
+  outDv.setUint32(16, h4, false);
+  return out;
+}
+
+// ---- Pure TS SHA-256 (FIPS 180-4) ----
+const SHA256_K: readonly number[] = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+function rotr32(x: number, n: number): number {
+  return ((x >>> n) | (x << (32 - n))) >>> 0;
+}
+
+export function sha256Bytes(bytes: Uint8Array): Uint8Array {
+  const len = bytes.length;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(paddedLen - 8, Math.floor(len / 0x20000000) >>> 0, false);
+  dv.setUint32(paddedLen - 4, (len * 8) >>> 0, false);
+
+  const H = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const W = new Uint32Array(64);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let j = 0; j < 16; j++) {
+      W[j] = dv.getUint32(offset + j * 4, false);
+    }
+    for (let i = 16; i < 64; i++) {
+      const w15 = W[i - 15]!;
+      const w2 = W[i - 2]!;
+      const s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (w15 >>> 3);
+      const s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (w2 >>> 10);
+      W[i] = (W[i - 16]! + s0 + W[i - 7]! + s1) >>> 0;
+    }
+    let a = H[0]!;
+    let b = H[1]!;
+    let c = H[2]!;
+    let d = H[3]!;
+    let e = H[4]!;
+    let f = H[5]!;
+    let g = H[6]!;
+    let h = H[7]!;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i]! + W[i]!) >>> 0;
+      const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    H[0] = (H[0]! + a) >>> 0;
+    H[1] = (H[1]! + b) >>> 0;
+    H[2] = (H[2]! + c) >>> 0;
+    H[3] = (H[3]! + d) >>> 0;
+    H[4] = (H[4]! + e) >>> 0;
+    H[5] = (H[5]! + f) >>> 0;
+    H[6] = (H[6]! + g) >>> 0;
+    H[7] = (H[7]! + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outDv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) {
+    outDv.setUint32(i * 4, H[i]!, false);
+  }
+  return out;
+}
+
+// ---- Pure TS SHA-512 (FIPS 180-4, BigInt) ----
+const MASK64 = 0xffffffffffffffffn;
+
+function bigIntCbrt(n: bigint): bigint {
+  if (n < 2n) {
+    return n;
+  }
+  let x = 1n << BigInt(Math.ceil(n.toString(2).length / 3));
+  while (true) {
+    const next = (2n * x + n / (x * x)) / 3n;
+    if (next >= x) {
+      break;
+    }
+    x = next;
+  }
+  while ((x + 1n) * (x + 1n) * (x + 1n) <= n) {
+    x += 1n;
+  }
+  while (x * x * x > n) {
+    x -= 1n;
+  }
+  return x;
+}
+
+const SHA512_K: readonly bigint[] = (() => {
+  const primes: number[] = [];
+  let candidate = 2;
+  while (primes.length < 80) {
+    let isPrime = true;
+    for (let d = 2; d * d <= candidate; d++) {
+      if (candidate % d === 0) {
+        isPrime = false;
+        break;
+      }
+    }
+    if (isPrime) {
+      primes.push(candidate);
+    }
+    candidate++;
+  }
+  return primes.map((p) => bigIntCbrt(BigInt(p) << 192n) & MASK64);
+})();
+
+function rotr64(x: bigint, n: bigint): bigint {
+  return ((x >> n) | ((x << (64n - n)) & MASK64)) & MASK64;
+}
+
+export function sha512Bytes(bytes: Uint8Array): Uint8Array {
+  const len = bytes.length;
+  const paddedLen = Math.ceil((len + 17) / 128) * 128;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setBigUint64(paddedLen - 8, BigInt(len) * 8n, false);
+
+  const H: bigint[] = [
+    0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+    0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n,
+  ];
+  const W = new Array<bigint>(80);
+
+  for (let offset = 0; offset < paddedLen; offset += 128) {
+    for (let j = 0; j < 16; j++) {
+      W[j] = dv.getBigUint64(offset + j * 8, false);
+    }
+    for (let i = 16; i < 80; i++) {
+      const w15 = W[i - 15]!;
+      const w2 = W[i - 2]!;
+      const s0 = rotr64(w15, 1n) ^ rotr64(w15, 8n) ^ (w15 >> 7n);
+      const s1 = rotr64(w2, 19n) ^ rotr64(w2, 61n) ^ (w2 >> 6n);
+      W[i] = (W[i - 16]! + s0 + W[i - 7]! + s1) & MASK64;
+    }
+    let a = H[0]!;
+    let b = H[1]!;
+    let c = H[2]!;
+    let d = H[3]!;
+    let e = H[4]!;
+    let f = H[5]!;
+    let g = H[6]!;
+    let h = H[7]!;
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      const ch = (e & f) ^ ((~e & MASK64) & g);
+      const temp1 = (h + S1 + ch + SHA512_K[i]! + W[i]!) & MASK64;
+      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) & MASK64;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) & MASK64;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) & MASK64;
+    }
+    H[0] = (H[0]! + a) & MASK64;
+    H[1] = (H[1]! + b) & MASK64;
+    H[2] = (H[2]! + c) & MASK64;
+    H[3] = (H[3]! + d) & MASK64;
+    H[4] = (H[4]! + e) & MASK64;
+    H[5] = (H[5]! + f) & MASK64;
+    H[6] = (H[6]! + g) & MASK64;
+    H[7] = (H[7]! + h) & MASK64;
+  }
+
+  const out = new Uint8Array(64);
+  const outDv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) {
+    outDv.setBigUint64(i * 8, H[i]!, false);
+  }
+  return out;
+}
+
+// ---- RFC 2104 HMAC ----
+export function hmacBytes(
+  hashFn: (bytes: Uint8Array) => Uint8Array,
+  blockSize: number,
+  keyBytes: Uint8Array,
+  msgBytes: Uint8Array
+): Uint8Array {
+  let k = keyBytes;
+  if (k.length > blockSize) {
+    k = hashFn(k);
+  }
+  const kBlock = new Uint8Array(blockSize);
+  kBlock.set(k);
+
+  const ipad = new Uint8Array(blockSize + msgBytes.length);
+  for (let i = 0; i < blockSize; i++) {
+    ipad[i] = kBlock[i]! ^ 0x36;
+  }
+  ipad.set(msgBytes, blockSize);
+  const inner = hashFn(ipad);
+
+  const opad = new Uint8Array(blockSize + inner.length);
+  for (let i = 0; i < blockSize; i++) {
+    opad[i] = kBlock[i]! ^ 0x5c;
+  }
+  opad.set(inner, blockSize);
+  return hashFn(opad);
+}
+
+export const HASH_SPEC: Record<HashAlgorithm, HashAlgorithmSpec> = {
+  md5: { id: 'md5', label: 'MD5', bits: 128, blockSize: 64, digest: md5Bytes },
+  sha1: { id: 'sha1', label: 'SHA-1', bits: 160, blockSize: 64, digest: sha1Bytes },
+  sha256: { id: 'sha256', label: 'SHA-256', bits: 256, blockSize: 64, digest: sha256Bytes },
+  sha512: { id: 'sha512', label: 'SHA-512', bits: 512, blockSize: 128, digest: sha512Bytes },
+};
+
+export function computeHash(input: string, algo: HashAlgorithm, options: HashOptions): string {
+  const spec = HASH_SPEC[algo];
+  const msgBytes = utf8Encoder.encode(input);
+  const hmacKey = options.hmacKey ?? '';
+  const digest =
+    hmacKey.length > 0
+      ? hmacBytes(spec.digest, spec.blockSize, utf8Encoder.encode(hmacKey), msgBytes)
+      : spec.digest(msgBytes);
+  return options.format === 'base64'
+    ? bytesToBase64(digest)
+    : bytesToHex(digest, options.uppercase);
+}
+
+export function computeAllHashes<T extends HashAlgorithm>(
+  input: string,
+  algos: readonly T[],
+  options: HashOptions
+): Record<T, string> {
+  const result = {} as Record<T, string>;
+  for (const algo of algos) {
+    result[algo] = computeHash(input, algo, options);
+  }
+  return result;
+}
+
+export function getMd5Short16(md5Hex: string): string {
+  return md5Hex.slice(8, 24);
+}
+
+export function verifyHashDigest(
+  expectedRaw: string,
+  actual: string,
+  algo: HashAlgorithm,
+  format: HashOutputFormat
+): boolean {
+  const expected = expectedRaw.trim();
+  if (!expected) {
+    return false;
+  }
+  if (format === 'hex') {
+    const expLower = expected.toLowerCase();
+    if (expLower === actual.toLowerCase()) {
+      return true;
+    }
+    if (algo === 'md5' && actual.length === 32) {
+      return expLower === getMd5Short16(actual).toLowerCase();
+    }
+    return false;
+  }
+  return expected === actual;
+}

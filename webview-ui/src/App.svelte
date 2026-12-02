@@ -8,6 +8,7 @@
   import { resolveLocale } from '@shared/locales';
   import {
     applySettingsDiffToDraft,
+    resolveToolRoute,
     type PanelAction,
     type PanelDraftState,
     type SmartDetectPayload,
@@ -39,8 +40,27 @@
     timezone: () => import('./tools/TimezoneTool.svelte'),
     uuid: () => import('./tools/UuidTool.svelte'),
     password: () => import('./tools/PasswordTool.svelte'),
+    qrcode: () => import('./tools/QrCodeTool.svelte'),
+    base64: () => import('./tools/Base64Tool.svelte'),
+    'url-enc': () => import('./tools/UrlCodecTool.svelte'),
+    unicode: () => import('./tools/UnicodeTool.svelte'),
+    md5: () => import('./tools/HashTool.svelte'),
+    sha: () => import('./tools/HashTool.svelte'),
     settings: () => import('./tools/SettingsView.svelte'),
   };
+
+  const NAV_TABS: ReadonlyArray<{ id: Exclude<ToolId, 'settings'>; labelKey: string }> = [
+    { id: 'timestamp', labelKey: 'nav.timestamp' },
+    { id: 'timezone', labelKey: 'nav.timezone' },
+    { id: 'uuid', labelKey: 'nav.uuid' },
+    { id: 'password', labelKey: 'nav.password' },
+    { id: 'qrcode', labelKey: 'nav.qrcode' },
+    { id: 'base64', labelKey: 'nav.base64' },
+    { id: 'url-enc', labelKey: 'nav.urlEnc' },
+    { id: 'unicode', labelKey: 'nav.unicode' },
+    { id: 'md5', labelKey: 'nav.md5' },
+    { id: 'sha', labelKey: 'nav.sha' },
+  ];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const loadedTools = new Map<ToolId, Component<any>>();
@@ -86,6 +106,51 @@
         useSym: true,
         excludeAmbiguous: baseSettings.password.excludeAmbiguous,
       },
+      qrcode: {
+        mode: 'gen',
+        input: 'https://inline-toolkit.dev/orders/ord_88920?ts=1764310700',
+        ecl: 'M',
+        size: 256,
+        margin: 4,
+        fgColor: '#000000',
+        bgColor: '#ffffff',
+        readInvert: false,
+      },
+      base64: {
+        mode: 'encode',
+        input: '{"app":"Inline Toolkit","msg":"你好世界 🚀"}',
+        urlSafe: false,
+        noPad: false,
+        lineMode: false,
+      },
+      urlEnc: {
+        mode: 'encode',
+        input: 'https://inline-toolkit.dev/search?q=你好世界 &lang=zh-cn&tag=a+b/c',
+        scope: 'component',
+        plusSpace: false,
+      },
+      unicode: {
+        mode: 'encode',
+        input: 'Hello 世界 🚀 Inline Toolkit',
+        format: 'u4',
+        nonAsciiOnly: true,
+        uppercase: false,
+      },
+      md5: {
+        input: 'Inline Toolkit',
+        format: 'hex',
+        uppercase: false,
+        hmacKey: '',
+        compareInput: '',
+      },
+      sha: {
+        algo: 'sha256',
+        input: 'Inline Toolkit',
+        format: 'hex',
+        uppercase: false,
+        hmacKey: '',
+        compareInput: '',
+      },
     };
   }
 
@@ -97,12 +162,28 @@
     if (!incoming) return fallback;
     const mergedTimezone = { ...fallback.timezone!, ...incoming.timezone };
     mergedTimezone.compareIds = Array.from(new Set(mergedTimezone.compareIds));
+    const resolvedRoute = incoming.activeTool ? resolveToolRoute(incoming.activeTool) : null;
+    const activeTool = resolvedRoute?.toolId ?? fallback.activeTool;
+    const mergedSha = { ...fallback.sha!, ...incoming.sha };
+    if (resolvedRoute?.shaAlgo) {
+      mergedSha.algo = resolvedRoute.shaAlgo;
+    }
+    const mergedQr = { ...fallback.qrcode!, ...incoming.qrcode };
+    if (resolvedRoute?.qrMode) {
+      mergedQr.mode = resolvedRoute.qrMode;
+    }
     return {
-      activeTool: incoming.activeTool ?? fallback.activeTool,
+      activeTool,
       timestamp: { ...fallback.timestamp!, ...incoming.timestamp },
       timezone: mergedTimezone,
       uuid: { ...fallback.uuid!, ...incoming.uuid },
       password: { ...fallback.password!, ...incoming.password },
+      qrcode: mergedQr,
+      base64: { ...fallback.base64!, ...incoming.base64 },
+      urlEnc: { ...fallback.urlEnc!, ...incoming.urlEnc },
+      unicode: { ...fallback.unicode!, ...incoming.unicode },
+      md5: { ...fallback.md5!, ...incoming.md5 },
+      sha: mergedSha,
     };
   }
 
@@ -249,6 +330,13 @@
       applySmartPayload({ kind: 'timestamp', value: action.value, source: 'selection' });
     } else if (action.type === 'openUuidParse') {
       applySmartPayload({ kind: 'uuid', value: action.value, source: 'selection' });
+    } else if (action.type === 'openQrGenerate') {
+      persistDraft({
+        ...draft,
+        activeTool: 'qrcode',
+        qrcode: { ...draft.qrcode!, mode: 'gen', input: action.value },
+      });
+      void ensureToolLoaded('qrcode');
     } else if (action.type === 'switchTool') {
       switchTool(action.toolId);
     }
@@ -258,8 +346,8 @@
     postToExtension({ type: 'updateSetting', key, value });
   }
 
-  function handleCopy(text: string): void {
-    postToExtension({ type: 'copy', text });
+  function handleCopy(text: string, silent = false): void {
+    postToExtension(silent ? { type: 'copy', text, silent: true } : { type: 'copy', text });
   }
 
   function handleInsert(text: string): void {
@@ -276,9 +364,19 @@
     void i18n.setLocale(resolved);
   });
 
+  let navEl = $state<HTMLElement | null>(null);
+
   // Load active tool chunk lazily
   $effect(() => {
     void ensureToolLoaded(draft.activeTool);
+  });
+
+  // Keep active quick-nav tab scrolled into view when switched via search or drawer
+  $effect(() => {
+    const activeId = draft.activeTool;
+    if (!navEl || activeId === 'settings') return;
+    const btn = navEl.querySelector<HTMLElement>(`[data-tool-tab="${activeId}"]`);
+    btn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   });
 
   // Subscribe to Extension Host messages
@@ -376,10 +474,12 @@
       for (const item of cat.items) {
         const localName = i18n.t(`tool.${item.id}`);
         const enName = i18n.tEn(`tool.${item.id}`);
+        const aliases = (item.aliases ?? '').toLowerCase();
         if (
           localName.toLowerCase().includes(q) ||
           enName.toLowerCase().includes(q) ||
           item.id.includes(q) ||
+          aliases.includes(q) ||
           catName.toLowerCase().includes(q) ||
           catEn.toLowerCase().includes(q)
         ) {
@@ -400,10 +500,31 @@
   function selectSearchTool(id: string, mvp: boolean): void {
     searchQuery = '';
     searchFocused = false;
-    if (mvp) {
-      switchTool(id as ToolId);
-    } else {
+    if (!mvp) {
       showLocalToast(i18n.t('toast.planned', { name: i18n.t(`tool.${id}`) }));
+      return;
+    }
+    const route = resolveToolRoute(id);
+    if (!route) {
+      return;
+    }
+    drawerOpen = false;
+    if (route.shaAlgo) {
+      persistDraft({
+        ...draft,
+        activeTool: 'sha',
+        sha: { ...draft.sha!, algo: route.shaAlgo },
+      });
+      void ensureToolLoaded('sha');
+    } else if (route.qrMode) {
+      persistDraft({
+        ...draft,
+        activeTool: 'qrcode',
+        qrcode: { ...draft.qrcode!, mode: route.qrMode },
+      });
+      void ensureToolLoaded('qrcode');
+    } else {
+      switchTool(route.toolId);
     }
   }
 
@@ -532,20 +653,10 @@
     </div>
 
     <!-- 2. Quick Navigation Bar -->
-    <nav class="px-2 pb-2 flex items-center gap-1 border-b border-vsc-border shrink-0 overflow-x-auto no-scrollbar">
-      {#each ['timestamp', 'timezone', 'uuid', 'password'] as const as tab (tab)}
-        <button
-          type="button"
-          onclick={() => switchTool(tab)}
-          class="px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-          class:bg-vsc-accent={draft.activeTool === tab}
-          class:text-vsc-accent-fg={draft.activeTool === tab}
-          class:text-vsc-muted={draft.activeTool !== tab}
-        >
-          {i18n.t(`nav.${tab}`)}
-        </button>
-      {/each}
-
+    <nav
+      bind:this={navEl}
+      class="px-2 pb-2 flex items-center gap-1 border-b border-vsc-border shrink-0 overflow-x-auto no-scrollbar"
+    >
       <button
         type="button"
         onclick={() => (drawerOpen = true)}
@@ -554,17 +665,19 @@
         ☰ <span>{i18n.t('nav.all')}</span>
       </button>
 
-      <button
-        type="button"
-        onclick={() => switchTool('settings')}
-        class="ml-auto px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-        class:bg-vsc-accent={draft.activeTool === 'settings'}
-        class:text-vsc-accent-fg={draft.activeTool === 'settings'}
-        class:text-vsc-muted={draft.activeTool !== 'settings'}
-        title={i18n.t('nav.settings')}
-      >
-        ⚙{#if isWide}<span class="ml-1">{i18n.t('nav.settings')}</span>{/if}
-      </button>
+      {#each NAV_TABS as tab (tab.id)}
+        <button
+          type="button"
+          data-tool-tab={tab.id}
+          onclick={() => switchTool(tab.id)}
+          class="px-2 py-1 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          class:bg-vsc-accent={draft.activeTool === tab.id}
+          class:text-vsc-accent-fg={draft.activeTool === tab.id}
+          class:text-vsc-muted={draft.activeTool !== tab.id}
+        >
+          {i18n.t(tab.labelKey)}
+        </button>
+      {/each}
     </nav>
 
     <!-- 3. Smart Detect Banner -->
@@ -648,6 +761,77 @@
             onDraftChange={(next: NonNullable<PanelDraftState['password']>) =>
               persistDraft({ ...draft, password: next })}
             onUpdateSetting={handleUpdateSetting}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+          />
+        {:else if draft.activeTool === 'qrcode'}
+          <ToolComp
+            {isWide}
+            showCopyToast={settings.ui.showCopyToast}
+            draft={draft.qrcode!}
+            onDraftChange={(next: NonNullable<PanelDraftState['qrcode']>) =>
+              persistDraft({ ...draft, qrcode: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+            onSaveFile={(payload: {
+              defaultFileName: string;
+              contentBase64: string;
+              filterName: string;
+              extensions: string[];
+            }) => postToExtension({ type: 'saveFile', ...payload })}
+            onRequestSelection={() => postToExtension({ type: 'requestSelectionForQr' })}
+            onOpenExternalUrl={(url: string) => postToExtension({ type: 'openExternalUrl', url })}
+            onJumpToTool={(kind: 'timestamp' | 'uuid', value: string) =>
+              applySmartPayload({ kind, value, source: 'selection' })}
+          />
+        {:else if draft.activeTool === 'base64'}
+          <ToolComp
+            {isWide}
+            draft={draft.base64!}
+            onDraftChange={(next: NonNullable<PanelDraftState['base64']>) =>
+              persistDraft({ ...draft, base64: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+          />
+        {:else if draft.activeTool === 'url-enc'}
+          <ToolComp
+            {isWide}
+            draft={draft.urlEnc!}
+            onDraftChange={(next: NonNullable<PanelDraftState['urlEnc']>) =>
+              persistDraft({ ...draft, urlEnc: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+          />
+        {:else if draft.activeTool === 'unicode'}
+          <ToolComp
+            {isWide}
+            draft={draft.unicode!}
+            onDraftChange={(next: NonNullable<PanelDraftState['unicode']>) =>
+              persistDraft({ ...draft, unicode: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+          />
+        {:else if draft.activeTool === 'md5'}
+          <ToolComp
+            mode="md5"
+            {isWide}
+            draft={draft.md5!}
+            onDraftChange={(next: NonNullable<PanelDraftState['md5']>) =>
+              persistDraft({ ...draft, md5: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+          />
+        {:else if draft.activeTool === 'sha'}
+          <ToolComp
+            mode="sha"
+            {isWide}
+            draft={draft.sha!}
+            onDraftChange={(next: NonNullable<PanelDraftState['sha']>) =>
+              persistDraft({ ...draft, sha: next })}
             onCopy={handleCopy}
             onInsert={handleInsert}
           />
@@ -738,23 +922,36 @@
         {/if}
       </div>
 
-      {#if isWide}
+      <div class="flex items-center gap-1 shrink-0">
+        {#if isWide}
+          <button
+            type="button"
+            onclick={handleCollapseToSidebar}
+            class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
+          >
+            {i18n.t('footer.collapse')}
+          </button>
+        {:else}
+          <button
+            type="button"
+            onclick={handleExpandToWide}
+            class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
+          >
+            {i18n.t('footer.expand')}
+          </button>
+        {/if}
         <button
           type="button"
-          onclick={handleCollapseToSidebar}
-          class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
+          onclick={() => switchTool('settings')}
+          class="px-1.5 py-0.5 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          class:bg-vsc-accent={draft.activeTool === 'settings'}
+          class:text-vsc-accent-fg={draft.activeTool === 'settings'}
+          class:text-vsc-muted={draft.activeTool !== 'settings'}
+          title={i18n.t('nav.settings')}
         >
-          {i18n.t('footer.collapse')}
+          ⚙
         </button>
-      {:else}
-        <button
-          type="button"
-          onclick={handleExpandToWide}
-          class="flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer vsc-btn-sec whitespace-nowrap shrink-0"
-        >
-          {i18n.t('footer.expand')}
-        </button>
-      {/if}
+      </div>
     </footer>
   </div>
 {/if}
