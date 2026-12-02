@@ -49,8 +49,61 @@ describe('unicode utilities', () => {
     expect(decodeUnicode('\\u0026#x4E16;')).toBe('&#x4E16;');
     expect(decodeUnicode('\\u0055+4E16')).toBe('U+4E16');
 
-    // Ordinary words like CPU+1234 must not be misinterpreted as Unicode code points
+    // Ordinary words like CPU+1234 and chained CPU+4E16U+754C must not be misinterpreted as Unicode code points
     expect(decodeUnicode('CPU+1234')).toBe('CPU+1234');
+    expect(decodeUnicode('CPU+4E16U+754C')).toBe('CPU+4E16U+754C');
+
+    // codepoint + nonAsciiOnly must separate ambiguous boundaries so adjacent hex digits or ASCII letters are never corrupted
+    const cjkDigitEnc = encodeUnicode('第1版', {
+      format: 'codepoint',
+      nonAsciiOnly: true,
+      uppercase: false,
+    });
+    expect(cjkDigitEnc).toBe('U+7b2c 1U+7248');
+    expect(decodeUnicode(cjkDigitEnc)).toBe('第 1版');
+
+    const cjkHexAlphaEnc = encodeUnicode('中A文', {
+      format: 'codepoint',
+      nonAsciiOnly: true,
+      uppercase: false,
+    });
+    expect(cjkHexAlphaEnc).toBe('U+4e2d A U+6587');
+    expect(decodeUnicode(cjkHexAlphaEnc)).toBe('中 A 文');
+
+    const asciiBeforeCjk = encodeUnicode('Hello世界', {
+      format: 'codepoint',
+      nonAsciiOnly: true,
+      uppercase: false,
+    });
+    expect(asciiBeforeCjk).toBe('Hello U+4e16U+754c');
+    expect(decodeUnicode(asciiBeforeCjk)).toBe('Hello 世界');
+
+    const cafeEnc = encodeUnicode('café', {
+      format: 'codepoint',
+      nonAsciiOnly: true,
+      uppercase: false,
+    });
+    expect(cafeEnc).toBe('caf U+00e9');
+    expect(decodeUnicode(cafeEnc)).toBe('caf é');
+  });
+
+  it('supports leading-zero escapes, leaves out-of-range code points intact, and flags lone surrogates in inspection', () => {
+    expect(decodeUnicode('\\u{0000041}')).toBe('A');
+    expect(decodeUnicode('&#x0000041;')).toBe('A');
+    expect(decodeUnicode('&#00000065;')).toBe('A');
+
+    expect(decodeUnicode('\\u{110000}')).toBe('\\u{110000}');
+    expect(decodeUnicode('&#x110000;')).toBe('&#x110000;');
+    expect(decodeUnicode('&#1114112;')).toBe('&#1114112;');
+    expect(decodeUnicode('U+110000')).toBe('U+110000');
+
+    const lone = inspectUnicodeCodePoints('\uD800');
+    expect(lone.items[0]).toEqual({
+      char: '\uD800',
+      glyph: '\uD800',
+      codePointHex: 'U+D800',
+      utf8Hex: 'N/A',
+    });
   });
 
   it('inspects code points accurately with UTF-8 hex and respects item limit', () => {

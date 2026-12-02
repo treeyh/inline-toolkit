@@ -113,4 +113,43 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
       'sha512',
     ]);
   });
+
+  it('keeps placeholder tokens aligned across all 6 locales and excludes internal files in .vscodeignore', () => {
+    const extractPlaceholders = (val: string): string[] =>
+      Array.from(val.matchAll(/\{[a-zA-Z0-9_]+\}/g), (m) => m[0]).sort();
+
+    // Webview named placeholders
+    const enWeb = readJson('webview-ui/src/locales/en.json') as Record<string, string>;
+    for (const loc of SUPPORTED_LOCALES) {
+      const dict = readJson(`webview-ui/src/locales/${loc}.json`) as Record<string, string>;
+      for (const [k, enVal] of Object.entries(enWeb)) {
+        expect(extractPlaceholders(dict[k] ?? ''), `${loc}:${k}`).toEqual(
+          extractPlaceholders(enVal)
+        );
+      }
+    }
+
+    // Extension Host positional placeholders
+    const enHost = readJson('l10n/bundle.l10n.json') as Record<string, string>;
+    for (const loc of SUPPORTED_LOCALES) {
+      const file = loc === 'en' ? 'l10n/bundle.l10n.json' : `l10n/bundle.l10n.${loc}.json`;
+      const dict = readJson(file) as Record<string, string>;
+      for (const [k, enVal] of Object.entries(enHost)) {
+        expect(extractPlaceholders(dict[k] ?? ''), `${loc}:${k}`).toEqual(
+          extractPlaceholders(enVal)
+        );
+      }
+    }
+
+    // Packaging hygiene: .ccb/**, sourcemaps, and unused webview index.html must be ignored
+    // without a broad !dist/** negation (which in vsce overrides all ignore rules under dist/).
+    const vsIgnore = fs
+      .readFileSync(path.join(ROOT, '.vscodeignore'), 'utf8')
+      .split(/\r?\n/)
+      .map((l) => l.trim());
+    expect(vsIgnore).toContain('.ccb/**');
+    expect(vsIgnore).toContain('**/*.map');
+    expect(vsIgnore).toContain('dist/webview/index.html');
+    expect(vsIgnore).not.toContain('!dist/**');
+  });
 });

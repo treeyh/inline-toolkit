@@ -415,17 +415,29 @@ export const HASH_SPEC: Record<HashAlgorithm, HashAlgorithmSpec> = {
   sha512: { id: 'sha512', label: 'SHA-512', bits: 512, blockSize: 128, digest: sha512Bytes },
 };
 
-export function computeHash(input: string, algo: HashAlgorithm, options: HashOptions): string {
+export function computeHashBytes(
+  input: string,
+  algo: HashAlgorithm,
+  hmacKey = ''
+): Uint8Array {
   const spec = HASH_SPEC[algo];
   const msgBytes = utf8Encoder.encode(input);
-  const hmacKey = options.hmacKey ?? '';
-  const digest =
-    hmacKey.length > 0
-      ? hmacBytes(spec.digest, spec.blockSize, utf8Encoder.encode(hmacKey), msgBytes)
-      : spec.digest(msgBytes);
-  return options.format === 'base64'
-    ? bytesToBase64(digest)
-    : bytesToHex(digest, options.uppercase);
+  return hmacKey.length > 0
+    ? hmacBytes(spec.digest, spec.blockSize, utf8Encoder.encode(hmacKey), msgBytes)
+    : spec.digest(msgBytes);
+}
+
+export function formatHashBytes(
+  digest: Uint8Array,
+  format: HashOutputFormat,
+  uppercase: boolean
+): string {
+  return format === 'base64' ? bytesToBase64(digest) : bytesToHex(digest, uppercase);
+}
+
+export function computeHash(input: string, algo: HashAlgorithm, options: HashOptions): string {
+  const digest = computeHashBytes(input, algo, options.hmacKey ?? '');
+  return formatHashBytes(digest, options.format, options.uppercase);
 }
 
 export function computeAllHashes<T extends HashAlgorithm>(

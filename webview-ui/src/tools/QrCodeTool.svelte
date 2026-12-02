@@ -78,6 +78,7 @@
     | { ok: false; fileName: string }
     | null
   >(null);
+  let decodeSeq = 0;
 
   function updateDraft(patch: Partial<QrDraft>): void {
     onDraftChange({ ...draft, ...patch });
@@ -178,11 +179,12 @@
   }
 
   async function handleCopyPng(): Promise<void> {
-    if (!encoded || !previewCanvas) return;
+    const canvas = previewCanvas;
+    if (!encoded || !canvas) return;
     try {
       if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
         const blob = await new Promise<Blob | null>((resolve) =>
-          previewCanvas?.toBlob(resolve, 'image/png')
+          canvas.toBlob(resolve, 'image/png')
         );
         if (blob) {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -195,7 +197,7 @@
     } catch {
       // Fall back to Data URL copy below
     }
-    onCopy(previewCanvas.toDataURL('image/png'), true);
+    onCopy(canvas.toDataURL('image/png'), true);
     if (showCopyToast) {
       onToast(i18n.t('toast.qrCopyPngFallback'));
     }
@@ -301,10 +303,15 @@
   }
 
   function decodeFromDataUrl(dataUrl: string, fileName: string, invertOverride?: boolean): void {
+    const seq = ++decodeSeq;
     const img = new Image();
     const useInvert = invertOverride ?? draft.readInvert;
-    img.onload = () => runDecodeOnImage(img, fileName, useInvert);
+    img.onload = () => {
+      if (seq !== decodeSeq || isGenMode) return;
+      runDecodeOnImage(img, fileName, useInvert);
+    };
     img.onerror = () => {
+      if (seq !== decodeSeq || isGenMode) return;
       lastReadImage = null;
       lastReadLocation = null;
       lastReadFileName = fileName || 'data-url';
@@ -315,11 +322,21 @@
 
   function decodeFromFile(file: File | null): void {
     if (!file) return;
+    const seq = ++decodeSeq;
+    const fileName = file.name || 'pasted.png';
     const reader = new FileReader();
     reader.onload = () => {
+      if (seq !== decodeSeq || isGenMode) return;
       if (typeof reader.result === 'string') {
-        decodeFromDataUrl(reader.result, file.name || 'pasted.png');
+        decodeFromDataUrl(reader.result, fileName);
       }
+    };
+    reader.onerror = () => {
+      if (seq !== decodeSeq || isGenMode) return;
+      lastReadImage = null;
+      lastReadLocation = null;
+      lastReadFileName = fileName;
+      readResult = { ok: false, fileName };
     };
     reader.readAsDataURL(file);
   }
@@ -369,6 +386,7 @@
   function handleDecodeDataUrlInput(): void {
     const val = dataUrlInput.trim();
     if (!val.startsWith('data:image/')) {
+      decodeSeq += 1;
       lastReadImage = null;
       lastReadLocation = null;
       lastReadFileName = 'data-url';
@@ -741,7 +759,10 @@
             tabindex="0"
             onclick={() => fileInputEl?.click()}
             onkeydown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') fileInputEl?.click();
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputEl?.click();
+              }
             }}
             ondragover={(e) => {
               e.preventDefault();

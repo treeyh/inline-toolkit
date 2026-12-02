@@ -9,6 +9,7 @@
   import {
     applySettingsDiffToDraft,
     resolveToolRoute,
+    sanitizeDraftForPersistence,
     type PanelAction,
     type PanelDraftState,
     type SmartDetectPayload,
@@ -232,35 +233,40 @@
     if (syncTimer !== undefined && pendingSyncDraft) {
       window.clearTimeout(syncTimer);
       syncTimer = undefined;
-      const toSend = pendingSyncDraft;
+      const safe = sanitizeDraftForPersistence(pendingSyncDraft);
       pendingSyncDraft = null;
+      writePersistedDraft(safe);
       if (!(viewMode === 'sidebar' && wideOpen)) {
-        postToExtension({ type: 'syncDraft', draft: toSend });
+        postToExtension({ type: 'syncDraft', draft: safe });
       }
     }
   }
 
   function persistDraft(next: PanelDraftState): void {
     draft = next;
-    writePersistedDraft(next);
     pendingSyncDraft = next;
     if (syncTimer !== undefined) window.clearTimeout(syncTimer);
     syncTimer = window.setTimeout(() => {
       syncTimer = undefined;
-      const toSend = pendingSyncDraft ?? next;
+      const safe = sanitizeDraftForPersistence(pendingSyncDraft ?? next);
       pendingSyncDraft = null;
-      postToExtension({ type: 'syncDraft', draft: toSend });
+      writePersistedDraft(safe);
+      postToExtension({ type: 'syncDraft', draft: safe });
     }, 180);
   }
 
   function handleExpandToWide(): void {
     clearSyncTimer();
-    postToExtension({ type: 'expandToWide', draft });
+    const safe = sanitizeDraftForPersistence(draft);
+    writePersistedDraft(safe);
+    postToExtension({ type: 'expandToWide', draft: safe });
   }
 
   function handleCollapseToSidebar(): void {
     clearSyncTimer();
-    postToExtension({ type: 'collapseToSidebar', draft });
+    const safe = sanitizeDraftForPersistence(draft);
+    writePersistedDraft(safe);
+    postToExtension({ type: 'collapseToSidebar', draft: safe });
   }
 
   async function ensureToolLoaded(toolId: ToolId): Promise<void> {
@@ -390,7 +396,7 @@
           settings = msg.settings;
           wideOpen = msg.wideOpen;
           draft = mergeDraft(msg.draft ?? readPersistedDraft(), msg.settings);
-          writePersistedDraft(draft);
+          writePersistedDraft(sanitizeDraftForPersistence(draft));
           void ensureToolLoaded(draft.activeTool);
           if (msg.viewMode === 'sidebar' && msg.wideOpen) {
             clearSyncTimer();
@@ -412,7 +418,7 @@
           const synced = applySettingsDiffToDraft(draft, prev, next);
           if (synced.changed) {
             draft = synced.draft;
-            writePersistedDraft(synced.draft);
+            writePersistedDraft(sanitizeDraftForPersistence(synced.draft));
           }
           break;
         }
@@ -434,7 +440,7 @@
         case 'draftSync': {
           clearSyncTimer();
           draft = mergeDraft(msg.draft, settings);
-          writePersistedDraft(draft);
+          writePersistedDraft(sanitizeDraftForPersistence(draft));
           void ensureToolLoaded(draft.activeTool);
           break;
         }

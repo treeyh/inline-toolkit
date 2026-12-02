@@ -8,6 +8,8 @@ import { formatHostMessage } from '../i18n.js';
 import { getBcp47, resolveLocale } from '../shared/locales.js';
 import {
   applySettingsDiffToDraft,
+  isValidHttpUrl,
+  sanitizeDraftForPersistence,
   type ExtensionToWebviewMessage,
   type PanelAction,
   type PanelDraftState,
@@ -45,9 +47,10 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     private readonly context: vscode.ExtensionContext,
     private readonly editorTracker: EditorTracker
   ) {
-    this.draftState = this.context.globalState.get<PanelDraftState>(DRAFT_STORAGE_KEY) ?? {
-      activeTool: 'timestamp',
-    };
+    const storedDraft = this.context.globalState.get<PanelDraftState>(DRAFT_STORAGE_KEY);
+    this.draftState = storedDraft
+      ? sanitizeDraftForPersistence(storedDraft)
+      : { activeTool: 'timestamp' };
     this.lastSettings = getSettings();
 
     this.disposables.push(
@@ -378,14 +381,14 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         if (viewMode === 'sidebar' && this.widePanel) {
           break;
         }
-        this.draftState = message.draft;
+        this.draftState = sanitizeDraftForPersistence(message.draft);
         await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         break;
       }
 
       case 'expandToWide': {
         if (message.draft) {
-          this.draftState = message.draft;
+          this.draftState = sanitizeDraftForPersistence(message.draft);
           await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         }
         await this.openWidePanel();
@@ -395,7 +398,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       case 'collapseToSidebar': {
         // Only accept draft from the active wide editor panel, never overwrite with stale sidebar draft
         if (viewMode === 'editor' && message.draft) {
-          this.draftState = message.draft;
+          this.draftState = sanitizeDraftForPersistence(message.draft);
           await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         }
         await this.collapseToSidebar();
@@ -449,7 +452,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       }
 
       case 'openExternalUrl': {
-        if (/^https?:\/\/\S+/i.test(message.url)) {
+        if (isValidHttpUrl(message.url)) {
           await vscode.env.openExternal(vscode.Uri.parse(message.url));
         }
         break;

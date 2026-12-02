@@ -1,4 +1,5 @@
 import jsQR from 'jsqr';
+import { isValidHttpUrl } from '../protocol.js';
 
 const decodeWithJsQr: typeof jsQR =
   typeof jsQR === 'function' ? jsQR : (jsQR as unknown as { default: typeof jsQR }).default;
@@ -44,7 +45,7 @@ export interface QrImageDecodeResult {
 }
 
 export interface QrWifiConfig {
-  type: 'WPA' | 'WEP' | 'nopass';
+  type: 'WPA' | 'WPA2' | 'SAE' | 'WEP' | 'nopass';
   ssid: string;
   password: string;
   hidden: boolean;
@@ -757,9 +758,19 @@ export function parseWifiPayload(text: string): QrWifiConfig | null {
   if (!fields.S) {
     return null;
   }
-  const rawType = fields.T;
+  const rawUpper = (fields.T ?? '').trim().toUpperCase();
   const type: QrWifiConfig['type'] =
-    rawType === 'WPA' || rawType === 'WEP' || rawType === 'nopass' ? rawType : 'nopass';
+    rawUpper === 'WEP'
+      ? 'WEP'
+      : rawUpper === 'SAE' || rawUpper === 'WPA3'
+        ? 'SAE'
+        : rawUpper === 'WPA2'
+          ? 'WPA2'
+          : rawUpper === 'WPA' || rawUpper === 'WPA/WPA2'
+            ? 'WPA'
+            : rawUpper === 'NOPASS' || (!rawUpper && !fields.P)
+              ? 'nopass'
+              : 'WPA';
   return {
     type,
     ssid: fields.S,
@@ -773,7 +784,7 @@ export function classifyQrContent(text: string): QrContentClassification {
   if (!trimmed) {
     return { kind: 'text', label: 'TEXT' };
   }
-  if (/^https?:\/\/\S+/i.test(trimmed)) {
+  if (isValidHttpUrl(trimmed)) {
     return { kind: 'url', label: 'URL' };
   }
   const wifi = parseWifiPayload(trimmed);

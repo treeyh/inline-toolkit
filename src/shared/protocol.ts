@@ -266,6 +266,86 @@ export function applySettingsDiffToDraft(
   return { draft: changed ? nextDraft : draft, changed };
 }
 
+export const MAX_PERSISTED_TEXT_LENGTH = 32_768;
+
+export function isValidHttpUrl(candidate: string): boolean {
+  if (!/^https?:\/\/\S+$/i.test(candidate)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function capPersistedText(value: string): string {
+  return value.length > MAX_PERSISTED_TEXT_LENGTH ? '' : value;
+}
+
+/**
+ * Removes sensitive secrets (such as HMAC keys) and drops oversized free-text buffers
+ * before writing draft state to Webview state or VS Code globalState on disk.
+ */
+export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftState {
+  const safe: PanelDraftState = { ...draft };
+  if (safe.timestamp) {
+    safe.timestamp = {
+      ...safe.timestamp,
+      tsInput: capPersistedText(safe.timestamp.tsInput),
+      dateInput: capPersistedText(safe.timestamp.dateInput),
+    };
+  }
+  if (safe.uuid) {
+    safe.uuid = {
+      ...safe.uuid,
+      parseInput: capPersistedText(safe.uuid.parseInput),
+    };
+  }
+  if (safe.qrcode) {
+    safe.qrcode = {
+      ...safe.qrcode,
+      input: capPersistedText(safe.qrcode.input),
+    };
+  }
+  if (safe.base64) {
+    safe.base64 = {
+      ...safe.base64,
+      input: capPersistedText(safe.base64.input),
+    };
+  }
+  if (safe.urlEnc) {
+    safe.urlEnc = {
+      ...safe.urlEnc,
+      input: capPersistedText(safe.urlEnc.input),
+    };
+  }
+  if (safe.unicode) {
+    safe.unicode = {
+      ...safe.unicode,
+      input: capPersistedText(safe.unicode.input),
+    };
+  }
+  if (safe.md5) {
+    safe.md5 = {
+      ...safe.md5,
+      input: capPersistedText(safe.md5.input),
+      hmacKey: '',
+      compareInput: capPersistedText(safe.md5.compareInput),
+    };
+  }
+  if (safe.sha) {
+    safe.sha = {
+      ...safe.sha,
+      input: capPersistedText(safe.sha.input),
+      hmacKey: '',
+      compareInput: capPersistedText(safe.sha.compareInput),
+    };
+  }
+  return safe;
+}
+
 /**
  * Strips reactive wrappers (such as Svelte 5 $state Proxy objects) so payloads
  * passed to Webview postMessage/setState always survive Structured Clone.

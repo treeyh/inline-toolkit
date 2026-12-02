@@ -154,5 +154,56 @@ describe('qrcode core engine (100% offline ISO/IEC 18004)', () => {
     expect(computeContrastInfo('#000000', '#ffffff')).toEqual({ ratio: 21, inverted: false });
     expect(computeContrastInfo('#ffffff', '#000000').inverted).toBe(true);
     expect(computeContrastInfo('#777777', '#999999').ratio).toBeLessThan(3);
+
+    // Multi-line or space-suffixed text starting with http(s):// must not be classified as a pure URL
+    expect(classifyQrContent('https://inline-toolkit.dev\nsecret note').kind).toBe('text');
+    expect(classifyQrContent('https://inline-toolkit.dev is our docs').kind).toBe('text');
+
+    // Wi-Fi payloads with WPA2 / SAE (WPA3) must not be mislabeled as nopass
+    expect(parseWifiPayload('WIFI:T:WPA2;S:Corp5G;P:secret123;;')).toEqual({
+      type: 'WPA2',
+      ssid: 'Corp5G',
+      password: 'secret123',
+      hidden: false,
+    });
+    expect(parseWifiPayload('WIFI:T:SAE;S:Wifi6E;P:pass6e;H:true;;')).toEqual({
+      type: 'SAE',
+      ssid: 'Wifi6E',
+      password: 'pass6e',
+      hidden: true,
+    });
+  });
+
+  it('decodes transparent-background QR images and high-version (v10+) QR codes via jsqr', () => {
+    // Transparent quiet-zone / light modules (alpha = 0) composited over white
+    const shortText = 'transparent-bg-qr';
+    const shortEnc = encodeQrMatrix(shortText, 'M')!;
+    const size = shortEnc.size;
+    const margin = 4;
+    const scale = 6;
+    const px = (size + margin * 2) * scale;
+    const rgba = new Uint8ClampedArray(px * px * 4);
+    for (let y = 0; y < px; y++) {
+      const my = Math.floor(y / scale) - margin;
+      for (let x = 0; x < px; x++) {
+        const mx = Math.floor(x / scale) - margin;
+        const dark = my >= 0 && my < size && mx >= 0 && mx < size && shortEnc.modules[my]?.[mx] === 1;
+        const idx = (y * px + x) * 4;
+        rgba[idx] = 0;
+        rgba[idx + 1] = 0;
+        rgba[idx + 2] = 0;
+        rgba[idx + 3] = dark ? 255 : 0;
+      }
+    }
+    expect(decodeQrFromImageData(rgba, px, px, false)?.data).toBe(shortText);
+
+    // High-version payload (v10+, 16-bit byte length header + version info bits + multi-block interleaving)
+    const longText = 'InlineToolkit-V10-'.repeat(12);
+    const longEnc = encodeQrMatrix(longText, 'Q')!;
+    expect(longEnc.version).toBeGreaterThanOrEqual(10);
+    const longImg = renderMatrixToRgba(longEnc.modules, 4, 4, [0, 0, 0], [255, 255, 255]);
+    expect(decodeQrFromImageData(longImg.data, longImg.width, longImg.height, false)?.data).toBe(
+      longText
+    );
   });
 });

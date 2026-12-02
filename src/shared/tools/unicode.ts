@@ -53,13 +53,42 @@ export function encodeUnicode(input: string, options: UnicodeEncodeOptions): str
     return `&#x${hexFmt(cp, 4)};`;
   });
 
-  return options.format === 'codepoint' && !options.nonAsciiOnly
-    ? tokens.join(' ')
-    : tokens.join('');
+  if (options.format === 'codepoint') {
+    if (!options.nonAsciiOnly) {
+      return tokens.join(' ');
+    }
+    let out = '';
+    let prevWasCodepoint = false;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i]!;
+      const isCodepoint = (chars[i]!.codePointAt(0) ?? 0) > 0x7f;
+      if (isCodepoint) {
+        if (!prevWasCodepoint && out.length > 0 && /[A-Za-z]$/.test(out)) {
+          out += ' ';
+        }
+      } else if (prevWasCodepoint && /^[0-9a-fA-F]/.test(tok)) {
+        out += ' ';
+      }
+      out += tok;
+      prevWasCodepoint = isCodepoint;
+    }
+    return out;
+  }
+
+  return tokens.join('');
 }
 
 const UNICODE_ESCAPE_RE =
-  /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|&#[xX]([0-9a-fA-F]{1,6});|&#([0-9]{1,7});|(?:(?<![A-Za-z])|(?<=[uU]\+[0-9a-fA-F]{4,6}))[uU]\+([0-9a-fA-F]{4,6})(?![0-9a-fA-F])/g;
+  /\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})|&#[xX]([0-9a-fA-F]+);|&#([0-9]+);|[A-Za-z](?:[uU]\+[0-9a-fA-F]+)+|((?:[uU]\+[0-9a-fA-F]{4,6}(?![0-9a-fA-F]))+)/g;
+
+function parseCodePoint(digits: string, radix: 10 | 16): number | null {
+  const trimmed = digits.replace(/^0+/, '') || '0';
+  if (trimmed.length > (radix === 16 ? 6 : 7)) {
+    return null;
+  }
+  const cp = parseInt(trimmed, radix);
+  return cp <= 0x10ffff ? cp : null;
+}
 
 export function decodeUnicode(input: string): string {
   if (!input) {
@@ -73,26 +102,28 @@ export function decodeUnicode(input: string): string {
       u4Hex: string | undefined,
       htmlHex: string | undefined,
       htmlDec: string | undefined,
-      cpHex: string | undefined
+      cpChain: string | undefined
     ) => {
       if (es6Hex !== undefined) {
-        const cp = parseInt(es6Hex, 16);
-        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+        const cp = parseCodePoint(es6Hex, 16);
+        return cp !== null ? String.fromCodePoint(cp) : match;
       }
       if (u4Hex !== undefined) {
         return String.fromCharCode(parseInt(u4Hex, 16));
       }
       if (htmlHex !== undefined) {
-        const cp = parseInt(htmlHex, 16);
-        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+        const cp = parseCodePoint(htmlHex, 16);
+        return cp !== null ? String.fromCodePoint(cp) : match;
       }
       if (htmlDec !== undefined) {
-        const cp = parseInt(htmlDec, 10);
-        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+        const cp = parseCodePoint(htmlDec, 10);
+        return cp !== null ? String.fromCodePoint(cp) : match;
       }
-      if (cpHex !== undefined) {
-        const cp = parseInt(cpHex, 16);
-        return cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      if (cpChain !== undefined) {
+        return cpChain.replace(/[uU]\+([0-9a-fA-F]{4,6})/g, (tok, hex: string) => {
+          const cp = parseCodePoint(hex, 16);
+          return cp !== null ? String.fromCodePoint(cp) : tok;
+        });
       }
       return match;
     }
@@ -104,9 +135,12 @@ export function inspectUnicodeCodePoints(input: string, limit = 24): UnicodeInsp
   const items: UnicodeCodePointItem[] = chars.slice(0, limit).map((ch) => {
     const cp = ch.codePointAt(0) ?? 0;
     const codePointHex = `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
-    const utf8Hex = Array.from(utf8Encoder.encode(ch))
-      .map((b) => b.toString(16).toUpperCase().padStart(2, '0'))
-      .join(' ');
+    const isLoneSurrogate = cp >= 0xd800 && cp <= 0xdfff;
+    const utf8Hex = isLoneSurrogate
+      ? 'N/A'
+      : Array.from(utf8Encoder.encode(ch))
+          .map((b) => b.toString(16).toUpperCase().padStart(2, '0'))
+          .join(' ');
     const glyph = ch === ' ' ? '␠' : ch === '\n' ? '↵' : ch === '\t' ? '⇥' : ch;
     return { char: ch, glyph, codePointHex, utf8Hex };
   });

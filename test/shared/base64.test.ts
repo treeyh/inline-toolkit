@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bytesToBase64,
   decodeBase64,
   encodeBase64,
   getUtf8ByteLength,
@@ -57,5 +58,24 @@ describe('base64 utilities', () => {
       ok: false,
       error: 'invalid',
     });
+  });
+
+  it('preserves leading UTF-8 BOM (U+FEFF), handles MIME line breaks, and encodes arbitrary bytes', () => {
+    const withBom = '\uFEFFhello';
+    const b64Bom = encodeBase64(withBom, { urlSafe: false, noPad: false, lineMode: false });
+    expect(b64Bom).toBe('77u/aGVsbG8=');
+    expect(decodeBase64(b64Bom, { lineMode: false })).toEqual({ ok: true, value: withBom });
+    expect(decodeBase64('77u/', { lineMode: false })).toEqual({ ok: true, value: '\uFEFF' });
+
+    // MIME wrapped whitespace in single mode & invalid line rejection in lineMode
+    expect(decodeBase64('SGVs\r\nbG8=', { lineMode: false })).toEqual({ ok: true, value: 'Hello' });
+    expect(decodeBase64('SGVsbG8=\n@@invalid@@', { lineMode: true })).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+
+    // bytesToBase64 across full byte range 0x00..0xFF
+    const allBytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+    expect(bytesToBase64(allBytes)).toBe(Buffer.from(allBytes).toString('base64'));
   });
 });

@@ -1,5 +1,6 @@
 .vscode/**
 .vscode-test/**
+.ccb/**
 .gitignore
 docs/**
 src/**
@@ -14,7 +15,6 @@ pnpm-lock.yaml
 dist/webview/index.html
 **/*.map
 **/*.ts
-!dist/**
 !media/**
 !l10n/**
 !package.nls*.json

@@ -71,4 +71,42 @@ describe('urlCodec utilities', () => {
       { key: 'pct', value: '100%20' },
     ]);
   });
+
+  it('handles lone UTF-16 surrogates safely during encoding without throwing URIError', () => {
+    expect(encodeUrlText('\uD800', 'component', false)).toBe('%EF%BF%BD');
+    expect(encodeUrlText('\uDC00', 'uri', false)).toBe('%EF%BF%BD');
+    expect(encodeUrlText('a\uD800🚀\uDC00b', 'component', false)).toBe('a%EF%BF%BD%F0%9F%9A%80%EF%BF%BDb');
+  });
+
+  it('applies plusSpace only inside the query segment when scope is uri and preserves round-trip fidelity', () => {
+    const demo = 'https://inline-toolkit.dev/search?q=你好世界 &lang=zh-cn&tag=a+b/c';
+    const encDemo = encodeUrlText(demo, 'uri', true);
+    expect(encDemo).toBe(
+      'https://inline-toolkit.dev/search?q=%E4%BD%A0%E5%A5%BD%E4%B8%96%E7%95%8C+&lang=zh-cn&tag=a%2Bb/c'
+    );
+    expect(decodeUrlText(encDemo, 'uri', true)).toEqual({ ok: true, value: demo });
+
+    const withPathAndHash = 'https://example.com/my path/c++?q=a b+c#sec 1';
+    const encPath = encodeUrlText(withPathAndHash, 'uri', true);
+    expect(encPath).toBe('https://example.com/my%20path/c++?q=a+b%2Bc#sec%201');
+    expect(decodeUrlText(encPath, 'uri', true)).toEqual({ ok: true, value: withPathAndHash });
+
+    // Must not double-decode %252B into +
+    expect(decodeUrlText('https://example.com/?x=%252B', 'uri', true)).toEqual({
+      ok: true,
+      value: 'https://example.com/?x=%2B',
+    });
+  });
+
+  it('strips # fragments before searching for ? in parseQueryParams and handles fallback/limit edge cases', () => {
+    expect(parseQueryParams('a=1&b=2#ref?x=3', true)).toEqual([
+      { key: 'a', value: '1' },
+      { key: 'b', value: '2' },
+    ]);
+    expect(parseQueryParams('https://example.com/page#section?a=1&b=2', true)).toEqual([]);
+    expect(parseQueryParams('bad=%E0%A4%A&token=a=b==&c=3', false, 2)).toEqual([
+      { key: 'bad', value: '%E0%A4%A' },
+      { key: 'token', value: 'a=b==' },
+    ]);
+  });
 });

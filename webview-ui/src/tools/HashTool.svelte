@@ -1,8 +1,8 @@
 <script lang="ts">
   import { getUtf8ByteLength } from '@shared/tools/base64';
   import {
-    computeAllHashes,
-    computeHash,
+    computeHashBytes,
+    formatHashBytes,
     getMd5Short16,
     HASH_SPEC,
     SHA_ALGORITHMS,
@@ -40,23 +40,45 @@
   const isShaMode = $derived(mode === 'sha');
   const activeAlgo: HashAlgorithm = $derived(isShaMode ? (draft.algo ?? 'sha256') : 'md5');
   const activeSpec = $derived(HASH_SPEC[activeAlgo]);
-  const isHmac = $derived(draft.hmacKey.length > 0);
-  const inputBytes = $derived(getUtf8ByteLength(draft.input));
+  const inputText = $derived(draft.input);
+  const hmacKey = $derived(draft.hmacKey);
+  const outputFormat = $derived(draft.format);
+  const uppercase = $derived(draft.uppercase);
+  const isHmac = $derived(hmacKey.length > 0);
+  const inputBytes = $derived(getUtf8ByteLength(inputText));
 
-  const hashOpts = $derived({
-    format: draft.format,
-    uppercase: draft.uppercase,
-    hmacKey: draft.hmacKey,
-  });
+  // Separate raw digest computation (depends only on inputText + hmacKey) from formatting so
+  // typing in compareInput, switching SHA tabs, or toggling Hex/Base64/Case never re-hashes.
+  const shaDigestBytes = $derived(
+    isShaMode
+      ? {
+          sha1: computeHashBytes(inputText, 'sha1', hmacKey),
+          sha256: computeHashBytes(inputText, 'sha256', hmacKey),
+          sha512: computeHashBytes(inputText, 'sha512', hmacKey),
+        }
+      : null
+  );
+
+  const md5DigestBytes = $derived(
+    !isShaMode ? computeHashBytes(inputText, 'md5', hmacKey) : null
+  );
 
   const shaResults = $derived(
-    isShaMode ? computeAllHashes(draft.input, SHA_ALGORITHMS, hashOpts) : null
+    shaDigestBytes
+      ? {
+          sha1: formatHashBytes(shaDigestBytes.sha1, outputFormat, uppercase),
+          sha256: formatHashBytes(shaDigestBytes.sha256, outputFormat, uppercase),
+          sha512: formatHashBytes(shaDigestBytes.sha512, outputFormat, uppercase),
+        }
+      : null
   );
 
   const primaryValue = $derived(
     isShaMode && shaResults
       ? shaResults[activeAlgo as ShaAlgorithm]
-      : computeHash(draft.input, 'md5', hashOpts)
+      : md5DigestBytes
+        ? formatHashBytes(md5DigestBytes, outputFormat, uppercase)
+        : ''
   );
 
   const md5ShortValue = $derived(

@@ -1,8 +1,12 @@
+import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   computeAllHashes,
   computeHash,
+  computeHashBytes,
+  formatHashBytes,
   getMd5Short16,
+  HASH_ALGORITHMS,
   SHA_ALGORITHMS,
   verifyHashDigest,
 } from '../../src/shared/tools/hash.js';
@@ -69,5 +73,36 @@ describe('hash and HMAC utilities (pure TS offline)', () => {
     // Batch compute for SHA family
     const shaBatch = computeAllHashes('abc', SHA_ALGORITHMS, { format: 'hex', uppercase: false });
     expect(Object.keys(shaBatch)).toEqual(['sha1', 'sha256', 'sha512']);
+  });
+
+  it('matches node:crypto across multi-block padding boundaries, long HMAC keys, UTF-8, and raw byte formatting', () => {
+    const boundaryLengths = [55, 56, 63, 64, 65, 111, 112, 119, 120, 127, 128, 129];
+    for (const len of boundaryLengths) {
+      const msg = 'x'.repeat(len);
+      for (const algo of HASH_ALGORITHMS) {
+        const expected = createHash(algo).update(msg).digest('hex');
+        expect(computeHash(msg, algo, { format: 'hex', uppercase: false })).toBe(expected);
+      }
+    }
+
+    // Long HMAC key (> 128B block size for SHA-512 and > 64B for MD5/SHA-1/SHA-256) + UTF-8 message/key
+    const longKey = '🔑'.repeat(40); // 160 UTF-8 bytes
+    const utf8Msg = 'Inline Toolkit 摘要校验 🚀';
+    for (const algo of HASH_ALGORITHMS) {
+      const raw = computeHashBytes(utf8Msg, algo, longKey);
+      const expectedHex = createHmac(algo, longKey).update(utf8Msg).digest('hex');
+      const expectedB64 = createHmac(algo, longKey).update(utf8Msg).digest('base64');
+      expect(formatHashBytes(raw, 'hex', false)).toBe(expectedHex);
+      expect(formatHashBytes(raw, 'hex', true)).toBe(expectedHex.toUpperCase());
+      expect(formatHashBytes(raw, 'base64', false)).toBe(expectedB64);
+    }
+
+    // verifyHashDigest edge cases: blank input, whitespace trimming, and rejecting 16-char short hash on non-MD5
+    expect(verifyHashDigest('   ', '900150983cd24fb0d6963f7d28e17f72', 'md5', 'hex')).toBe(false);
+    expect(
+      verifyHashDigest('  900150983CD24FB0D6963F7D28E17F72  ', '900150983cd24fb0d6963f7d28e17f72', 'md5', 'hex')
+    ).toBe(true);
+    const sha256 = computeHash('abc', 'sha256', { format: 'hex', uppercase: false });
+    expect(verifyHashDigest(sha256.slice(8, 24), sha256, 'sha256', 'hex')).toBe(false);
   });
 });

@@ -555,11 +555,50 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
       action: { type: 'openQrGenerate', value: 'https://inline-toolkit.dev' },
     });
 
-    // openExternalUrl allows http/https and rejects unsafe schemes
+    // openExternalUrl allows http/https and rejects unsafe schemes or multi-line/space-suffixed payloads
     h1.receive({ type: 'openExternalUrl', url: 'https://inline-toolkit.dev/docs' });
     h1.receive({ type: 'openExternalUrl', url: 'javascript:alert(1)' });
     h1.receive({ type: 'openExternalUrl', url: 'file:///etc/passwd' });
+    h1.receive({ type: 'openExternalUrl', url: 'https://inline-toolkit.dev\nnot-a-url' });
+    h1.receive({ type: 'openExternalUrl', url: 'https://inline-toolkit.dev extra text' });
     await vi.waitFor(() => expect(mockVscodeState.openExternalMock).toHaveBeenCalledTimes(1));
+    const openedUri = mockVscodeState.openExternalMock.mock.calls[0]?.[0] as {
+      toString: () => string;
+    };
+    expect(openedUri.toString()).toBe('https://inline-toolkit.dev/docs');
+
+    // syncDraft must never persist plaintext hmacKey or huge free-text buffers across reload
+    h1.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'sha',
+        base64: {
+          mode: 'encode',
+          input: 'X'.repeat(40_000),
+          urlSafe: false,
+          noPad: false,
+          lineMode: false,
+        },
+        sha: {
+          algo: 'sha256',
+          input: 'ok',
+          format: 'hex',
+          uppercase: false,
+          hmacKey: 'prod-webhook-secret',
+          compareInput: '',
+        },
+      },
+    });
+    h1.posted.length = 0;
+    h1.triggerVisibility(false);
+    h1.triggerVisibility(true);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    const reloadedInit = h1.posted.find((m) => m.type === 'init');
+    const persisted = reloadedInit && reloadedInit.type === 'init' ? reloadedInit.draft : undefined;
+    expect(persisted?.sha?.hmacKey).toBe('');
+    expect(persisted?.sha?.input).toBe('ok');
+    expect(persisted?.base64?.input).toBe('');
 
     // silent copy writes clipboard without popping duplicate host toast
     h1.receive({ type: 'copy', text: 'data:image/png;base64,abc', silent: true });
