@@ -18,7 +18,7 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ---
 
-## Recursos (v0.2.0)
+## Recursos (v0.3.0)
 
 ### 1. Prévia Hover no código
 - **Timestamps (`10 / 13 / 16 / 19` dígitos)**: passe o mouse sobre timestamps Unix em segundos, milissegundos, microssegundos ou nanossegundos (filtrados por `inlineToolkit.hover.timestampYearRange`, padrão `[2000, 2100]`) para ver hora local, UTC ISO 8601, fusos favoritos e ações **Copiar local**, **Substituir ISO** e **Abrir painel**.
@@ -87,7 +87,7 @@ Todas as configurações ficam sob o namespace `inlineToolkit.*` e podem ser edi
 
 ## Roadmap
 
-O diretório planeja **8 categorias / 35 ferramentas** (**13 disponíveis na v0.2.0**):
+O diretório planeja **8 categorias / 35 ferramentas** (**13 disponíveis na v0.3.0**):
 - **Tempo**: Timestamp *(Disponível)*, Fuso horário *(Disponível)*, Info de tempo, Dif. de tempo, Cálc. de tempo
 - **Geradores**: UUID *(Disponível)*, Senha *(Disponível)*, Texto aleatório, Cód. de barras, Gerador de QR *(Disponível)*, Leitor de QR *(Disponível)*
 - **Codificar / Decodificar**: Base64 *(Disponível)*, Codec URL *(Disponível)*, Unicode *(Disponível)*, Entidades HTML, ASCII
@@ -98,7 +98,7 @@ O diretório planeja **8 categorias / 35 ferramentas** (**13 disponíveis na v0.
 
 ## Instalação e desenvolvimento
 
-Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.2.0.vsix` via **`Extensions: Install from VSIX...`**.
+Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.3.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

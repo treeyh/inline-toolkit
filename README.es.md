@@ -18,7 +18,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ---
 
-## Funciones (v0.2.0)
+## Funciones (v0.3.0)
 
 ### 1. Vista previa Hover en el código
 - **Marcas temporales (`10 / 13 / 16 / 19` dígitos)**: Pasa el cursor sobre marcas temporales Unix en segundos, milisegundos, microsegundos o nanosegundos (filtradas por `inlineToolkit.hover.timestampYearRange`, por defecto `[2000, 2100]`, para evitar falsos positivos con números de teléfono o pedido) para ver:
@@ -115,7 +115,7 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 
 ## Hoja de ruta
 
-El directorio completo incluye **8 categorías / 35 herramientas** planificadas (**13 disponibles en v0.2.0**):
+El directorio completo incluye **8 categorías / 35 herramientas** planificadas (**13 disponibles en v0.3.0**):
 
 - **Tiempo**: Marca temporal *(Disponible)*, Zonas horarias *(Disponible)*, Info temporal, Diferencia, Cálculo
 - **Generadores**: Generar UUID *(Disponible)*, Contraseña *(Disponible)*, Cadena azar, Cód. barras, Generar QR *(Disponible)*, Leer QR *(Disponible)*
@@ -135,7 +135,7 @@ Busca **`Inline Toolkit`** en la vista de Extensiones (`Ctrl+Shift+X` / `Cmd+Shi
 
 ### Desde un paquete `.vsix` local
 1. Abre la paleta de comandos (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.2.0.vsix`.
+2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.3.0.vsix`.
 
 ---
 

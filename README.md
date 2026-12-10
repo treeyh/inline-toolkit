@@ -18,7 +18,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 ---
 
-## Features (v0.2.0)
+## Features (v0.3.0)
 
 ### 1. Inline Code Hover Preview
 - **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
@@ -115,7 +115,7 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 
 ## Roadmap
 
-The All Tools Directory plans **8 categories / 35 tools** (**13 available in v0.2.0**):
+The All Tools Directory plans **8 categories / 35 tools** (**13 available in v0.3.0**):
 
 - **Time**: Timestamp *(Available)*, Timezone *(Available)*, Time Info, Time Diff, Time Calc
 - **Generators**: UUID Gen/Parse *(Available)*, Password Gen *(Available)*, Random String, Barcode, QR Generator *(Available)*, QR Reader *(Available)*
@@ -135,7 +135,7 @@ Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Sh
 
 ### From a Local `.vsix` Package
 1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.2.0.vsix`.
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.3.0.vsix`.
 
 ---
 
