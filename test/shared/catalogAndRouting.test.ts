@@ -7,7 +7,7 @@ import { resolveToolRoute } from '../../src/shared/protocol.js';
 
 const LOCALES_DIR = resolve(__dirname, '../../webview-ui/src/locales');
 
-describe('catalog, routing, and 6-locale parity for newly added tools', () => {
+describe('catalog, routing, and 9-locale parity for newly added tools', () => {
   it('exposes qrcode, base64, url-enc, unicode, md5, sha1, sha256, and sha512 as available MVP tools', () => {
     const visibleIds = VISIBLE_TOOL_CATEGORIES.flatMap((c) => c.items.map((i) => i.id));
     for (const expectedId of [
@@ -41,7 +41,7 @@ describe('catalog, routing, and 6-locale parity for newly added tools', () => {
     expect(resolveToolRoute('unknown-tool')).toBeNull();
   });
 
-  it('keeps identical webview i18n key sets across all 6 supported locales', () => {
+  it('keeps identical webview i18n key sets across all 9 supported locales', () => {
     const enDict = JSON.parse(readFileSync(resolve(LOCALES_DIR, 'en.json'), 'utf8')) as Record<
       string,
       string

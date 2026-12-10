@@ -160,6 +160,9 @@
           <option value="es">es — Español</option>
           <option value="ja">ja — 日本語</option>
           <option value="ko">ko — 한국어</option>
+          <option value="fr">fr — Français</option>
+          <option value="pt-br">pt-br — Português (Brasil)</option>
+          <option value="uk">uk — Українська</option>
         </select>
       </div>
 

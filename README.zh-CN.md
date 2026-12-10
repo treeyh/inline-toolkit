@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-[English](./README.md) | 简体中文 | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+[English](./README.md) | 简体中文 | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md) | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **100% 本地离线、极速轻量的 VS Code 多功能内联工具箱（DevTools & 效率工具）**，主打编辑器原生内联代码悬停透视（Hover）、多光标批量插入以及侧边栏 / 宽屏双模面板。
 
@@ -14,7 +14,7 @@
 - **编辑器原生内联体验** — 鼠标悬停在代码中的时间戳或 UUID v7 上即可直接预览、复制、就地替换为 ISO 8601 或在面板中展开；支持多光标一键批量插入。
 - **侧边栏 / 宽屏双模面板** — 针对窄侧边栏（`280px–360px`）深度优化，底部一键展开为编辑区双列宽屏 Tab，原生继承浅色 / 深色 / 高对比度主题。
 - **极速轻量与按需分包** — Extension Host 由 `esbuild` 单文件打包，Webview 基于 Svelte 5 Runes + Tailwind CSS v4 构建，各工具页与多语言包均动态 `import()` 独立分包。
-- **内置 6 国语言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)。
+- **内置 9 国语言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
@@ -47,7 +47,7 @@
 
 #### 时区对比（`timezone`）
 - 基于原生 `Intl.supportedValuesOf('timeZone')` 覆盖完整 IANA 时区库，支持任意基准时间跨时区实时对比。
-- **6 国语言检索**：支持按 IANA ID、时区缩写（`EST`、`JST`、`KST`、`IST` 等）及 6 国语言城市名（如 `纽约`、`New York`、`Nueva York`、`ニューヨーク`、`뉴욕`）搜索添加对比卡片。
+- **9 国语言检索**：支持按 IANA ID、时区缩写（`EST`、`JST`、`KST`、`IST` 等）及 9 国语言城市名（如 `纽约`、`New York`、`Nueva York`、`ニューヨーク`、`뉴욕`、`Londres`、`Nova York`、`Нью-Йорк`）搜索添加对比卡片。
 - **`★` 星标联动**：点亮/取消收藏时区会实时同步写入 `inlineToolkit.time.favoriteTimezones`，联动更新内置设置页、时间戳时区下拉框和代码 Hover 浮窗。
 
 #### UUID 生成与解析（`uuid`）
@@ -88,7 +88,7 @@
 
 | 配置项 | 类型 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | 界面与 Hover 语言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`） |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | 界面与 Hover 语言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`、`fr`、`pt-br`、`uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 复制或插入后是否显示通知提示 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 快捷键/命令默认打开位置（`sidebar` 侧边栏 / `editor` 宽屏 Tab） |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 检测到选区/剪贴板内容时的行为（`banner` 提示条 / `auto` 自动填入 / `off` 关闭） |

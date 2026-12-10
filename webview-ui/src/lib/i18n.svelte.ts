@@ -9,6 +9,9 @@ const localeLoaders: Record<SupportedLocale, () => Promise<{ default: Dict }>> =
   es: () => import('../locales/es.json'),
   ja: () => import('../locales/ja.json'),
   ko: () => import('../locales/ko.json'),
+  fr: () => import('../locales/fr.json'),
+  'pt-br': () => import('../locales/pt-br.json'),
+  uk: () => import('../locales/uk.json'),
 };
 
 const cache = new Map<SupportedLocale, Dict>();

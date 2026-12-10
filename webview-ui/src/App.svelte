@@ -949,7 +949,7 @@
         <button
           type="button"
           onclick={() => switchTool('settings')}
-          class="px-1.5 py-0.5 rounded text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          class="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-base leading-none font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           class:bg-vsc-accent={draft.activeTool === 'settings'}
           class:text-vsc-accent-fg={draft.activeTool === 'settings'}
           class:text-vsc-muted={draft.activeTool !== 'settings'}

@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文 | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文 | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md) | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **100% 本地離線、極速輕量的 VS Code 多功能內聯工具箱（DevTools & 通用效率工具）**，主打編輯器原生內聯程式碼懸停透視（Hover）、多游標批次插入以及側邊欄 / 寬螢幕雙模面板。
 
@@ -14,7 +14,7 @@
 - **編輯器原生內聯體驗** — 滑鼠懸停在程式碼中的時間戳或 UUID v7 上即可即時預覽、複製、就地取代為 ISO 8601 或於面板展開；支援多游標一鍵批次插入。
 - **側邊欄 / 寬螢幕雙模面板** — 專為窄側邊欄（`280px–360px`）深度最佳化，底部一鍵展開為編輯區雙欄寬螢幕分頁，原生繼承淺色 / 深色 / 高對比度主題。
 - **極速輕量與按需分包** — Extension Host 由 `esbuild` 單檔打包，Webview 採用 Svelte 5 Runes + Tailwind CSS v4 建置，各工具頁與多語言包皆動態 `import()` 獨立分包。
-- **內建 6 國語言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)。
+- **內建 9 國語言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
@@ -47,7 +47,7 @@
 
 #### 時區轉換（`timezone`）
 - 基於原生 `Intl.supportedValuesOf('timeZone')` 涵蓋完整 IANA 時區資料庫，支援任意基準時間跨時區即時對比。
-- **6 國語言檢索**：支援依 IANA ID、時區縮寫（`EST`、`JST`、`KST`、`IST` 等）及 6 國語言城市名（如 `紐約`、`New York`、`Nueva York`、`ニューヨーク`、`뉴욕`）搜尋加入對比卡片。
+- **9 國語言檢索**：支援依 IANA ID、時區縮寫（`EST`、`JST`、`KST`、`IST` 等）及 9 國語言城市名（如 `紐約`、`New York`、`Nueva York`、`ニューヨーク`、`뉴욕`、`Londres`、`Nova York`、`Нью-Йорк`）搜尋加入對比卡片。
 - **`★` 星標聯動**：點亮/取消收藏時區將即時同步寫入 `inlineToolkit.time.favoriteTimezones`，聯動更新內建設定頁、時間戳時區下拉選單與程式碼 Hover 浮窗。
 
 #### UUID 產生/解析（`uuid`）
@@ -88,7 +88,7 @@
 
 | 設定項目 | 型別 | 預設值 | 說明 |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | 介面與懸停浮窗顯示語言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`） |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | 介面與懸停浮窗顯示語言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`、`fr`、`pt-br`、`uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 複製或插入後是否顯示右下角通知 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 透過快捷鍵或命令開啟面板的預設位置（`sidebar` 側邊欄 / `editor` 寬螢幕分頁） |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 從選取區域或剪貼簿識別到時間戳/UUID 時的處理模式（`banner` / `auto` / `off`） |

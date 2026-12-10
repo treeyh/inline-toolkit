@@ -4,6 +4,9 @@ import zhTwBundle from '../l10n/bundle.l10n.zh-tw.json';
 import esBundle from '../l10n/bundle.l10n.es.json';
 import jaBundle from '../l10n/bundle.l10n.ja.json';
 import koBundle from '../l10n/bundle.l10n.ko.json';
+import frBundle from '../l10n/bundle.l10n.fr.json';
+import ptBrBundle from '../l10n/bundle.l10n.pt-br.json';
+import ukBundle from '../l10n/bundle.l10n.uk.json';
 import type { SupportedLocale } from './shared/locales.js';
 
 const HOST_BUNDLES: Record<SupportedLocale, Record<string, string>> = {
@@ -13,6 +16,9 @@ const HOST_BUNDLES: Record<SupportedLocale, Record<string, string>> = {
   es: esBundle,
   ja: jaBundle,
   ko: koBundle,
+  fr: frBundle,
+  'pt-br': ptBrBundle,
+  uk: ukBundle,
 };
 
 export function formatHostMessage(

@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | 한국어
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | 한국어 | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **100% 오프라인 초경량 VS Code 인라인 도구 모음(DevTools & 생산성 유틸리티)**으로, 코드 호버 미리보기, 다중 커서 삽입, 사이드바 / 와이드 에디터 듀얼 패널을 제공합니다.
 
@@ -14,7 +14,7 @@
 - **네이티브 에디터 워크플로** — 코드 속 타임스탬프나 UUID v7에 마우스를 올리면 즉시 미리보기, 복사, ISO 8601 제자리 대치, 패널 열기가 가능하며 여러 커서에 한 번에 값을 삽입할 수 있습니다.
 - **사이드바 / 와이드 듀얼 패널** — 좁은 사이드바(`280px–360px`) 우선 레이아웃을 지원하고, 한 번의 클릭으로 2열 와이드 에디터 탭으로 확장되며 라이트 / 다크 / 고대비 테마를 자동 상속합니다.
 - **초경량 & 지연 로딩** — `esbuild` 단일 번들 Extension Host + Svelte 5 Runes / Tailwind CSS v4 Webview로 구성되어 도구별·언어별 청크를 동적 `import()`로 분리 로드합니다.
-- **6개 언어 기본 내장** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`).
+- **9개 언어 기본 내장** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`), Українська (`uk`).
 
 ---
 
@@ -47,7 +47,7 @@
 
 #### 시간대 변환 (`timezone`)
 - `Intl.supportedValuesOf('timeZone')` 기반 전체 IANA 시간대 데이터베이스에서 임의의 기준 시각을 실시간 비교.
-- **6개 언어 검색**: IANA ID, 약어(`EST`, `JST`, `KST`, `IST` 등), 6개 언어 도시명(예: `뉴욕`, `New York`, `纽约`, `Nueva York`, `ニューヨーク`)으로 검색 및 비교 카드 추가.
+- **9개 언어 검색**: IANA ID, 약어(`EST`, `JST`, `KST`, `IST` 등), 9개 언어 도시명(예: `뉴욕`, `New York`, `纽约`, `Nueva York`, `ニューヨーク`, `Londres`, `Nova York`, `Нью-Йорк`)으로 검색 및 비교 카드 추가.
 - **★ 즐겨찾기 연동**: 별표를 켜거나 끄면 `inlineToolkit.time.favoriteTimezones`에 즉시 저장되어 설정, 타임스탬프 선택기, 코드 호버에 실시간 반영.
 
 #### UUID 생성/분석 (`uuid`)
@@ -88,7 +88,7 @@
 
 | 설정 | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | UI 및 호버 미리보기 언어 (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`) |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | UI 및 호버 미리보기 언어 (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 복사 또는 삽입 후 알림 토스트 표시 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 단축키/명령으로 패널을 열 때 기본 위치 (`sidebar` 또는 `editor`) |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 타임스탬프/UUID 감지 시 동작 모드 (`banner`, `auto`, `off`) |

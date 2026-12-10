@@ -102,11 +102,14 @@ describe('timezone core utilities', () => {
     expect(formatIsoWithOffset(midnightShanghai, 'UTC')).toBe('2026-11-27T16:00:00.042Z');
   });
 
-  it('searches timezones by 6-language city names, abbreviations, and full IANA IDs', () => {
+  it('searches timezones by 9-language city names, abbreviations, and full IANA IDs', () => {
     expect(searchTimezones('纽约', 'zh-cn')[0]?.id).toBe('America/New_York');
     expect(searchTimezones('Nueva York', 'es')[0]?.id).toBe('America/New_York');
     expect(searchTimezones('ニューヨーク', 'ja')[0]?.id).toBe('America/New_York');
     expect(searchTimezones('뉴욕', 'ko')[0]?.id).toBe('America/New_York');
+    expect(searchTimezones('Londres', 'fr')[0]?.id).toBe('Europe/London');
+    expect(searchTimezones('Nova York', 'pt-br')[0]?.id).toBe('America/New_York');
+    expect(searchTimezones('Нью-Йорк', 'uk')[0]?.id).toBe('America/New_York');
     expect(searchTimezones('JST', 'en').some((x) => x.id === 'Asia/Tokyo')).toBe(true);
     expect(searchTimezones('KST', 'en').some((x) => x.id === 'Asia/Seoul')).toBe(true);
     expect(searchTimezones('Honolulu', 'en').some((x) => x.id === 'Pacific/Honolulu')).toBe(true);

@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md) | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **100% offline, ultra-lightweight VS Code inline toolkit & developer utilities (DevTools)** with native inline code hover previews, multi-cursor insertion, and a dual Sidebar / Wide Editor panel.
 
@@ -14,7 +14,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **Native Editor Workflow** — Hover over timestamps or UUID v7 strings right in your code to preview, copy, replace with ISO 8601 in place, or inspect in the panel; insert values across multiple cursors in one keystroke.
 - **Dual Sidebar & Wide Panel** — Designed narrow-first (`280px–360px`) for the Activity Bar sidebar, with one-click expansion to a two-column Wide Editor Tab and automatic Light / Dark / High Contrast theme inheritance.
 - **Ultra-Lightweight & Fast** — Single-file bundled Extension Host (`esbuild`) + Svelte 5 Runes Webview with lazy per-tool and per-locale code splitting.
-- **6 Built-in Languages** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), and 한국어 (`ko`).
+- **9 Built-in Languages** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`), and Українська (`uk`).
 
 ---
 
@@ -47,7 +47,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 #### Timezone Converter (`timezone`)
 - Convert any base date/time across the full IANA timezone database (`Intl.supportedValuesOf('timeZone')`).
-- **6-Language Search**: Search by IANA ID, abbreviations (`EST`, `JST`, `KST`, `IST`, ...), or localized city names (e.g. `New York`, `纽约`, `Nueva York`, `ニューヨーク`, `뉴욕`).
+- **9-Language Search**: Search by IANA ID, abbreviations (`EST`, `JST`, `KST`, `IST`, ...), or localized city names (e.g. `New York`, `纽约`, `Nueva York`, `ニューヨーク`, `뉴욕`, `Londres`, `Nova York`, `Нью-Йорк`).
 - **★ Favorite Sync**: Starring or unstarring a timezone syncs immediately to `inlineToolkit.time.favoriteTimezones`, updating the Settings page, Timestamp timezone dropdown, and Code Hover preview.
 
 #### UUID Generator & Parser (`uuid`)
@@ -88,7 +88,7 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 
 | Setting | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | Display language (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`) |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | Display language (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Show notification toast after copying or inserting values |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Default open location (`sidebar` or `editor`) |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Reaction when timestamp/UUID is detected (`banner`, `auto`, `off`) |

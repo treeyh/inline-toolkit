@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | Español | [日本語](./README.ja.md) | [한국어](./README.ko.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | Español | [日本語](./README.ja.md) | [한국어](./README.ko.md) | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **Caja de herramientas 100% sin conexión y ultraligera para VS Code (DevTools y utilidades diarias)** con vista previa Hover directamente en el código, inserción multicursor y panel dual lateral / pestaña ancha.
 
@@ -14,7 +14,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Flujo nativo en el editor** — Pasa el cursor sobre marcas temporales o cadenas UUID v7 directamente en tu código para previsualizar, copiar, reemplazar por ISO 8601 en el sitio o analizar en el panel; inserta valores en múltiples cursores con una sola acción.
 - **Panel lateral y pestaña ancha** — Optimizado primero para barra lateral estrecha (`280px–360px`), con expansión en un clic a pestaña ancha de dos columnas y adaptación automática a temas Claro / Oscuro / Alto contraste.
 - **Ultraligero y rápido** — Extension Host empaquetado en un solo archivo (`esbuild`) + Webview con Svelte 5 Runes y carga diferida (`import()`) por herramienta y por idioma.
-- **6 idiomas integrados** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`) y 한국어 (`ko`).
+- **9 idiomas integrados** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`) y Українська (`uk`).
 
 ---
 
@@ -47,7 +47,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 #### Zonas horarias (`timezone`)
 - Convierte cualquier fecha/hora base a través de la base de datos IANA completa (`Intl.supportedValuesOf('timeZone')`).
-- **Búsqueda en 6 idiomas**: Busca por ID IANA, abreviaturas (`EST`, `JST`, `KST`, `IST`, ...) o nombres de ciudad localizados (p. ej. `Nueva York`, `New York`, `纽约`, `ニューヨーク`, `뉴욕`).
+- **Búsqueda en 9 idiomas**: Busca por ID IANA, abreviaturas (`EST`, `JST`, `KST`, `IST`, ...) o nombres de ciudad localizados (p. ej. `Nueva York`, `New York`, `纽约`, `ニューヨーク`, `뉴욕`, `Londres`, `Nova York`, `Нью-Йорк`).
 - **Sincronización con ★ Favoritas**: Marcar o desmarcar una zona se sincroniza inmediatamente con `inlineToolkit.time.favoriteTimezones`, actualizando Ajustes, el selector de Marcas temporales y la vista Hover.
 
 #### Generador y analizador UUID (`uuid`)
@@ -88,7 +88,7 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 
 | Ajuste | Tipo | Valor predeterminado | Descripción |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | Idioma de interfaz y vistas Hover (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`) |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | Idioma de interfaz y vistas Hover (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Mostrar notificación tras copiar o insertar valores |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Ubicación predeterminada al abrir el panel (`sidebar` o `editor`) |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Comportamiento al detectar marca temporal/UUID (`banner`, `auto`, `off`) |

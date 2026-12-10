@@ -100,7 +100,10 @@
             "zh-tw",
             "es",
             "ja",
-            "ko"
+            "ko",
+            "fr",
+            "pt-br",
+            "uk"
           ],
           "default": "auto",
           "order": 1,

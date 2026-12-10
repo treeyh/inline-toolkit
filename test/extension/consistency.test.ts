@@ -16,7 +16,7 @@ function readJson(relPath: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relPath), 'utf8')) as Record<string, unknown>;
 }
 
-describe('manifest, configuration, and 6-language i18n consistency', () => {
+describe('manifest, configuration, and 9-language i18n consistency', () => {
   it('keeps package.json configuration properties in 1:1 sync with FLAT_SETTING_KEYS', () => {
     const pkg = readJson('package.json') as {
       contributes: { configuration: { properties: Record<string, unknown> } };
@@ -32,9 +32,28 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     const sharedKeys = [...FLAT_SETTING_KEYS].sort();
 
     expect(manifestKeys).toEqual(sharedKeys);
+
+    const langProp = pkg.contributes.configuration.properties['inlineToolkit.ui.language'] as {
+      enum?: string[];
+    };
+    expect(langProp.enum).toEqual(['auto', ...SUPPORTED_LOCALES]);
+
+    const settingsSvelte = fs.readFileSync(
+      path.join(ROOT, 'webview-ui/src/tools/SettingsView.svelte'),
+      'utf8'
+    );
+    const langSelectMatch = settingsSvelte.match(
+      /id="set-item-language"[\s\S]*?<select[\s\S]*?<\/select>/
+    );
+    expect(langSelectMatch).not.toBeNull();
+    const uiOptions = Array.from(
+      langSelectMatch![0].matchAll(/<option value="([^"]+)">/g),
+      (m) => m[1]!
+    );
+    expect(uiOptions).toEqual(['auto', ...SUPPORTED_LOCALES]);
   });
 
-  it('defines every %nls% placeholder from package.json in all 6 package.nls*.json files', () => {
+  it('defines every %nls% placeholder from package.json in all 9 package.nls*.json files', () => {
     const pkgRaw = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
     const placeholders = Array.from(new Set([...pkgRaw.matchAll(/%([a-zA-Z0-9._-]+)%/g)].map((m) => m[1]!))).sort();
 
@@ -52,7 +71,7 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 6 l10n Extension Host bundles key-aligned', () => {
+  it('keeps all 9 l10n Extension Host bundles key-aligned', () => {
     const enKeys = Object.keys(readJson('l10n/bundle.l10n.json')).sort();
     for (const loc of SUPPORTED_LOCALES) {
       const file = loc === 'en' ? 'l10n/bundle.l10n.json' : `l10n/bundle.l10n.${loc}.json`;
@@ -61,7 +80,7 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 6 Webview locale JSONs key-aligned and covering all 35 tools & settings', () => {
+  it('keeps all 9 Webview locale JSONs key-aligned and covering all 35 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -114,7 +133,7 @@ describe('manifest, configuration, and 6-language i18n consistency', () => {
     ]);
   });
 
-  it('keeps placeholder tokens aligned across all 6 locales and excludes internal files in .vscodeignore', () => {
+  it('keeps placeholder tokens aligned across all 9 locales and excludes internal files in .vscodeignore', () => {
     const extractPlaceholders = (val: string): string[] =>
       Array.from(val.matchAll(/\{[a-zA-Z0-9_]+\}/g), (m) => m[0]).sort();
 

@@ -1,4 +1,14 @@
-export const SUPPORTED_LOCALES = ['en', 'zh-cn', 'zh-tw', 'es', 'ja', 'ko'] as const;
+export const SUPPORTED_LOCALES = [
+  'en',
+  'zh-cn',
+  'zh-tw',
+  'es',
+  'ja',
+  'ko',
+  'fr',
+  'pt-br',
+  'uk',
+] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type LanguageSetting = 'auto' | SupportedLocale;
@@ -10,6 +20,9 @@ export const BCP47_MAP: Record<SupportedLocale, string> = {
   es: 'es-ES',
   ja: 'ja-JP',
   ko: 'ko-KR',
+  fr: 'fr-FR',
+  'pt-br': 'pt-BR',
+  uk: 'uk-UA',
 };
 
 export function isSupportedLocale(value: string): value is SupportedLocale {
@@ -37,6 +50,15 @@ export function normalizeHostLanguage(hostLanguage?: string): SupportedLocale {
   }
   if (normalized.startsWith('ko')) {
     return 'ko';
+  }
+  if (normalized.startsWith('fr')) {
+    return 'fr';
+  }
+  if (normalized.startsWith('pt')) {
+    return 'pt-br';
+  }
+  if (normalized.startsWith('uk')) {
+    return 'uk';
   }
   return 'en';
 }

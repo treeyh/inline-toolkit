@@ -1,6 +1,6 @@
 # Inline Toolkit
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | 日本語 | [한국어](./README.ko.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [Español](./README.es.md) | 日本語 | [한국어](./README.ko.md) | [Français](./README.fr.md) | [Português (Brasil)](./README.pt-BR.md) | [Українська](./README.uk.md)
 
 **100% オフライン・超軽量な VS Code 開発者向けインラインツールボックス（DevTools & 効率化ツール）**。コードホバー解析、マルチカーソル挿入、サイドバー／ワイドエディタタブの 2 モードパネルを備えています。
 
@@ -14,7 +14,7 @@
 - **エディタ統合インライン体験** — コード内のタイムスタンプや UUID v7 にマウスホバーするだけで時刻プレビュー、コピー、ISO 8601 へのインライン置換、パネル展開が可能。マルチカーソル一括挿入にも対応します。
 - **サイドバー／ワイド 2 モード** — 狭いサイドバー（`280px–360px`）優先設計で、フッターからワンクリックで 2 カラムのワイドエディタタブへ拡張可能。ライト／ダーク／ハイコントラストの各テーマに自動追従します。
 - **超軽量 & 遅延読み込み** — Extension Host は `esbuild` で単一ファイル化、Webview は Svelte 5 Runes + Tailwind CSS v4 で構築し、各ツールと言語パックを動的 `import()` で分割ロードします。
-- **6 言語を標準搭載** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)。
+- **9 言語を標準搭載** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
@@ -47,7 +47,7 @@
 
 #### タイムゾーン変換（`timezone`）
 - `Intl.supportedValuesOf('timeZone')` による全 IANA タイムゾーン間で任意の基準時刻を一括比較。
-- **6 言語検索**：IANA ID、略称（`EST`、`JST`、`KST`、`IST` など）、6 言語の都市名（例：`ニューヨーク`、`New York`、`纽约`、`Nueva York`、`뉴욕`）で検索・カード追加が可能。
+- **9 言語検索**：IANA ID、略称（`EST`、`JST`、`KST`、`IST` など）、9 言語の都市名（例：`ニューヨーク`、`New York`、`纽约`、`Nueva York`、`뉴욕`、`Londres`、`Nova York`、`Нью-Йорк`）で検索・カード追加が可能。
 - **★ お気に入り連動**：星印を切り替えると `inlineToolkit.time.favoriteTimezones` に即座に同期され、設定画面・タイムスタンプ変換・コードホバーに自動反映されます。
 
 #### UUID 生成/解析（`uuid`）
@@ -88,7 +88,7 @@
 
 | 設定キー | 型 | 既定値 | 説明 |
 | :--- | :--- | :--- | :--- |
-| `inlineToolkit.ui.language` | `string` | `"auto"` | UI およびホバー表示言語（`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`） |
+| `inlineToolkit.ui.language` | `string` | `"auto"` | UI およびホバー表示言語（`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | コピーまたは挿入後に通知トーストを表示 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | ショートカット／コマンド起動時の既定位置（`sidebar` または `editor`） |
 | `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | タイムスタンプ／UUID 検出時の動作（`banner`, `auto`, `off`） |
