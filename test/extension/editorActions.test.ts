@@ -162,4 +162,36 @@ describe('EditorTracker viewColumn preservation and read-only feedback', () => {
 
     tracker.dispose();
   });
+
+  it('reads selected text first or falls back to full document text in getSelectedOrFullText', () => {
+    const editor = {
+      document: {
+        uri: { scheme: 'file', toString: () => 'file:///workspace/data.json' },
+        isClosed: false,
+        getText: vi.fn((sel?: unknown): string => (sel ? '{"sel":true}' : '{"full":true}')),
+      },
+      viewColumn: 1,
+      selection: { isEmpty: false },
+      selections: [{ isEmpty: false }],
+    };
+    state.activeTextEditor = editor;
+    state.visibleTextEditors = [editor];
+
+    const tracker = new EditorTracker();
+    expect(tracker.getSelectedOrFullText()).toBe('{"sel":true}');
+
+    // Whitespace-only selection falls back to full document text
+    editor.document.getText.mockImplementation((sel?: unknown) => (sel ? '   \n\t ' : '{"full":true}'));
+    expect(tracker.getSelectedOrFullText()).toBe('{"full":true}');
+
+    editor.selection.isEmpty = true;
+    expect(tracker.getSelectedOrFullText()).toBe('{"full":true}');
+
+    state.activeTextEditor = undefined;
+    state.visibleTextEditors = [];
+    editor.document.isClosed = true;
+    expect(tracker.getSelectedOrFullText()).toBeNull();
+
+    tracker.dispose();
+  });
 });

@@ -13,6 +13,7 @@ describe('catalog, routing, and 9-locale parity for newly added tools', () => {
     for (const expectedId of [
       'qrcode-gen',
       'qrcode-read',
+      'json',
       'base64',
       'url-enc',
       'unicode',
@@ -35,6 +36,7 @@ describe('catalog, routing, and 9-locale parity for newly added tools', () => {
     expect(resolveToolRoute('sha256')).toEqual({ toolId: 'sha', shaAlgo: 'sha256' });
     expect(resolveToolRoute('sha512')).toEqual({ toolId: 'sha', shaAlgo: 'sha512' });
     expect(resolveToolRoute('md5')).toEqual({ toolId: 'md5' });
+    expect(resolveToolRoute('json')).toEqual({ toolId: 'json' });
     expect(resolveToolRoute('base64')).toEqual({ toolId: 'base64' });
     expect(resolveToolRoute('url-enc')).toEqual({ toolId: 'url-enc' });
     expect(resolveToolRoute('unicode')).toEqual({ toolId: 'unicode' });

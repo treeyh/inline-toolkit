@@ -228,12 +228,12 @@ vi.mock('vscode', () => {
 
 import { InlineToolkitWebviewController } from '../../src/providers/webviewProvider.js';
 
-function createController(selectedText: string | null = null) {
+function createController(selectedText: string | null = null, editorContent: string | null = selectedText) {
   const storage = new Map<string, unknown>();
   const context = {
     extensionUri: { path: '/ext' },
     extension: {
-      packageJSON: { version: '0.3.0' },
+      packageJSON: { version: '0.4.0' },
     },
     globalState: {
       get: (k: string) => storage.get(k),
@@ -245,6 +245,7 @@ function createController(selectedText: string | null = null) {
 
   const editorTracker = {
     getSelectedText: vi.fn(() => selectedText),
+    getSelectedOrFullText: vi.fn(() => editorContent),
     insertValues: vi.fn(async () => true),
   } as never;
 
@@ -495,7 +496,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.3.0');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.4.0');
 
     controller.dispose();
   });
@@ -615,5 +616,100 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     h2.receive({ type: 'requestSelectionForQr' });
     await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
     controllerNoSel.dispose();
+  });
+
+  it('handles requestEditorContentForJson by posting openJson action or warning when unavailable', async () => {
+    const controllerWithDoc = createController(null, '{"from":"editor"}');
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    controllerWithDoc.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestEditorContentForJson' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openJson', value: '{"from":"editor"}' },
+    });
+    controllerWithDoc.dispose();
+
+    const controllerNoDoc = createController(null, null);
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    controllerNoDoc.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    h2.receive({ type: 'requestEditorContentForJson' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
+    controllerNoDoc.dispose();
+
+    // Whitespace-only or empty editor content must warn instead of overwriting JSON input
+    const controllerBlank = createController(null, '   \n\t  ');
+    const { viewOrPanel: v3, harness: h3 } = createFakeWebview();
+    controllerBlank.resolveWebviewView(v3 as never);
+    h3.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h3.posted.some((m) => m.type === 'init')).toBe(true));
+    h3.posted.length = 0;
+    h3.receive({ type: 'requestEditorContentForJson' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(2));
+    expect(h3.posted).toHaveLength(0);
+    controllerBlank.dispose();
+  });
+
+  it('preserves >32KB JSON draft across sidebar <-> wide transfer without persisting huge buffers to disk', async () => {
+    const hugeJson = `{"payload":"${'x'.repeat(40_000)}"}`;
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    // Expand to wide with >32KB JSON + plaintext hmacKey
+    sidebar.receive({
+      type: 'expandToWide',
+      draft: {
+        activeTool: 'json',
+        json: { input: hugeJson, op: 'prettify', indent: '2' },
+        sha: {
+          algo: 'sha256',
+          input: 'ok',
+          format: 'hex',
+          uppercase: false,
+          hmacKey: 'secret-key',
+          compareInput: '',
+        },
+      },
+    });
+    await vi.waitFor(() => expect(harnesses.wide).not.toBeNull());
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+
+    const wideInit = wide.posted.find((m) => m.type === 'init');
+    expect(wideInit && wideInit.type === 'init' ? wideInit.draft?.json?.input : null).toBe(hugeJson);
+    expect(wideInit && wideInit.type === 'init' ? wideInit.draft?.sha?.hmacKey : null).toBe('');
+
+    // Collapse back to sidebar with >32KB JSON -> sidebar receives full buffer via draftSync
+    sidebar.posted.length = 0;
+    wide.receive({
+      type: 'collapseToSidebar',
+      draft: {
+        activeTool: 'json',
+        json: { input: hugeJson, op: 'minify', indent: '2' },
+      },
+    });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'draftSync')).toBe(true));
+    const syncMsg = sidebar.posted.find((m) => m.type === 'draftSync');
+    expect(syncMsg && syncMsg.type === 'draftSync' ? syncMsg.draft.json?.input : null).toBe(hugeJson);
+
+    // Subsequent reload reads sanitized persisted draft -> huge buffer was NOT persisted to disk
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const reloadedInit = sidebar.posted.find((m) => m.type === 'init');
+    expect(reloadedInit && reloadedInit.type === 'init' ? reloadedInit.draft?.json?.input : null).toBe('');
+
+    controller.dispose();
   });
 });

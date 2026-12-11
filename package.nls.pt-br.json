@@ -30,5 +30,15 @@
   "config.password.defaultLength": "Comprimento padrão da senha gerada (1–4096).",
   "config.password.defaultCandidateCount": "Quantidade padrão de senhas candidatas exibidas no painel.",
   "config.password.excludeAmbiguous": "Excluir caracteres ambíguos (0, O, 1, l, I) por padrão.",
-  "config.password.symbols": "Conjunto personalizado de símbolos especiais para geração de senhas."
+  "config.password.symbols": "Conjunto personalizado de símbolos especiais para geração de senhas.",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: Formatar JSON",
+  "command.json.minify": "Inline Toolkit: Minificar JSON",
+  "command.json.unescape": "Inline Toolkit: Remover escape do JSON",
+  "command.json.escape": "Inline Toolkit: Escapar JSON",
+  "command.json.toUnicode": "Inline Toolkit: JSON para Unicode escapado",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode escapado para JSON",
+  "command.json.sortByKey": "Inline Toolkit: Ordenar JSON por chaves",
+  "command.json.validate": "Inline Toolkit: Validar JSON",
+  "command.json.openInPanel": "Inline Toolkit: Abrir no painel JSON"
 }

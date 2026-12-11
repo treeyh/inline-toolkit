@@ -3,6 +3,7 @@ import {
   cloneForPostMessage,
   MAX_PERSISTED_TEXT_LENGTH,
   sanitizeDraftForPersistence,
+  stripSecretsFromDraft,
   type PanelDraftState,
   type WebviewToExtensionMessage,
 } from '../../src/shared/protocol.js';
@@ -71,6 +72,11 @@ describe('protocol postMessage serialization safety', () => {
     const huge = 'A'.repeat(MAX_PERSISTED_TEXT_LENGTH + 100);
     const draft: PanelDraftState = {
       activeTool: 'sha',
+      json: {
+        input: huge,
+        op: 'prettify',
+        indent: '4',
+      },
       base64: {
         mode: 'encode',
         input: huge,
@@ -104,9 +110,19 @@ describe('protocol postMessage serialization safety', () => {
     expect(sanitized.sha?.compareInput).toBe('');
     expect(sanitized.base64?.input).toBe('');
     expect(sanitized.base64?.urlSafe).toBe(true);
+    expect(sanitized.json?.input).toBe('');
+    expect(sanitized.json?.op).toBe('prettify');
+    expect(sanitized.json?.indent).toBe('4');
 
     // Original in-memory draft must remain untouched
     expect(draft.md5?.hmacKey).toBe('super-secret-md5-key');
     expect(draft.base64?.input).toBe(huge);
+    expect(draft.json?.input).toBe(huge);
+
+    // stripSecretsFromDraft strips HMAC keys while preserving large in-memory buffers for view transfer
+    const forTransfer = stripSecretsFromDraft(draft);
+    expect(forTransfer.md5?.hmacKey).toBe('');
+    expect(forTransfer.sha?.hmacKey).toBe('');
+    expect(forTransfer.json?.input).toBe(huge);
   });
 });

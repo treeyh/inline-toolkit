@@ -18,7 +18,7 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ---
 
-## Recursos (v0.3.0)
+## Recursos (v0.4.0)
 
 ### 1. Prévia Hover no código
 - **Timestamps (`10 / 13 / 16 / 19` dígitos)**: passe o mouse sobre timestamps Unix em segundos, milissegundos, microssegundos ou nanossegundos (filtrados por `inlineToolkit.hover.timestampYearRange`, padrão `[2000, 2100]`) para ver hora local, UTC ISO 8601, fusos favoritos e ações **Copiar local**, **Substituir ISO** e **Abrir painel**.
@@ -40,6 +40,7 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 - **UUID (`uuid`)**: geração em lote (`1–100`) v4 / v7 (RFC 9562) e análise/validação com decodificação de timestamp v7.
 - **Senha (`password`)**: geração CSPRNG sem viés (`1–4096`), múltiplas candidatas (`1 / 5 / 10 / 20`), símbolos personalizados e medidor de entropia (`bits`).
 - **QR Code (`qrcode`)**: gerador ISO/IEC 18004 offline (PNG, SVG, Data URL, Arte Unicode, Wi-Fi, contraste WCAG) e leitor offline (`jsqr`) com colar (`Ctrl/Cmd+V`), arrastar e inversão de cores.
+- **Ferramenta JSON (`json`)**: entrada dupla (submenu de contexto `Inline Toolkit: JSON` com seleção prioritária + fallback automático para o documento inteiro, e painel lateral/amplo de altura total) com 8 operações offline (formatar, minificar, ordenar chaves, validar, escapar, desescapar, JSON ↔ Unicode em linha única) e alerta de inteiros grandes.
 - **Base64 (`base64`)**: codificação/decodificação UTF-8, URL-Safe (`-_`), sem `=`, linha por linha e cópia de `Data URL`.
 - **Codec URL (`url-enc`)**: modos `encodeURIComponent` / `encodeURI`, `+` para espaços e prévia de parâmetros Query.
 - **Unicode (`unicode`)**: conversão `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entidades HTML `&#xXXXX;` / `&#DDDD;` e inspetor de pontos de código / UTF-8.
@@ -87,10 +88,10 @@ Todas as configurações ficam sob o namespace `inlineToolkit.*` e podem ser edi
 
 ## Roadmap
 
-O diretório planeja **8 categorias / 35 ferramentas** (**13 disponíveis na v0.3.0**):
+O diretório planeja **8 categorias / 36 ferramentas** (**14 disponíveis na v0.4.0**):
 - **Tempo**: Timestamp *(Disponível)*, Fuso horário *(Disponível)*, Info de tempo, Dif. de tempo, Cálc. de tempo
 - **Geradores**: UUID *(Disponível)*, Senha *(Disponível)*, Texto aleatório, Cód. de barras, Gerador de QR *(Disponível)*, Leitor de QR *(Disponível)*
-- **Codificar / Decodificar**: Base64 *(Disponível)*, Codec URL *(Disponível)*, Unicode *(Disponível)*, Entidades HTML, ASCII
+- **Codificar / Decodificar**: Ferramenta JSON *(Disponível)*, Base64 *(Disponível)*, Codec URL *(Disponível)*, Unicode *(Disponível)*, Entidades HTML, ASCII
 - **Hash**: MD5 *(Disponível)*, SHA1 *(Disponível)*, SHA256 *(Disponível)*, SHA512 *(Disponível)*
 - **Criptografia**: AES, DES, 3DES, RC4, Rabbit · **URL**: Analisador URL · **Matemática**: Conversor de base, Trigonometria, Perm. e Comb., Número aleatório, Teste primo · **Outros**: Crontab, Conversor de unidades, Serialização, Câmbio
 
@@ -98,7 +99,7 @@ O diretório planeja **8 categorias / 35 ferramentas** (**13 disponíveis na v0.
 
 ## Instalação e desenvolvimento
 
-Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.3.0.vsix` via **`Extensions: Install from VSIX...`**.
+Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.4.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

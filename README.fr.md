@@ -18,7 +18,7 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 
 ---
 
-## Fonctionnalités (v0.3.0)
+## Fonctionnalités (v0.4.0)
 
 ### 1. Aperçu au survol du code (Inline Hover)
 - **Horodatages (`10 / 13 / 16 / 19` chiffres)** : survolez les horodatages Unix en secondes, millisecondes, microsecondes ou nanosecondes (filtrés par `inlineToolkit.hover.timestampYearRange`, par défaut `[2000, 2100]`, pour éviter les faux positifs) pour voir l’heure locale, UTC ISO 8601, vos fuseaux favoris et les actions **Copier local**, **Remplacer ISO** et **Ouvrir panneau**.
@@ -40,6 +40,7 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 - **UUID (`uuid`)** : génération par lots (`1–100`) v4 / v7 (RFC 9562) et analyse/vérification avec extraction d’horodatage v7.
 - **Mot de passe (`password`)** : génération CSPRNG sans biais (`1–4096`), multi-candidats (`1 / 5 / 10 / 20`), symboles personnalisés et calcul d’entropie (`bits`).
 - **Code QR (`qrcode`)** : générateur ISO/IEC 18004 hors ligne (PNG, SVG, Data URL, Art Unicode, Wi-Fi, contrôle WCAG) et lecteur hors ligne (`jsqr`) avec collage (`Ctrl/Cmd+V`), glisser-déposer et inversion de couleurs.
+- **Outil JSON (`json`)** : double entrée (sous-menu contextuel `Inline Toolkit: JSON` avec sélection prioritaire + repli automatique sur le document complet, et panneau latéral/large pleine hauteur) avec 8 opérations hors ligne (formater, minifier, trier les clés, valider, échapper, déséchapper, JSON ↔ Unicode sur une ligne) et alerte grands entiers.
 - **Base64 (`base64`)** : encodage/décodage UTF-8, URL-Safe (`-_`), sans `=`, ligne par ligne et copie `Data URL`.
 - **Codec URL (`url-enc`)** : modes `encodeURIComponent` / `encodeURI`, gestion `+` pour les espaces et aperçu des paramètres Query.
 - **Unicode (`unicode`)** : conversion `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entités HTML `&#xXXXX;` / `&#DDDD;` et inspecteur de points de code / UTF-8.
@@ -87,10 +88,10 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 
 ## Feuille de route
 
-Le répertoire prévoit **8 catégories / 35 outils** (**13 disponibles en v0.3.0**) :
+Le répertoire prévoit **8 catégories / 36 outils** (**14 disponibles en v0.4.0**) :
 - **Temps** : Horodatage *(Disponible)*, Fuseaux *(Disponible)*, Infos temps, Diff. temps, Calcul temps
 - **Générateurs** : UUID *(Disponible)*, Mot de passe *(Disponible)*, Chaîne aléatoire, Code-barres, Générateur QR *(Disponible)*, Lecteur QR *(Disponible)*
-- **Encodage / Décodage** : Base64 *(Disponible)*, Codec URL *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
+- **Encodage / Décodage** : Outil JSON *(Disponible)*, Base64 *(Disponible)*, Codec URL *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
 - **Hachage** : MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
 - **Crypto** : AES, DES, 3DES, RC4, Rabbit · **URL** : Analyseur URL · **Maths** : Conversion base, Trigonométrie, Perm. & Comb., Nombre aléatoire, Primalité · **Autre** : Crontab, Convertisseur d’unités, Sérialisation, Taux de change
 
@@ -98,7 +99,7 @@ Le répertoire prévoit **8 catégories / 35 outils** (**13 disponibles en v0.3.
 
 ## Installation et développement
 
-Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.3.0.vsix` via **`Extensions: Install from VSIX...`**.
+Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.4.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

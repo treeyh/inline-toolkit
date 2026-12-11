@@ -10,6 +10,7 @@ import {
   applySettingsDiffToDraft,
   isValidHttpUrl,
   sanitizeDraftForPersistence,
+  stripSecretsFromDraft,
   type ExtensionToWebviewMessage,
   type PanelAction,
   type PanelDraftState,
@@ -40,6 +41,8 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
   private pendingSmartDetect: SmartDetectPayload | null = null;
   private dismissedClipboardValue: string | null = null;
   private draftState: PanelDraftState;
+  private pendingWideTransferDraft: PanelDraftState | null = null;
+  private pendingSidebarTransferDraft: PanelDraftState | null = null;
   private lastSettings: InlineToolkitSettings;
   private readonly disposables: vscode.Disposable[] = [];
 
@@ -166,6 +169,14 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     if (this.widePanel) {
       this.widePanel.reveal(this.widePanel.viewColumn);
       if (this.wideReady) {
+        if (this.pendingWideTransferDraft) {
+          const transfer = this.pendingWideTransferDraft;
+          this.pendingWideTransferDraft = null;
+          this.widePanel.webview.postMessage({
+            type: 'draftSync',
+            draft: transfer,
+          } satisfies ExtensionToWebviewMessage);
+        }
         if (action) {
           this.widePanel.webview.postMessage({
             type: 'action',
@@ -222,12 +233,15 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         if (this.widePanel === panel) {
           this.widePanel = undefined;
           this.wideReady = false;
+          this.pendingWideTransferDraft = null;
           this.disposeList(this.wideDisposables);
           this.notifySidebarWideState(false);
           if (this.sidebarView && this.sidebarReady) {
+            const syncDraft = this.pendingSidebarTransferDraft ?? this.draftState;
+            this.pendingSidebarTransferDraft = null;
             this.sidebarView.webview.postMessage({
               type: 'draftSync',
-              draft: this.draftState,
+              draft: syncDraft,
             } satisfies ExtensionToWebviewMessage);
           }
         }
@@ -325,6 +339,18 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           this.pendingSmartDetect = null;
         }
 
+        const initDraft =
+          viewMode === 'editor'
+            ? (this.pendingWideTransferDraft ?? this.draftState)
+            : isInactiveSidebar
+              ? this.draftState
+              : (this.pendingSidebarTransferDraft ?? this.draftState);
+        if (viewMode === 'editor') {
+          this.pendingWideTransferDraft = null;
+        } else if (!isInactiveSidebar) {
+          this.pendingSidebarTransferDraft = null;
+        }
+
         webview.postMessage({
           type: 'init',
           viewMode,
@@ -332,7 +358,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           extensionVersion: this.getExtensionVersion(),
           settings,
           wideOpen: Boolean(this.widePanel),
-          draft: this.draftState,
+          draft: initDraft,
           smartDetect,
           action,
         } satisfies ExtensionToWebviewMessage);
@@ -389,6 +415,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       case 'expandToWide': {
         if (message.draft) {
           this.draftState = sanitizeDraftForPersistence(message.draft);
+          this.pendingWideTransferDraft = stripSecretsFromDraft(message.draft);
           await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         }
         await this.openWidePanel();
@@ -399,6 +426,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         // Only accept draft from the active wide editor panel, never overwrite with stale sidebar draft
         if (viewMode === 'editor' && message.draft) {
           this.draftState = sanitizeDraftForPersistence(message.draft);
+          this.pendingSidebarTransferDraft = stripSecretsFromDraft(message.draft);
           await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         }
         await this.collapseToSidebar();
@@ -447,6 +475,19 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           } satisfies ExtensionToWebviewMessage);
         } else {
           vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'requestEditorContentForJson': {
+        const content = this.editorTracker.getSelectedOrFullText();
+        if (content !== null && content.trim().length > 0) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openJson', value: content },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noEditorContent'));
         }
         break;
       }

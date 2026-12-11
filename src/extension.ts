@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { getSettings } from './config.js';
 import { EditorTracker } from './editorActions.js';
 import { formatHostMessage } from './i18n.js';
+import { createJsonCommandHandlers, resolveEditorIndent } from './jsonCommands.js';
 import {
   HOVER_COMMAND_COPY,
   HOVER_COMMAND_OPEN_PANEL,
@@ -23,6 +24,49 @@ export function activate(context: vscode.ExtensionContext): void {
   const webviewController = new InlineToolkitWebviewController(context, editorTracker);
   const hoverProvider = new InlineToolkitHoverProvider();
 
+  const jsonCommandHandlers = createJsonCommandHandlers({
+    getLocale: () => resolveLocale(getSettings().ui.language, vscode.env.language),
+    shouldShowToast: () => getSettings().ui.showCopyToast,
+    getActiveEditor: () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        return undefined;
+      }
+      const selection = editor.selection;
+      const hasSelection = !selection.isEmpty;
+      const fullText = editor.document.getText();
+      const selectedText = hasSelection ? editor.document.getText(selection) : fullText;
+
+      return {
+        hasSelection,
+        selectedText,
+        fullText,
+        indent: resolveEditorIndent(editor.options),
+        replace(target, content) {
+          const range =
+            target === 'selection'
+              ? selection
+              : new vscode.Range(
+                  editor.document.positionAt(0),
+                  editor.document.positionAt(fullText.length)
+                );
+          return editor.edit((editBuilder) => {
+            editBuilder.replace(range, content);
+          });
+        },
+      };
+    },
+    showInfo: (message) => {
+      vscode.window.showInformationMessage(message);
+    },
+    showError: (message) => {
+      vscode.window.showErrorMessage(message);
+    },
+    openInJsonPanel: async (content) => {
+      await webviewController.openPanel({ type: 'openJson', value: content });
+    },
+  });
+
   context.subscriptions.push(
     editorTracker,
     webviewController,
@@ -30,6 +74,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerHoverProvider(
       [{ scheme: 'file' }, { scheme: 'untitled' }, { scheme: 'vscode-remote' }],
       hoverProvider
+    ),
+    ...Object.entries(jsonCommandHandlers).map(([commandId, handler]) =>
+      vscode.commands.registerCommand(commandId, handler)
     ),
 
     // User-facing commands

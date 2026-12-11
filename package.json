@@ -2,7 +2,7 @@
   "name": "inline-toolkit",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "Treeyh",
   "license": "MIT",
   "icon": "media/inline_toolkit_png.png",
@@ -26,6 +26,7 @@
     "uuidv7",
     "password",
     "qrcode",
+    "json",
     "base64",
     "url",
     "unicode",
@@ -79,8 +80,97 @@
       {
         "command": "inlineToolkit.insertPassword",
         "title": "%command.insertPassword%"
+      },
+      {
+        "command": "inlineToolkit.json.prettify",
+        "title": "%command.json.prettify%"
+      },
+      {
+        "command": "inlineToolkit.json.minify",
+        "title": "%command.json.minify%"
+      },
+      {
+        "command": "inlineToolkit.json.unescape",
+        "title": "%command.json.unescape%"
+      },
+      {
+        "command": "inlineToolkit.json.escape",
+        "title": "%command.json.escape%"
+      },
+      {
+        "command": "inlineToolkit.json.toUnicode",
+        "title": "%command.json.toUnicode%"
+      },
+      {
+        "command": "inlineToolkit.json.fromUnicode",
+        "title": "%command.json.fromUnicode%"
+      },
+      {
+        "command": "inlineToolkit.json.sortByKey",
+        "title": "%command.json.sortByKey%"
+      },
+      {
+        "command": "inlineToolkit.json.validate",
+        "title": "%command.json.validate%"
+      },
+      {
+        "command": "inlineToolkit.json.openInPanel",
+        "title": "%command.json.openInPanel%"
       }
     ],
+    "submenus": [
+      {
+        "id": "inlineToolkit.jsonSubmenu",
+        "label": "%submenu.json%"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "inlineToolkit.jsonSubmenu",
+          "group": "z_inline_toolkit@1",
+          "when": "editorLangId == json || editorLangId == jsonc || editorLangId == plaintext || editorLangId == markdown || resourceExtname == .json || resourceExtname == .txt || resourceExtname == .md"
+        }
+      ],
+      "inlineToolkit.jsonSubmenu": [
+        {
+          "command": "inlineToolkit.json.prettify",
+          "group": "1_format@1"
+        },
+        {
+          "command": "inlineToolkit.json.minify",
+          "group": "1_format@2"
+        },
+        {
+          "command": "inlineToolkit.json.unescape",
+          "group": "2_convert@1"
+        },
+        {
+          "command": "inlineToolkit.json.escape",
+          "group": "2_convert@2"
+        },
+        {
+          "command": "inlineToolkit.json.toUnicode",
+          "group": "2_convert@3"
+        },
+        {
+          "command": "inlineToolkit.json.fromUnicode",
+          "group": "2_convert@4"
+        },
+        {
+          "command": "inlineToolkit.json.sortByKey",
+          "group": "3_format@1"
+        },
+        {
+          "command": "inlineToolkit.json.validate",
+          "group": "3_format@2"
+        },
+        {
+          "command": "inlineToolkit.json.openInPanel",
+          "group": "4_panel@1"
+        }
+      ]
+    },
     "keybindings": [
       {
         "command": "inlineToolkit.openPanel",

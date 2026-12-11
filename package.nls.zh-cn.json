@@ -30,5 +30,15 @@
   "config.password.defaultLength": "默认生成的密码长度（1–4096）。",
   "config.password.defaultCandidateCount": "面板默认同时生成的候选密码数量。",
   "config.password.excludeAmbiguous": "默认排除易混淆字符（0、O、1、l、I）。",
-  "config.password.symbols": "密码生成使用的自定义特殊符号集。"
+  "config.password.symbols": "密码生成使用的自定义特殊符号集。",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: 格式化 JSON",
+  "command.json.minify": "Inline Toolkit: 压缩 JSON",
+  "command.json.unescape": "Inline Toolkit: 去除 JSON 转义",
+  "command.json.escape": "Inline Toolkit: 转义 JSON 字符串",
+  "command.json.toUnicode": "Inline Toolkit: JSON 转 Unicode 转义",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode 转义转 JSON",
+  "command.json.sortByKey": "Inline Toolkit: 按 Key 排序 JSON",
+  "command.json.validate": "Inline Toolkit: 校验 JSON",
+  "command.json.openInPanel": "Inline Toolkit: 在 JSON 面板中打开"
 }

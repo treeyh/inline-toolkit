@@ -72,6 +72,20 @@ export class EditorTracker implements vscode.Disposable {
     return text || null;
   }
 
+  public getSelectedOrFullText(): string | null {
+    const editor = this.getTargetEditor();
+    if (!editor) {
+      return null;
+    }
+    if (!editor.selection.isEmpty) {
+      const selected = editor.document.getText(editor.selection);
+      if (selected.trim().length > 0) {
+        return selected;
+      }
+    }
+    return editor.document.getText();
+  }
+
   public async insertValues(
     values: readonly string[],
     locale: SupportedLocale,

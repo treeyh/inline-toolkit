@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { JSON_COMMAND_IDS } from '../../src/jsonCommands.js';
 import {
   ALL_TOOL_CATEGORIES,
   SETTINGS_SEARCH_INDEX,
@@ -80,7 +81,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 9 Webview locale JSONs key-aligned and covering all 35 tools & settings', () => {
+  it('keeps all 9 Webview locale JSONs key-aligned and covering all 36 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -100,8 +101,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       }
     }
     expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
-    expect(mvpCount).toBe(13);
-    expect(totalTools).toBe(35);
+    expect(mvpCount).toBe(14);
+    expect(totalTools).toBe(36);
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
       expect(enDict).toHaveProperty(entry.nameKey);
@@ -110,7 +111,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
 
   it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
     expect(VISIBLE_TOOL_CATEGORIES.length).toBe(4);
-    expect(VISIBLE_TOOL_COUNT).toBe(13);
+    expect(VISIBLE_TOOL_COUNT).toBe(14);
     for (const cat of VISIBLE_TOOL_CATEGORIES) {
       expect(cat.items.length).toBeGreaterThan(0);
       expect(cat.items.every((item) => item.mvp)).toBe(true);
@@ -123,6 +124,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       'password',
       'qrcode-gen',
       'qrcode-read',
+      'json',
       'base64',
       'url-enc',
       'unicode',
@@ -131,6 +133,31 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       'sha256',
       'sha512',
     ]);
+  });
+
+  it('contributes JSON editor context submenu and all 9 JSON commands in package.json', () => {
+    const pkg = readJson('package.json') as {
+      contributes: {
+        commands: Array<{ command: string; title: string }>;
+        submenus?: Array<{ id: string; label: string }>;
+        menus?: Record<string, Array<{ command?: string; submenu?: string; group?: string; when?: string }>>;
+      };
+    };
+
+    const commandIds = pkg.contributes.commands.map((c) => c.command);
+    const expectedJsonCommands = Object.values(JSON_COMMAND_IDS);
+    for (const expectedCmd of expectedJsonCommands) {
+      expect(commandIds).toContain(expectedCmd);
+    }
+
+    expect(pkg.contributes.submenus?.some((s) => s.id === 'inlineToolkit.jsonSubmenu')).toBe(true);
+    expect(
+      pkg.contributes.menus?.['editor/context']?.some((m) => m.submenu === 'inlineToolkit.jsonSubmenu')
+    ).toBe(true);
+    const submenuCmds = (pkg.contributes.menus?.['inlineToolkit.jsonSubmenu'] ?? [])
+      .map((m) => m.command)
+      .sort();
+    expect(submenuCmds).toEqual([...expectedJsonCommands].sort());
   });
 
   it('keeps placeholder tokens aligned across all 9 locales and excludes internal files in .vscodeignore', () => {

@@ -10,6 +10,7 @@
     applySettingsDiffToDraft,
     resolveToolRoute,
     sanitizeDraftForPersistence,
+    stripSecretsFromDraft,
     type PanelAction,
     type PanelDraftState,
     type SmartDetectPayload,
@@ -42,6 +43,7 @@
     uuid: () => import('./tools/UuidTool.svelte'),
     password: () => import('./tools/PasswordTool.svelte'),
     qrcode: () => import('./tools/QrCodeTool.svelte'),
+    json: () => import('./tools/JsonTool.svelte'),
     base64: () => import('./tools/Base64Tool.svelte'),
     'url-enc': () => import('./tools/UrlCodecTool.svelte'),
     unicode: () => import('./tools/UnicodeTool.svelte'),
@@ -52,10 +54,11 @@
 
   const NAV_TABS: ReadonlyArray<{ id: Exclude<ToolId, 'settings'>; labelKey: string }> = [
     { id: 'timestamp', labelKey: 'nav.timestamp' },
-    { id: 'timezone', labelKey: 'nav.timezone' },
+    { id: 'json', labelKey: 'nav.json' },
+    { id: 'qrcode', labelKey: 'nav.qrcode' },
     { id: 'uuid', labelKey: 'nav.uuid' },
     { id: 'password', labelKey: 'nav.password' },
-    { id: 'qrcode', labelKey: 'nav.qrcode' },
+    { id: 'timezone', labelKey: 'nav.timezone' },
     { id: 'base64', labelKey: 'nav.base64' },
     { id: 'url-enc', labelKey: 'nav.urlEnc' },
     { id: 'unicode', labelKey: 'nav.unicode' },
@@ -116,6 +119,12 @@
         fgColor: '#000000',
         bgColor: '#ffffff',
         readInvert: false,
+      },
+      json: {
+        input:
+          '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.4.0","offline":true},"items":[3,1,2]}',
+        op: 'prettify',
+        indent: '4',
       },
       base64: {
         mode: 'encode',
@@ -180,6 +189,7 @@
       uuid: { ...fallback.uuid!, ...incoming.uuid },
       password: { ...fallback.password!, ...incoming.password },
       qrcode: mergedQr,
+      json: { ...fallback.json!, ...incoming.json },
       base64: { ...fallback.base64!, ...incoming.base64 },
       urlEnc: { ...fallback.urlEnc!, ...incoming.urlEnc },
       unicode: { ...fallback.unicode!, ...incoming.unicode },
@@ -257,16 +267,14 @@
 
   function handleExpandToWide(): void {
     clearSyncTimer();
-    const safe = sanitizeDraftForPersistence(draft);
-    writePersistedDraft(safe);
-    postToExtension({ type: 'expandToWide', draft: safe });
+    writePersistedDraft(sanitizeDraftForPersistence(draft));
+    postToExtension({ type: 'expandToWide', draft: stripSecretsFromDraft(draft) });
   }
 
   function handleCollapseToSidebar(): void {
     clearSyncTimer();
-    const safe = sanitizeDraftForPersistence(draft);
-    writePersistedDraft(safe);
-    postToExtension({ type: 'collapseToSidebar', draft: safe });
+    writePersistedDraft(sanitizeDraftForPersistence(draft));
+    postToExtension({ type: 'collapseToSidebar', draft: stripSecretsFromDraft(draft) });
   }
 
   async function ensureToolLoaded(toolId: ToolId): Promise<void> {
@@ -332,6 +340,7 @@
   }
 
   function handlePanelAction(action: PanelAction): void {
+    drawerOpen = false;
     if (action.type === 'openTimestamp') {
       applySmartPayload({ kind: 'timestamp', value: action.value, source: 'selection' });
     } else if (action.type === 'openUuidParse') {
@@ -343,6 +352,17 @@
         qrcode: { ...draft.qrcode!, mode: 'gen', input: action.value },
       });
       void ensureToolLoaded('qrcode');
+    } else if (action.type === 'openJson') {
+      persistDraft({
+        ...draft,
+        activeTool: 'json',
+        json: {
+          ...draft.json!,
+          input: action.value,
+          ...(action.op ? { op: action.op } : {}),
+        },
+      });
+      void ensureToolLoaded('json');
     } else if (action.type === 'switchTool') {
       switchTool(action.toolId);
     }
@@ -722,7 +742,11 @@
     {/if}
 
     <!-- 4. Lazy-Loaded Tool Workspace -->
-    <main class="flex-1 overflow-y-auto p-2 min-h-0">
+    <main
+      class="flex-1 overflow-y-auto p-2 min-h-0"
+      class:flex={isWide && draft.activeTool === 'json'}
+      class:flex-col={isWide && draft.activeTool === 'json'}
+    >
       {#if !i18n.ready || loadingTool || !loadedTool || loadedTool.id !== draft.activeTool}
         <div class="p-4 text-xs text-vsc-muted">{i18n.t('common.loading')}</div>
       {:else}
@@ -788,8 +812,24 @@
             }) => postToExtension({ type: 'saveFile', ...payload })}
             onRequestSelection={() => postToExtension({ type: 'requestSelectionForQr' })}
             onOpenExternalUrl={(url: string) => postToExtension({ type: 'openExternalUrl', url })}
-            onJumpToTool={(kind: 'timestamp' | 'uuid', value: string) =>
-              applySmartPayload({ kind, value, source: 'selection' })}
+            onJumpToTool={(kind: 'timestamp' | 'uuid' | 'json', value: string) => {
+              if (kind === 'json') {
+                handlePanelAction({ type: 'openJson', value, op: 'prettify' });
+              } else {
+                applySmartPayload({ kind, value, source: 'selection' });
+              }
+            }}
+          />
+        {:else if draft.activeTool === 'json'}
+          <ToolComp
+            {isWide}
+            draft={draft.json!}
+            onDraftChange={(next: NonNullable<PanelDraftState['json']>) =>
+              persistDraft({ ...draft, json: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+            onRequestEditorContent={() => postToExtension({ type: 'requestEditorContentForJson' })}
           />
         {:else if draft.activeTool === 'base64'}
           <ToolComp

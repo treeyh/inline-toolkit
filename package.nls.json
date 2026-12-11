@@ -30,5 +30,15 @@
   "config.password.defaultLength": "Default generated password length (1–4096).",
   "config.password.defaultCandidateCount": "Default number of password candidates displayed in the panel.",
   "config.password.excludeAmbiguous": "Exclude ambiguous characters (0, O, 1, l, I) by default.",
-  "config.password.symbols": "Custom special symbol set for password generation."
+  "config.password.symbols": "Custom special symbol set for password generation.",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: Prettify JSON",
+  "command.json.minify": "Inline Toolkit: Minify JSON",
+  "command.json.unescape": "Inline Toolkit: Unescape JSON",
+  "command.json.escape": "Inline Toolkit: Escape JSON",
+  "command.json.toUnicode": "Inline Toolkit: JSON to Unicode Escaped",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode Escaped to JSON",
+  "command.json.sortByKey": "Inline Toolkit: Sort JSON by Keys",
+  "command.json.validate": "Inline Toolkit: Validate JSON",
+  "command.json.openInPanel": "Inline Toolkit: Open in JSON Panel"
 }

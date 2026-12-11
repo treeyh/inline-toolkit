@@ -30,5 +30,15 @@
   "config.password.defaultLength": "Довжина згенерованого пароля за замовчуванням (1–4096).",
   "config.password.defaultCandidateCount": "Кількість варіантів паролів за замовчуванням на панелі.",
   "config.password.excludeAmbiguous": "Виключати схожі символи (0, O, 1, l, I) за замовчуванням.",
-  "config.password.symbols": "Власний набір спецсимволів для генерації паролів."
+  "config.password.symbols": "Власний набір спецсимволів для генерації паролів.",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: Форматувати JSON",
+  "command.json.minify": "Inline Toolkit: Мініфікувати JSON",
+  "command.json.unescape": "Inline Toolkit: Зняти екранування JSON",
+  "command.json.escape": "Inline Toolkit: Екранувати JSON",
+  "command.json.toUnicode": "Inline Toolkit: JSON у Unicode-екранування",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode-екранування у JSON",
+  "command.json.sortByKey": "Inline Toolkit: Сортувати JSON за ключами",
+  "command.json.validate": "Inline Toolkit: Перевірити JSON",
+  "command.json.openInPanel": "Inline Toolkit: Відкрити у панелі JSON"
 }

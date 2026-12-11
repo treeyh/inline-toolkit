@@ -18,7 +18,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 ---
 
-## Features (v0.3.0)
+## Features (v0.4.0)
 
 ### 1. Inline Code Hover Preview
 - **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
@@ -62,6 +62,10 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 #### QR Code Generator & Reader (`qrcode`)
 - **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder, and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
 - **Offline Reader (`jsqr`)**: Decode QR codes locally via clipboard paste (`Ctrl/Cmd+V`), drag-and-drop, file picker, or Data URL with **Invert Preprocessing** for light-on-dark QR codes, bounding polygon preview, and smart content classification (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
+
+#### JSON Toolkit (`json`)
+- **Dual Entry Points**: Use native editor right-click submenu (`Inline Toolkit: JSON`) & Command Palette commands (selection-first with automatic fallback to full document), or open the interactive **JSON** sidebar/wide panel (full-height dual panes in wide mode).
+- **8 Offline Operations**: Prettify, Minify, Recursive Key Sort, Validate (with line/column & structure stats), Escape, Unescape (including bare escaped payloads), single-line **JSON → Unicode** & **Unicode → JSON**, plus 16+ digit integer precision warnings and QR-to-JSON quick open.
 
 #### Base64 Codec (`base64`)
 - UTF-8 safe encode/decode with **URL-Safe (`-_`)**, **Omit `=` Padding**, **Line-by-Line** mode, `⇅` swap, byte-length counter, and one-click `data:text/plain;charset=utf-8;base64,...` copy.
@@ -115,11 +119,11 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 
 ## Roadmap
 
-The All Tools Directory plans **8 categories / 35 tools** (**13 available in v0.3.0**):
+The All Tools Directory plans **8 categories / 36 tools** (**14 available in v0.4.0**):
 
 - **Time**: Timestamp *(Available)*, Timezone *(Available)*, Time Info, Time Diff, Time Calc
 - **Generators**: UUID Gen/Parse *(Available)*, Password Gen *(Available)*, Random String, Barcode, QR Generator *(Available)*, QR Reader *(Available)*
-- **Encode / Decode**: Base64 *(Available)*, URL Codec *(Available)*, Unicode *(Available)*, HTML Entities, ASCII
+- **Encode / Decode**: JSON Toolkit *(Available)*, Base64 *(Available)*, URL Codec *(Available)*, Unicode *(Available)*, HTML Entities, ASCII
 - **Hash**: MD5 *(Available)*, SHA1 *(Available)*, SHA256 *(Available)*, SHA512 *(Available)*
 - **Crypto**: AES, DES, 3DES, RC4, Rabbit
 - **URL**: URL Parser
@@ -135,7 +139,7 @@ Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Sh
 
 ### From a Local `.vsix` Package
 1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.3.0.vsix`.
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.4.0.vsix`.
 
 ---
 

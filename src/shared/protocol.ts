@@ -5,6 +5,7 @@ import type {
   UuidVersion,
 } from './settings.js';
 import type { HashOutputFormat, ShaAlgorithm } from './tools/hash.js';
+import type { JsonIndentOption, JsonOperation } from './tools/json.js';
 import type { QrErrorCorrection, QrSizePx } from './tools/qrcode.js';
 import type { TimestampInputUnit } from './tools/timestamp.js';
 import type { UnicodeFormat } from './tools/unicode.js';
@@ -16,6 +17,7 @@ export type ToolId =
   | 'uuid'
   | 'password'
   | 'qrcode'
+  | 'json'
   | 'base64'
   | 'url-enc'
   | 'unicode'
@@ -36,6 +38,7 @@ const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
   'uuid',
   'password',
   'qrcode',
+  'json',
   'base64',
   'url-enc',
   'unicode',
@@ -70,6 +73,7 @@ export type PanelAction =
   | { type: 'openTimestamp'; value: string }
   | { type: 'openUuidParse'; value: string }
   | { type: 'openQrGenerate'; value: string }
+  | { type: 'openJson'; value: string; op?: JsonOperation }
   | { type: 'switchTool'; toolId: ToolId };
 
 export interface PanelDraftState {
@@ -114,6 +118,11 @@ export interface PanelDraftState {
     fgColor: string;
     bgColor: string;
     readInvert: boolean;
+  };
+  json?: {
+    input: string;
+    op: JsonOperation;
+    indent: JsonIndentOption;
   };
   base64?: {
     mode: 'encode' | 'decode';
@@ -205,6 +214,7 @@ export type WebviewToExtensionMessage =
       extensions: string[];
     }
   | { type: 'requestSelectionForQr' }
+  | { type: 'requestEditorContentForJson' }
   | { type: 'openExternalUrl'; url: string };
 
 export function applySettingsDiffToDraft(
@@ -285,11 +295,32 @@ function capPersistedText(value: string): string {
 }
 
 /**
+ * Removes sensitive secrets (such as plaintext HMAC keys) from a draft while
+ * preserving in-memory free-text buffers for active view-to-view handoff.
+ */
+export function stripSecretsFromDraft(draft: PanelDraftState): PanelDraftState {
+  const safe: PanelDraftState = { ...draft };
+  if (safe.md5) {
+    safe.md5 = {
+      ...safe.md5,
+      hmacKey: '',
+    };
+  }
+  if (safe.sha) {
+    safe.sha = {
+      ...safe.sha,
+      hmacKey: '',
+    };
+  }
+  return safe;
+}
+
+/**
  * Removes sensitive secrets (such as HMAC keys) and drops oversized free-text buffers
  * before writing draft state to Webview state or VS Code globalState on disk.
  */
 export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftState {
-  const safe: PanelDraftState = { ...draft };
+  const safe: PanelDraftState = stripSecretsFromDraft(draft);
   if (safe.timestamp) {
     safe.timestamp = {
       ...safe.timestamp,
@@ -307,6 +338,12 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.qrcode = {
       ...safe.qrcode,
       input: capPersistedText(safe.qrcode.input),
+    };
+  }
+  if (safe.json) {
+    safe.json = {
+      ...safe.json,
+      input: capPersistedText(safe.json.input),
     };
   }
   if (safe.base64) {
@@ -331,7 +368,6 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.md5 = {
       ...safe.md5,
       input: capPersistedText(safe.md5.input),
-      hmacKey: '',
       compareInput: capPersistedText(safe.md5.compareInput),
     };
   }
@@ -339,7 +375,6 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.sha = {
       ...safe.sha,
       input: capPersistedText(safe.sha.input),
-      hmacKey: '',
       compareInput: capPersistedText(safe.sha.compareInput),
     };
   }

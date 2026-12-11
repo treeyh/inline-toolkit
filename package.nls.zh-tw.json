@@ -30,5 +30,15 @@
   "config.password.defaultLength": "預設產生的密碼長度（1–4096）。",
   "config.password.defaultCandidateCount": "面板預設同時產生的候選密碼數量。",
   "config.password.excludeAmbiguous": "預設排除易混淆字元（0、O、1、l、I）。",
-  "config.password.symbols": "密碼產生使用的自訂特殊符號集。"
+  "config.password.symbols": "密碼產生使用的自訂特殊符號集。",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: 格式化 JSON",
+  "command.json.minify": "Inline Toolkit: 壓縮 JSON",
+  "command.json.unescape": "Inline Toolkit: 去除 JSON 跳脫",
+  "command.json.escape": "Inline Toolkit: 跳脫 JSON 字串",
+  "command.json.toUnicode": "Inline Toolkit: JSON 轉 Unicode 跳脫",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode 跳脫轉 JSON",
+  "command.json.sortByKey": "Inline Toolkit: 依 Key 排序 JSON",
+  "command.json.validate": "Inline Toolkit: 驗證 JSON",
+  "command.json.openInPanel": "Inline Toolkit: 在 JSON 面板中開啟"
 }

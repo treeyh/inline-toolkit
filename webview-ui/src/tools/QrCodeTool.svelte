@@ -38,7 +38,7 @@
     onSaveFile: (payload: SaveFilePayload) => void;
     onRequestSelection: () => void;
     onOpenExternalUrl: (url: string) => void;
-    onJumpToTool: (kind: 'timestamp' | 'uuid', value: string) => void;
+    onJumpToTool: (kind: 'timestamp' | 'uuid' | 'json', value: string) => void;
   }
 
   const ECL_OPTIONS: readonly QrErrorCorrection[] = ['L', 'M', 'Q', 'H'];
@@ -978,7 +978,7 @@
                 >
                   {i18n.t('qr.openUrl')}
                 </button>
-              {:else if readClassified?.kind === 'timestamp' || readClassified?.kind === 'uuid'}
+              {:else if readClassified?.kind === 'timestamp' || readClassified?.kind === 'uuid' || readClassified?.kind === 'json'}
                 {@const targetKind = readClassified.kind}
                 <button
                   type="button"
@@ -987,7 +987,13 @@
                   class="px-2 py-1 text-[11px] vsc-btn-primary cursor-pointer whitespace-nowrap"
                 >
                   {i18n.t('qr.openInTool', {
-                    tool: i18n.t(targetKind === 'timestamp' ? 'nav.timestamp' : 'nav.uuid'),
+                    tool: i18n.t(
+                      targetKind === 'timestamp'
+                        ? 'nav.timestamp'
+                        : targetKind === 'uuid'
+                          ? 'nav.uuid'
+                          : 'nav.json'
+                    ),
                   })}
                 </button>
               {/if}

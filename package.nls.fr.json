@@ -30,5 +30,15 @@
   "config.password.defaultLength": "Longueur par défaut des mots de passe générés (1–4096).",
   "config.password.defaultCandidateCount": "Nombre par défaut de mots de passe candidats affichés dans le panneau.",
   "config.password.excludeAmbiguous": "Exclure les caractères ambigus (0, O, 1, l, I) par défaut.",
-  "config.password.symbols": "Jeu personnalisé de symboles spéciaux pour la génération de mots de passe."
+  "config.password.symbols": "Jeu personnalisé de symboles spéciaux pour la génération de mots de passe.",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: Formater le JSON",
+  "command.json.minify": "Inline Toolkit: Minifier le JSON",
+  "command.json.unescape": "Inline Toolkit: Déséchapper le JSON",
+  "command.json.escape": "Inline Toolkit: Échapper le JSON",
+  "command.json.toUnicode": "Inline Toolkit: JSON vers Unicode échappé",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode échappé vers JSON",
+  "command.json.sortByKey": "Inline Toolkit: Trier le JSON par clés",
+  "command.json.validate": "Inline Toolkit: Valider le JSON",
+  "command.json.openInPanel": "Inline Toolkit: Ouvrir dans le panneau JSON"
 }

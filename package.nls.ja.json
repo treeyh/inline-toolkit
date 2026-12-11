@@ -30,5 +30,15 @@
   "config.password.defaultLength": "既定の生成パスワード長 (1–4096)。",
   "config.password.defaultCandidateCount": "パネルに表示する既定の候補パスワード数。",
   "config.password.excludeAmbiguous": "紛らわしい文字 (0, O, 1, l, I) を既定で除外します。",
-  "config.password.symbols": "パスワード生成に使用するカスタム記号セット。"
+  "config.password.symbols": "パスワード生成に使用するカスタム記号セット。",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: JSON を整形",
+  "command.json.minify": "Inline Toolkit: JSON を圧縮",
+  "command.json.unescape": "Inline Toolkit: JSON をアンエスケープ",
+  "command.json.escape": "Inline Toolkit: JSON をエスケープ",
+  "command.json.toUnicode": "Inline Toolkit: JSON を Unicode エスケープへ変換",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode エスケープを JSON へ復元",
+  "command.json.sortByKey": "Inline Toolkit: JSON をキー順でソート",
+  "command.json.validate": "Inline Toolkit: JSON を検証",
+  "command.json.openInPanel": "Inline Toolkit: JSON パネルで開く"
 }

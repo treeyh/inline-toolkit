@@ -42,6 +42,11 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
   {
     key: 'cat.codec',
     items: [
+      {
+        id: 'json',
+        mvp: true,
+        aliases: 'json format prettify minify escape unescape sort validate 格式化 压缩 转义 去转义 排序 校验',
+      },
       { id: 'base64', mvp: true, aliases: 'b64 base64url encode decode 编码 解码 編碼 解碼' },
       {
         id: 'url-enc',

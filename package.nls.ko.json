@@ -30,5 +30,15 @@
   "config.password.defaultLength": "기본 생성 비밀번호 길이입니다 (1–4096).",
   "config.password.defaultCandidateCount": "패널에 표시할 기본 후보 비밀번호 개수입니다.",
   "config.password.excludeAmbiguous": "기본적으로 혼동하기 쉬운 문자(0, O, 1, l, I)를 제외합니다.",
-  "config.password.symbols": "비밀번호 생성에 사용할 사용자 지정 특수문자 집합입니다."
+  "config.password.symbols": "비밀번호 생성에 사용할 사용자 지정 특수문자 집합입니다.",
+  "submenu.json": "Inline Toolkit: JSON",
+  "command.json.prettify": "Inline Toolkit: JSON 포맷팅",
+  "command.json.minify": "Inline Toolkit: JSON 압축",
+  "command.json.unescape": "Inline Toolkit: JSON 이스케이프 해제",
+  "command.json.escape": "Inline Toolkit: JSON 이스케이프",
+  "command.json.toUnicode": "Inline Toolkit: JSON → Unicode 이스케이프",
+  "command.json.fromUnicode": "Inline Toolkit: Unicode 이스케이프 → JSON",
+  "command.json.sortByKey": "Inline Toolkit: JSON 키 정렬",
+  "command.json.validate": "Inline Toolkit: JSON 검증",
+  "command.json.openInPanel": "Inline Toolkit: JSON 패널에서 열기"
 }
