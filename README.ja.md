@@ -13,14 +13,14 @@
 ## 特長
 
 - **100% オフライン & プライバシー重視** — ネットワーク通信ゼロ、テレメトリゼロ、厳格な Webview CSP（`default-src 'none'`）。すべての処理をローカルで完結します。
-- **エディタ統合インライン体験** — コード内のタイムスタンプや UUID v7 にマウスホバーするだけで時刻プレビュー、コピー、ISO 8601 へのインライン置換、パネル展開が可能。マルチカーソル一括挿入にも対応します。
+- **エディタ統合インライン体験** — コード内のタイムスタンプ、UUID v7、JWT トークン、Crontab 式にマウスホバーするだけでプレビュー、コピー、ISO 8601 へのインライン置換、パネル展開が可能。マルチカーソル一括挿入にも対応します。
 - **サイドバー／ワイド 2 モード** — 狭いサイドバー（`280px–360px`）優先設計で、フッターからワンクリックで 2 カラムのワイドエディタタブへ拡張可能。ライト／ダーク／ハイコントラストの各テーマに自動追従します。
 - **超軽量 & 遅延読み込み** — Extension Host は `esbuild` で単一ファイル化、Webview は Svelte 5 Runes + Tailwind CSS v4 で構築し、各ツールと言語パックを動的 `import()` で分割ロードします。
 - **9 言語を標準搭載** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
-## 機能一覧（v0.4.0）
+## 機能一覧（v0.5.0）
 
 ### 1. コードホバープレビュー（Inline Hover）
 
@@ -31,6 +31,8 @@
   - お気に入り登録済みタイムゾーン時刻
   - クイック操作：**ローカルコピー**、**ISO に置換**（既存の引用符を考慮し、置換前にドキュメント変更がないか検証）、**パネルで開く**
 - **UUID v7 検出**：RFC 9562 UUID v7 リテラルにホバーすると埋め込み生成時刻（ローカル時刻、UTC ISO 8601、ミリ秒タイムスタンプ）を解析し、ワンクリックで **パネルで解析** できます。
+- **JWT トークン検出**：JWT 文字列（`header.payload.signature`）にホバーするとアルゴリズム（`alg`）・`sub`・`exp` および有効／期限切れ状態を表示し、ワンクリックで **Payload をコピー**・**パネルで開く** が可能です。
+- **Crontab 式検出**：5 フィールド（Linux/K8s）・6 フィールド（Spring/Quartz）・`@daily` / `@hourly` マクロの Cron 式にホバーすると自然言語の意味と次回 3 回の実行予定時刻を表示し、**意味をコピー**・**パネルで開く** を実行できます。
 
 ### 2. クイックコマンド & マルチカーソル挿入
 | コマンド名 | コマンド ID | 既定ショートカット | 説明 |
@@ -81,8 +83,17 @@
 #### Base64 変換（`base64`）
 - UTF-8 対応のエンコード／デコード、**URL-Safe（`-_`）**、**`=` パディング省略**、**行単位モード**、`⇅` 入替、ワンクリック `Data URL` コピー。
 
-#### URL エンコード・デコード（`url-enc`）
-- **`encodeURIComponent`** / **`encodeURI`** 切替、フォーム形式の `+` 空白変換、`⇅` 入替、**クエリパラメータ解析プレビュー**。
+#### URL 解析・構築 & エンコード・デコード（`url-parse`, `url-enc`）
+- **URL 解析・構築**：プロトコル・ホスト・ポート・パス・ハッシュをリアルタイム双方向編集でき、インタラクティブな **クエリパラメータ表**（A→Z ソート、JSON 入出力、フラグパラメータ、ネスト URL 解析、SPA ハッシュルートパラメータ、保存時の認証情報自動マスク）を備えます。
+- **URL エンコード・デコード**：**`encodeURIComponent`** / **`encodeURI`** 切替、**RFC 3986** 厳格モード、フォーム形式の `+` 空白変換、**多層デコード**、`⇅` 入替、および A→Z ソート・個別コピー・**JSON コピー**対応のクエリパラメータプレビューを提供。
+
+#### JWT 解析・署名（`jwt`）
+- **オフライン解析・検証**：`Bearer ` プレフィックスを自動除去し、3 色ハイライト表示とセキュリティ警告（`alg: none`、`exp` 欠落）を提示。標準クレーム（`exp` / `iat` / `nbf` / `jti` / `sub`）からタイムスタンプ・UUID・JSON パネルへワンクリック連携し、**HS256 / HS384 / HS512** をローカル検証します（Base64 シークレット対応、シークレットおよび生トークンはディスクに保存されません）。
+- **署名・生成モード**：オフラインで Header / Payload を編集し、クイック有効期限プリセット（`+15m` / `+1h` / `+24h` / `+7d`）付きで HS256 / HS384 / HS512 トークンを署名生成できます。
+
+#### Crontab 解析・次回実行計算（`crontab`）
+- **5 フィールド / 6 フィールド / マクロ対応**：標準 5 フィールド（Linux / K8s）、秒付き 6 フィールド（Spring / Quartz）、`@daily` / `@hourly` / `@weekly` などのマクロに対応し、フィールド入力ボックスとの双方向同期とプリセットを提供。
+- **自然言語要約 & DST 対応スケジュール**：9 言語の自然言語解説を生成し、任意の IANA タイムゾーンで夏時間（DST）を正確に考慮した次回 `5 / 10 / 20` 回の実行時刻を計算。★ お気に入りタイムゾーンとの一括比較にも対応します。
 
 #### Unicode 変換（`unicode`）
 - `\uXXXX`・ES6 `\u{XXXX}`・`U+XXXX`・HTML `&#xXXXX;` / `&#DDDD;` の相互変換、非 ASCII 限定フィルタ、大文字切替、`⇅` 入替、**コードポイント & UTF-8 16 進インスペクタ**。
@@ -92,7 +103,7 @@
 
 #### グローバル検索・スマート検出・内蔵設定
 - **グローバル検索**：現在の表示言語と英語の両方でツールと設定項目を同時検索。
-- **スマート検出**：パネル起動時に選択範囲やクリップボードのタイムスタンプ／UUID を検出し、上部バナー表示または自動入力を実行。
+- **スマート検出**：パネル起動時に選択範囲やクリップボードのタイムスタンプ・UUID・JWT・Crontab 式を検出し、上部バナー表示または自動入力を実行。
 - **内蔵設定**：VS Code の `settings.json` とリアルタイム双方向同期し、JSON プレビューとワンクリック初期化を備えます。
 
 ---
@@ -106,11 +117,13 @@
 | `inlineToolkit.ui.language` | `string` | `"auto"` | UI およびホバー表示言語（`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | コピーまたは挿入後に通知トーストを表示 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | ショートカット／コマンド起動時の既定位置（`sidebar` または `editor`） |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | タイムスタンプ／UUID 検出時の動作（`banner`, `auto`, `off`） |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | タイムスタンプ／UUID／JWT／Crontab 検出時の動作（`banner`, `auto`, `off`） |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | パネル起動時のスマート検出でクリップボード読み取りを許可 |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | コードホバープレビューを有効化 |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | ホバー時に 10/13/16/19 桁タイムスタンプを検出 |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | ホバー時に UUID v7 の埋め込み時刻を検出 |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | ホバー時に JWT トークンを検出しクレームと有効期限を表示 |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | ホバー時に Crontab 式を検出しスケジュールと次回実行時刻を表示 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 誤検出防止のための有効な UTC 年範囲 `[最小年, 最大年]` |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | ホバープレビューから除外する言語 ID リスト |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | パネルとホバーに連動するお気に入り IANA タイムゾーン |
@@ -130,16 +143,16 @@
 
 ## ロードマップ
 
-「全ツール一覧」ドロワーには **8 カテゴリ・全 36 ツール** の計画を収録しています（**v0.4.0 で 14 ツールを提供済み**）：
+「全ツール一覧」ドロワーには **8 カテゴリ・全 37 ツール** の計画を収録しています（**v0.5.0 で 17 ツールを提供済み**）：
 
 - **時間**：タイムスタンプ *（利用可）*、タイムゾーン *（利用可）*、日時情報、時間差、日時計算
 - **生成**：UUID 生成/解析 *（利用可）*、パスワード生成 *（利用可）*、ランダム文字列、バーコード、QR 生成 *（利用可）*、QR 読取 *（利用可）*
-- **エンコード**：JSON ツール *（利用可）*、Base64 *（利用可）*、URL 変換 *（利用可）*、Unicode *（利用可）*、HTML 実体、ASCII
+- **エンコード**：JSON ツール *（利用可）*、Base64 *（利用可）*、URL 変換 *（利用可）*、JWT *（利用可）*、Unicode *（利用可）*、HTML 実体、ASCII
 - **ハッシュ**：MD5 *（利用可）*、SHA1 *（利用可）*、SHA256 *（利用可）*、SHA512 *（利用可）*
 - **暗号化**：AES、DES、3DES、RC4、Rabbit
-- **URL**：URL 解析
+- **URL**：URL 解析 *（利用可）*
 - **数学**：進数変換、三角関数、順列・組合せ、乱数、素数判定
-- **その他**：Crontab、単位変換、シリアライズ、為替レート *（将来的な通信機能は既定オフ・オプトイン方式）*
+- **その他**：Crontab *（利用可）*、単位変換、シリアライズ、為替レート *（将来的な通信機能は既定オフ・オプトイン方式）*
 
 ---
 
@@ -150,7 +163,7 @@
 
 ### ローカル `.vsix` パッケージからインストール
 1. コマンドパレット（`Ctrl+Shift+P` / `Cmd+Shift+P`）を開きます。
-2. **`Extensions: Install from VSIX...`** を実行し、`inline-toolkit-0.4.0.vsix` を選択します。
+2. **`Extensions: Install from VSIX...`** を実行し、`inline-toolkit-0.5.0.vsix` を選択します。
 
 ---
 

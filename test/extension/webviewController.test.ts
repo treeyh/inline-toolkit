@@ -233,7 +233,7 @@ function createController(selectedText: string | null = null, editorContent: str
   const context = {
     extensionUri: { path: '/ext' },
     extension: {
-      packageJSON: { version: '0.4.0' },
+      packageJSON: { version: '0.5.0' },
     },
     globalState: {
       get: (k: string) => storage.get(k),
@@ -496,7 +496,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.4.0');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.5.0');
 
     controller.dispose();
   });

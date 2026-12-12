@@ -13,14 +13,14 @@
 ## 核心特色
 
 - **100% 離線與隱私安全** — 零網路請求、零遙測上報、嚴格 Webview CSP（`default-src 'none'`），全部計算皆於本地完成。
-- **編輯器原生內聯體驗** — 滑鼠懸停在程式碼中的時間戳或 UUID v7 上即可即時預覽、複製、就地取代為 ISO 8601 或於面板展開；支援多游標一鍵批次插入。
+- **編輯器原生內聯體驗** — 滑鼠懸停在程式碼中的時間戳、UUID v7、JWT 權杖或 Crontab 運算式上即可即時預覽、複製、就地取代為 ISO 8601 或於面板展開；支援多游標一鍵批次插入。
 - **側邊欄 / 寬螢幕雙模面板** — 專為窄側邊欄（`280px–360px`）深度最佳化，底部一鍵展開為編輯區雙欄寬螢幕分頁，原生繼承淺色 / 深色 / 高對比度主題。
 - **極速輕量與按需分包** — Extension Host 由 `esbuild` 單檔打包，Webview 採用 Svelte 5 Runes + Tailwind CSS v4 建置，各工具頁與多語言包皆動態 `import()` 獨立分包。
 - **內建 9 國語言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
-## 功能清單（v0.4.0）
+## 功能清單（v0.5.0）
 
 ### 1. 程式碼懸停透視（Inline Hover）
 
@@ -31,6 +31,8 @@
   - 全部星標收藏時區時間
   - 快捷操作：**複製本地時間**、**取代為 ISO**（自動判斷是否已有引號，並於寫入前驗證文件內容未變更）、**於面板開啟**
 - **UUID v7 識別**：懸停於 RFC 9562 UUID v7 字串上，自動反解內嵌建立時間（本地時間、UTC ISO 8601、毫秒時間戳），支援一鍵 **於面板解析**。
+- **JWT 權杖識別**：懸停於 JWT 字串（`header.payload.signature`）上，即時預覽演算法（`alg`）、`sub`、`exp` 及有效/過期狀態，支援一鍵 **複製 Payload** 與 **於面板開啟**。
+- **Crontab 運算式識別**：懸停於 5 欄（Linux/K8s）、6 欄（Spring/Quartz）或 `@daily` / `@hourly` 等巨集 Cron 運算式上，顯示多語言自然語意與最近 3 次觸發時間，支援 **複製語意說明** 與 **於面板開啟**。
 
 ### 2. 快捷命令與多游標插入
 | 命令名稱 | 命令 ID | 預設快捷鍵 | 說明 |
@@ -81,8 +83,17 @@
 #### Base64 編解碼（`base64`）
 - 支援 UTF-8 安全編解碼、**URL-Safe（`-_`）**、**省略 `=` 填充**、**逐行模式**、`⇅` 雙向互換、位元組計數及一鍵複製 `Data URL`。
 
-#### URL 編解碼（`url-enc`）
-- 支援 **`encodeURIComponent`** 與 **`encodeURI`** 模式切換、表單 `+` 空格處理、`⇅` 雙向互換與 **Query 參數即時解析預覽**。
+#### URL 解析/建構與編解碼（`url-parse`、`url-enc`）
+- **URL 解析與建構**：支援協定、主機、埠號、路徑與錨點即時雙向編輯，內建互動式 **Query 參數表**（支援 A→Z 排序、JSON 匯入/匯出、Flag 旗標參數、巢狀 URL 下鑽解析、SPA Hash 路由參數解析，並於草稿保存時自動遮蔽 URL 帳密）。
+- **URL 編解碼**：支援 **`encodeURIComponent`** 與 **`encodeURI`** 模式切換、**RFC 3986** 嚴格編碼、表單 `+` 空格處理、**多層遞迴解碼**、`⇅` 雙向互換，以及支援 **A→Z 排序**、單值複製與 **複製 JSON** 的 Query 參數預覽。
+
+#### JWT 解析與簽發（`jwt`）
+- **本地離線解析與驗簽**：自動移除 `Bearer ` 前綴，提供三段色彩標示與安全警示（`alg: none`、缺少 `exp`），標準聲明（`exp`、`iat`、`nbf`、`jti`、`sub`）可一鍵跳轉至時間戳 / UUID / JSON 面板；本地支援 **HS256 / HS384 / HS512** 驗簽與 Base64 金鑰，金鑰與原始 Token 僅存於記憶體、不寫入磁碟。
+- **簽發與建構模式**：離線編輯 Header / Payload 並透過快捷過期預設（`+15m`、`+1h`、`+24h`、`+7d`）簽發 HS256 / HS384 / HS512 權杖。
+
+#### Crontab 解析與排程推演（`crontab`）
+- **5 欄 / 6 欄與巨集**：支援標準 5 欄（Linux / K8s）、含秒 6 欄（Spring / Quartz）及 `@daily` / `@hourly` / `@weekly` 巨集，提供欄位輸入框雙向同步與常用預設範本。
+- **多語言語意與 DST 精準推演**：提供 9 國語言自然語意說明，精確跨越夏令時間（DST）計算任意 IANA 時區下未來 `5 / 10 / 20` 次觸發時刻，並可與 `★` 收藏時區同步對照。
 
 #### Unicode 編解碼（`unicode`）
 - 支援 `\uXXXX`、ES6 `\u{XXXX}`、`U+XXXX`、HTML `&#xXXXX;` / `&#DDDD;` 互轉，提供僅編碼非 ASCII、大寫十六進位、`⇅` 雙向互換及 **碼位與 UTF-8 十六進位檢視表**。
@@ -92,7 +103,7 @@
 
 #### 全域搜尋、智慧識別與內建設定
 - **全域雙語檢索**：頂部搜尋框同時依目前介面語言與英文檢索全部工具與設定項目，點擊設定項目自動跳轉並高亮定位。
-- **智慧識別（Smart Detect）**：開啟面板時依設定偵測編輯器選取區或剪貼簿中的時間戳/UUID，支援頂部提示條或自動切換填入。
+- **智慧識別（Smart Detect）**：開啟面板時依設定偵測編輯器選取區或剪貼簿中的時間戳、UUID、JWT 或 Crontab 運算式，支援頂部提示條或自動切換填入。
 - **內建設定頁**：與 VS Code `settings.json` 即時雙向同步，支援 JSON 預覽、直達 `settings.json` 與一鍵重設預設值。
 
 ---
@@ -106,11 +117,13 @@
 | `inlineToolkit.ui.language` | `string` | `"auto"` | 介面與懸停浮窗顯示語言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`、`fr`、`pt-br`、`uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 複製或插入後是否顯示右下角通知 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 透過快捷鍵或命令開啟面板的預設位置（`sidebar` 側邊欄 / `editor` 寬螢幕分頁） |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 從選取區域或剪貼簿識別到時間戳/UUID 時的處理模式（`banner` / `auto` / `off`） |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 偵測到時間戳/UUID/JWT/Crontab 時的處理模式（`banner` / `auto` / `off`） |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | 開啟面板時是否允許讀取系統剪貼簿進行智慧識別 |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | 程式碼懸停透視總開關 |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | 懸停時識別 10/13/16/19 位時間戳 |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | 懸停時識別 UUID v7 並反解內嵌建立時間 |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 懸停時識別 JWT 權杖並預覽聲明與過期時間 |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 懸停時識別 Crontab 運算式並預覽排程與後續觸發時間 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 時間戳懸停識別的有效 UTC 年份區間 `[最小年份, 最大年份]` |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 排除程式碼懸停透視的檔案語言 ID 清單 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 收藏的常用 IANA 時區（同步顯示於面板與懸停浮窗） |
@@ -130,16 +143,16 @@
 
 ## 路線圖規劃
 
-面板「全部工具目錄」預規劃 **8 大分類共 36 項工具**（**v0.4.0 已上線 14 項**）：
+面板「全部工具目錄」預規劃 **8 大分類共 37 項工具**（**v0.5.0 已上線 17 項**）：
 
 - **時間**：時間戳轉換 *（已上線）*、時區轉換 *（已上線）*、時間資訊、時間差、時間計算
 - **產生器**：UUID 產生/解析 *（已上線）*、密碼產生 *（已上線）*、隨機字串、條碼、QR 碼產生 *（已上線）*、讀取 QR 碼 *（已上線）*
-- **編碼解碼**：JSON 工具 *（已上線）*、Base64 *（已上線）*、URL 編解碼 *（已上線）*、Unicode *（已上線）*、HTML 實體、ASCII
+- **編碼解碼**：JSON 工具 *（已上線）*、Base64 *（已上線）*、URL 編解碼 *（已上線）*、JWT 解析 *（已上線）*、Unicode *（已上線）*、HTML 實體、ASCII
 - **雜湊**：MD5 *（已上線）*、SHA1 *（已上線）*、SHA256 *（已上線）*、SHA512 *（已上線）*
 - **加解密**：AES、DES、3DES、RC4、Rabbit
-- **URL**：URL 解析
+- **URL**：URL 解析 *（已上線）*
 - **數學**：進位轉換、三角函數、排列組合、亂數、質數
-- **其他**：Crontab、單位轉換、序列化、匯率查詢 *（未來涉及聯網的功能預設關閉，需使用者明確啟用）*
+- **其他**：Crontab *（已上線）*、單位轉換、序列化、匯率查詢 *（未來涉及聯網的功能預設關閉，需使用者明確啟用）*
 
 ---
 
@@ -150,7 +163,7 @@
 
 ### 從本地 `.vsix` 安裝
 1. 開啟命令選擇區（`Ctrl+Shift+P` / `Cmd+Shift+P`）。
-2. 執行 **`Extensions: Install from VSIX...`**，選擇本地打包產生的 `inline-toolkit-0.4.0.vsix`。
+2. 執行 **`Extensions: Install from VSIX...`**，選擇本地打包產生的 `inline-toolkit-0.5.0.vsix`。
 
 ---
 

@@ -27,7 +27,7 @@
   }
 
   const DEMO_PAYLOADS: readonly string[] = [
-    '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.4.0","offline":true},"items":[3,1,2]}',
+    '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.5.0","offline":true},"items":[3,1,2]}',
     '"{\\"z_env\\":\\"prod\\",\\"msg\\":\\"你好世界\\",\\"nested\\":{\\"ok\\":true}}"',
     '{"msg":"\\u4f60\\u597d\\u4e16\\u754c \\ud83d\\ude80","lang":"zh-CN"}',
     '{"orderId":1844674407370955161,"status":"paid","amount":99.5}',

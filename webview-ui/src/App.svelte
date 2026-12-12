@@ -130,7 +130,7 @@
       },
       json: {
         input:
-          '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.4.0","offline":true},"items":[3,1,2]}',
+          '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.5.0","offline":true},"items":[3,1,2]}',
         op: 'prettify',
         indent: '4',
       },
