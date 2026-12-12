@@ -112,10 +112,14 @@ describe('shared JSON tool engine (json-toolkit parity)', () => {
       expect(bad.col).toBe(3);
     }
 
-    // Also verify position-only error format fallback
+    // Also verify position-only error format fallback and no-location fallback
     expect(extractJsonErrorLocation('{\n  "a": 1\n  "b": 2\n}', 'Unexpected token at position 13')).toEqual({
       line: 3,
       col: 3,
+    });
+    expect(extractJsonErrorLocation('{bad}', 'Unexpected token is not valid JSON')).toEqual({
+      line: null,
+      col: null,
     });
   });
 
@@ -124,8 +128,11 @@ describe('shared JSON tool engine (json-toolkit parity)', () => {
     expect(hasLargeInteger('{"unsafe":9007199254740992}')).toBe(true);
     expect(hasLargeInteger('{"negUnsafe":-9007199254740992}')).toBe(true);
     expect(hasLargeInteger('{"safe":9007199254740991}')).toBe(false);
+    expect(hasLargeInteger('{"negSafe":-9007199254740991}')).toBe(false);
     expect(hasLargeInteger('{"ts":1764310700000}')).toBe(false);
     expect(hasLargeInteger('{"quoted":"1844674407370955161"}')).toBe(false);
+    expect(hasLargeInteger('{"escapedQuote":"\\"9007199254740992\\""}')).toBe(false);
+    expect(hasLargeInteger('{"escapedBackslash":"\\\\","id":9007199254740992}')).toBe(true);
     expect(hasLargeInteger('{"float":1234567890.12345678901234567}')).toBe(false);
 
     // Must handle large bare escaped JSON (e.g. Escape -> Apply) in linear time (< 50ms)

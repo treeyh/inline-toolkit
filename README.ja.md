@@ -8,6 +8,8 @@
 
 ---
 
+![Inline Toolkit 概要](./media/demos/overview.png)
+
 ## 特長
 
 - **100% オフライン & プライバシー重視** — ネットワーク通信ゼロ、テレメトリゼロ、厳格な Webview CSP（`default-src 'none'`）。すべての処理をローカルで完結します。
@@ -21,6 +23,8 @@
 ## 機能一覧（v0.4.0）
 
 ### 1. コードホバープレビュー（Inline Hover）
+
+![コードホバープレビューと ISO 8601 ワンクリック置換](./media/demos/hover-preview.gif)
 - **タイムスタンプ検出（`10 / 13 / 16 / 19` 桁）**：秒・ミリ秒・マイクロ秒・ナノ秒の Unix タイムスタンプにホバーすると（電話番号や注文番号の誤検出を防ぐため `inlineToolkit.hover.timestampYearRange` 既定 `[2000, 2100]` で判定）、以下を表示します：
   - ローカル整形時刻（`inlineToolkit.time.defaultFormat` に準拠）
   - UTC ISO 8601 時刻
@@ -36,8 +40,13 @@
 | **Inline Toolkit: 現在のタイムスタンプを挿入** | `inlineToolkit.insertTimestamp` | — | カーソル位置に現在の Unix タイムスタンプを挿入（`time.defaultUnit` に従い `s` / `ms`） |
 | **Inline Toolkit: UUID を挿入** | `inlineToolkit.insertUuid` | — | 既定フォーマットで UUID v7 / v4 を挿入（マルチカーソル個別生成に対応） |
 | **Inline Toolkit: 強力パスワードを挿入** | `inlineToolkit.insertPassword` | — | CSPRNG で生成した強力パスワードをカーソル位置へ挿入（マルチカーソル対応） |
+| **Inline Toolkit: JSON 整形 / 圧縮 / キーソート** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | JSON を整形・圧縮・再帰キーソート（選択範囲優先、無効時は全体へ自動フォールバック） |
+| **Inline Toolkit: JSON エスケープ / 復元 / Unicode 変換** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | JSON 文字列のエスケープ／復元、および 1 行 `\uXXXX` 相互変換 |
+| **Inline Toolkit: JSON 検証 / JSON パネルで開く** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | 選択範囲または全体を検証、または JSON パネルへ直接送信 |
 
 ### 3. パネル内蔵ツール
+
+![マルチカーソル UUID・オフライン QR コード・ワイドパネルデモ](./media/demos/tools-showcase.gif)
 
 #### タイムスタンプ変換（`timestamp`）
 - **ライブ Unix 時計**：`s`（秒）／`ms`（ミリ秒）をリアルタイム切替、**一時停止／再開**（停止した同一時刻のまま `s`/`ms` を無劣化切替）、ワンクリック **コピー**・**挿入**。
@@ -64,6 +73,8 @@
 - **オフライン読取（`jsqr`）**：クリップボード貼り付け（`Ctrl/Cmd+V`）、ドラッグ＆ドロップ、ファイル選択、Data URL からローカル解析。反転前処理トグル、検出枠ハイライト、コンテンツ自動分類（URL / Wi-Fi / UUID / タイムスタンプ / JSON / メール）に対応。
 
 #### JSON ツール（`json`）
+
+![JSON ツール：右クリック自動フォールバックと全高ワイドパネル](./media/demos/json-toolkit.gif)
 - **デュアルエントリ**：エディタの右クリックサブメニュー（`Inline Toolkit: JSON`）・コマンドパレット（**選択範囲優先、無効時はドキュメント全体へ自動フォールバック**）と、サイドバー／全高ワイドパネルの両方に対応。
 - **8 つのオフライン操作**：整形、圧縮、再帰的キーソート、検証（行/列・構造統計）、エスケープ、アンエスケープ、1 行 **JSON → Unicode** / **Unicode → JSON**、16 桁超の整数精度警告、QR 読取からのワンクリック遷移。
 

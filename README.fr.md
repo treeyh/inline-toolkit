@@ -8,6 +8,8 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 
 ---
 
+![Aperçu d’Inline Toolkit](./media/demos/overview.png)
+
 ## Pourquoi Inline Toolkit ?
 
 - **100 % hors ligne et respect de la vie privée** — Zéro requête réseau, zéro télémétrie, CSP Webview stricte (`default-src 'none'`). Tous les calculs sont locaux.
@@ -21,6 +23,8 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 ## Fonctionnalités (v0.4.0)
 
 ### 1. Aperçu au survol du code (Inline Hover)
+
+![Aperçu au survol et remplacement ISO 8601](./media/demos/hover-preview.gif)
 - **Horodatages (`10 / 13 / 16 / 19` chiffres)** : survolez les horodatages Unix en secondes, millisecondes, microsecondes ou nanosecondes (filtrés par `inlineToolkit.hover.timestampYearRange`, par défaut `[2000, 2100]`, pour éviter les faux positifs) pour voir l’heure locale, UTC ISO 8601, vos fuseaux favoris et les actions **Copier local**, **Remplacer ISO** et **Ouvrir panneau**.
 - **UUID v7** : survolez les littéraux UUID v7 RFC 9562 pour décoder l’horodatage intégré avec un lien **Inspecter dans le panneau**.
 
@@ -32,14 +36,22 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 | **Inline Toolkit : Insérer l’horodatage actuel** | `inlineToolkit.insertTimestamp` | — | Insère l’horodatage Unix actuel (`s` ou `ms`) aux curseurs |
 | **Inline Toolkit : Insérer un UUID** | `inlineToolkit.insertUuid` | — | Insère un UUID v7 ou v4 aux curseurs (unique par curseur en option) |
 | **Inline Toolkit : Insérer un mot de passe fort** | `inlineToolkit.insertPassword` | — | Génère et insère un ou plusieurs mots de passe forts CSPRNG |
+| **Inline Toolkit : Formater / Minifier / Trier JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | Formate, minifie ou trie les clés JSON (sélection prioritaire, repli auto sur tout le document) |
+| **Inline Toolkit : Échapper / Déséchapper / Unicode JSON** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | Échappe/déséchappe des chaînes JSON ou convertit les séquences `\uXXXX` sur une ligne |
+| **Inline Toolkit : Valider / Ouvrir dans le panneau JSON** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | Valide la sélection ou le document, ou l’ouvre directement dans le panneau JSON |
 
 ### 3. Outils du panneau
+
+![UUID multi-curseur, QR hors ligne et panneau large](./media/demos/tools-showcase.gif)
 
 - **Horodatage (`timestamp`)** : horloge Unix en direct avec pause/reprise, conversion bidirectionnelle `TS ↔ Date` (`s / ms / μs / ns` avec `BigInt`), sélecteur IANA complet et inversion `⇅`.
 - **Fuseaux horaires (`timezone`)** : comparaison sur toute la base IANA, recherche en 9 langues et synchronisation `★` avec les paramètres et le survol.
 - **UUID (`uuid`)** : génération par lots (`1–100`) v4 / v7 (RFC 9562) et analyse/vérification avec extraction d’horodatage v7.
 - **Mot de passe (`password`)** : génération CSPRNG sans biais (`1–4096`), multi-candidats (`1 / 5 / 10 / 20`), symboles personnalisés et calcul d’entropie (`bits`).
 - **Code QR (`qrcode`)** : générateur ISO/IEC 18004 hors ligne (PNG, SVG, Data URL, Art Unicode, Wi-Fi, contrôle WCAG) et lecteur hors ligne (`jsqr`) avec collage (`Ctrl/Cmd+V`), glisser-déposer et inversion de couleurs.
+
+![Outil JSON — menu contextuel avec repli auto et panneau pleine hauteur](./media/demos/json-toolkit.gif)
+
 - **Outil JSON (`json`)** : double entrée (sous-menu contextuel `Inline Toolkit: JSON` avec sélection prioritaire + repli automatique sur le document complet, et panneau latéral/large pleine hauteur) avec 8 opérations hors ligne (formater, minifier, trier les clés, valider, échapper, déséchapper, JSON ↔ Unicode sur une ligne) et alerte grands entiers.
 - **Base64 (`base64`)** : encodage/décodage UTF-8, URL-Safe (`-_`), sans `=`, ligne par ligne et copie `Data URL`.
 - **Codec URL (`url-enc`)** : modes `encodeURIComponent` / `encodeURI`, gestion `+` pour les espaces et aperçu des paramètres Query.

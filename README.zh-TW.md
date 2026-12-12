@@ -8,6 +8,8 @@
 
 ---
 
+![Inline Toolkit 介面總覽](./media/demos/overview.png)
+
 ## 核心特色
 
 - **100% 離線與隱私安全** — 零網路請求、零遙測上報、嚴格 Webview CSP（`default-src 'none'`），全部計算皆於本地完成。
@@ -21,6 +23,8 @@
 ## 功能清單（v0.4.0）
 
 ### 1. 程式碼懸停透視（Inline Hover）
+
+![程式碼懸停預覽與一鍵取代 ISO 8601](./media/demos/hover-preview.gif)
 - **時間戳識別（`10 / 13 / 16 / 19` 位）**：懸停於秒 / 毫秒 / 微秒 / 奈秒時間戳上（依 `inlineToolkit.hover.timestampYearRange` 預設 `[2000, 2100]` 過濾，避免手機號/訂單號誤判），直接顯示：
   - 本地格式化時間（遵循 `inlineToolkit.time.defaultFormat`）
   - UTC ISO 8601 時間
@@ -36,8 +40,13 @@
 | **Inline Toolkit: 插入目前時間戳** | `inlineToolkit.insertTimestamp` | — | 於游標處插入目前 Unix 時間戳（依 `time.defaultUnit` 輸出 `s` 或 `ms`） |
 | **Inline Toolkit: 插入 UUID** | `inlineToolkit.insertUuid` | — | 依預設格式插入 UUID v7 或 v4；支援多游標每游標產生獨立值 |
 | **Inline Toolkit: 插入強密碼** | `inlineToolkit.insertPassword` | — | 使用 CSPRNG 產生並直接插入強密碼（支援多游標） |
+| **Inline Toolkit: 格式化 / 壓縮 / 排序 JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | 格式化、壓縮或遞迴依 Key 排序 JSON（選取優先，無效自動回退全文） |
+| **Inline Toolkit: 跳脫 / 去跳脫 / Unicode 轉換** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | 跳脫/去跳脫 JSON 字串，或單行互轉 `\uXXXX` Unicode 跳脫（選取優先自動回退） |
+| **Inline Toolkit: 驗證 JSON / 在 JSON 面板開啟** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | 驗證選取或全文 JSON，或一鍵送入 JSON 互動面板 |
 
 ### 3. 面板內建工具
+
+![多游標 UUID 批次插入、離線 QR 碼與寬螢幕大窗示範](./media/demos/tools-showcase.gif)
 
 #### 時間戳轉換（`timestamp`）
 - **即時 Unix 時間戳卡片**：支援 `s`（秒）/ `ms`（毫秒）即時切換，支援 **暫停 / 繼續**（暫停凍結目前時刻，切換 `s`/`ms` 無損對應同一時刻），一鍵 **複製** 與 **插入**。
@@ -64,6 +73,8 @@
 - **本地離線讀取（`jsqr`）**：支援直接貼上截圖（`Ctrl/Cmd+V`）、拖放圖片、檔案選取與 Data URL 解析，提供反色前處理開關、定位框高亮與智慧內容分類（URL、Wi-Fi、UUID、時間戳、JSON、Email）。
 
 #### JSON 工具（`json`）
+
+![JSON 工具：編輯器右鍵自動回退與寬螢幕全高面板](./media/demos/json-toolkit.gif)
 - **雙入口體驗**：支援在編輯器中透過右鍵子選單（`Inline Toolkit: JSON`）與命令選擇區原地執行（**選取範圍優先，無效時自動回退整份文件**），也支援側邊欄 / 寬螢幕雙欄全高面板互動處理。
 - **8 項離線操作**：格式化、壓縮、遞迴依 Key 排序、驗證（含行列定位與結構統計）、跳脫、去跳脫、單行 **JSON → Unicode** / **Unicode → JSON**，並提供 16 位以上大整數精度警示與 QR 碼 JSON 一鍵開啟。
 

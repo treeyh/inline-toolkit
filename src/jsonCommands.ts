@@ -175,7 +175,14 @@ export function createJsonCommandHandlers(
         host.showError(formatHostMessage(locale, 'json.noActiveEditor'));
         return;
       }
-      const content = editor.hasSelection ? editor.selectedText : editor.fullText;
+      const content =
+        editor.hasSelection && editor.selectedText.trim().length > 0
+          ? editor.selectedText
+          : editor.fullText;
+      if (content.trim().length === 0) {
+        host.showError(formatHostMessage(locale, 'toast.noEditorContent'));
+        return;
+      }
       await host.openInJsonPanel(content);
     },
   };

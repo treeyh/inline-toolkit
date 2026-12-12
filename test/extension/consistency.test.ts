@@ -197,5 +197,23 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     expect(vsIgnore).toContain('**/*.map');
     expect(vsIgnore).toContain('dist/webview/index.html');
     expect(vsIgnore).not.toContain('!dist/**');
+    expect(vsIgnore).toContain('media/demos/**');
+    expect(vsIgnore).not.toContain('!media/**');
+
+    // Every README image reference must exist on disk and document JSON commands
+    const readmeFiles = fs
+      .readdirSync(ROOT)
+      .filter((f) => /^README(\.[a-zA-Z-]+)?\.md$/.test(f));
+    expect(readmeFiles).toHaveLength(9);
+    for (const file of readmeFiles) {
+      const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
+      const imgRefs = Array.from(content.matchAll(/!\[[^\]]*\]\((\.\/media\/demos\/[^)]+)\)/g), (m) => m[1]!);
+      expect(imgRefs.length, `${file} demo images`).toBe(4);
+      for (const rel of imgRefs) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `${file} -> ${rel}`).toBe(true);
+      }
+      expect(content, `${file} JSON commands`).toContain('inlineToolkit.json.prettify');
+      expect(content, `${file} JSON openInPanel`).toContain('inlineToolkit.json.openInPanel');
+    }
   });
 });

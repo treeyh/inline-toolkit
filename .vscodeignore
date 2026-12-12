@@ -15,6 +15,6 @@ pnpm-lock.yaml
 dist/webview/index.html
 **/*.map
 **/*.ts
-!media/**
+media/demos/**
 !l10n/**
 !package.nls*.json

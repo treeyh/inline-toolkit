@@ -346,7 +346,7 @@
   "json.invalidBadge": "✕ 構文エラー",
   "json.invalidAt": "✕ {line} 行 {col} 列",
   "json.validDetail": "✓ 有効な JSON（{type} · {keys} キー · 深さ {depth}）",
-  "json.hintSingleLine": "1 行圧縮出力（json-toolkit 互換）",
+  "json.hintSingleLine": "1 行コンパクト出力",
   "json.hintIndented": "インデント整形出力（{indent}）",
   "json.errInvalid": "無効な JSON 構文: {err}",
   "json.errUnescapeNotString": "有効な JSON ですが、エスケープ解除対象の文字列ではありません。",

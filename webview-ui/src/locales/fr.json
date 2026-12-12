@@ -346,7 +346,7 @@
   "json.invalidBadge": "✕ JSON invalide",
   "json.invalidAt": "✕ Ligne {line}, Col {col}",
   "json.validDetail": "✓ JSON valide ({type} · {keys} clés · prof. {depth})",
-  "json.hintSingleLine": "Sortie minifiée sur une ligne (identique à json-toolkit)",
+  "json.hintSingleLine": "Sortie compacte sur une ligne",
   "json.hintIndented": "Sortie indentée ({indent})",
   "json.errInvalid": "Syntaxe JSON invalide : {err}",
   "json.errUnescapeNotString": "Le contenu est un JSON valide, mais pas une chaîne échappée.",

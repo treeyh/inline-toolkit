@@ -346,7 +346,7 @@
   "json.invalidBadge": "✕ Invalid JSON",
   "json.invalidAt": "✕ Line {line}, Col {col}",
   "json.validDetail": "✓ Valid JSON ({type} · {keys} keys · depth {depth})",
-  "json.hintSingleLine": "Single-line minified output (matches json-toolkit)",
+  "json.hintSingleLine": "Single-line compact output",
   "json.hintIndented": "Indented output ({indent})",
   "json.errInvalid": "Invalid JSON syntax: {err}",
   "json.errUnescapeNotString": "Content is valid JSON, but not an escaped JSON string.",

@@ -346,11 +346,11 @@
   "json.invalidBadge": "✕ Помилка JSON",
   "json.invalidAt": "✕ Рядок {line}, кол. {col}",
   "json.validDetail": "✓ Коректний JSON ({type} · {keys} ключів · глиб. {depth})",
-  "json.hintSingleLine": "Однорядковий стиснутий вивід (як у json-toolkit)",
+  "json.hintSingleLine": "Компактний однорядковий вивід",
   "json.hintIndented": "Форматований вивід ({indent})",
   "json.errInvalid": "Некоректний синтаксис JSON: {err}",
   "json.errUnescapeNotString": "Вміст є коректним JSON, але не є екранованим рядком.",
   "json.errUnescapeInvalid": "Текст не є коректним екранованим рядком JSON.",
   "json.toastAppliedBack": "Результат перенесено у ввід",
-  "json.indentSpaces": "{n} пробілів"
+  "json.indentSpaces": "{n} пробіли"
 }

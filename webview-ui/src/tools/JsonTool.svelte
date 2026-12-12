@@ -88,7 +88,7 @@
 
   const inputBytes = $derived(getUtf8ByteLength(draft.input));
   const hasInput = $derived(draft.input.trim().length > 0);
-  const validation = $derived(hasInput ? validateJson(draft.input) : null);
+  const validation = $derived(hasInput && draft.op !== 'unescape' ? validateJson(draft.input) : null);
   const showBigIntWarn = $derived(
     draft.op !== 'unescape' && Boolean(validation?.valid) && hasLargeInteger(draft.input)
   );
@@ -292,6 +292,12 @@
       <div class="flex items-center justify-between gap-2 text-[11px] shrink-0">
         {#if !hasInput}
           <span class="font-medium truncate text-vsc-muted">—</span>
+        {:else if draft.op === 'unescape'}
+          {#if !computed.errorText}
+            <span class="font-medium truncate text-emerald-400">{i18n.t('json.validBadge')}</span>
+          {:else}
+            <span class="font-medium truncate text-vsc-error">{i18n.t('json.invalidBadge')}</span>
+          {/if}
         {:else if validation?.valid}
           <span class="font-medium truncate text-emerald-400">{i18n.t('json.validBadge')}</span>
         {:else if validation && validation.line && validation.col}

@@ -346,7 +346,7 @@
   "json.invalidBadge": "✕ 語法錯誤",
   "json.invalidAt": "✕ 第 {line} 行第 {col} 欄",
   "json.validDetail": "✓ 有效 JSON（{type} · {keys} 個鍵 · 深度 {depth}）",
-  "json.hintSingleLine": "單行壓縮輸出（與 json-toolkit 一致）",
+  "json.hintSingleLine": "單行精簡輸出",
   "json.hintIndented": "縮排格式化輸出（{indent}）",
   "json.errInvalid": "JSON 語法無效：{err}",
   "json.errUnescapeNotString": "內容是有效 JSON，但不是需要去跳脫的字串。",

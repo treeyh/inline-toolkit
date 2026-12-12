@@ -8,6 +8,8 @@
 
 ---
 
+![Inline Toolkit 개요](./media/demos/overview.png)
+
 ## 주요 장점
 
 - **100% 오프라인 & 프라이버시 우선** — 네트워크 요청 0건, 텔레메트리 없음, 엄격한 Webview CSP(`default-src 'none'`). 모든 계산이 로컬에서 실행됩니다.
@@ -21,6 +23,8 @@
 ## 주요 기능 (v0.4.0)
 
 ### 1. 코드 호버 미리보기 (Inline Hover)
+
+![코드 호버 미리보기 및 ISO 8601 원클릭 치환](./media/demos/hover-preview.gif)
 - **타임스탬프 감지 (`10 / 13 / 16 / 19`자리)**: 초 / 밀리초 / 마이크로초 / 나노초 Unix 타임스탬프에 호버하면(전화번호·주문번호 오탐 방지를 위해 `inlineToolkit.hover.timestampYearRange` 기본 `[2000, 2100]` 적용) 다음 정보를 표시합니다:
   - 로컬 서식 시각 (`inlineToolkit.time.defaultFormat` 반영)
   - UTC ISO 8601 시각
@@ -36,8 +40,13 @@
 | **Inline Toolkit: 현재 타임스탬프 삽입** | `inlineToolkit.insertTimestamp` | — | 커서 위치에 현재 Unix 타임스탬프 삽입 (`time.defaultUnit`에 따라 `s` / `ms`) |
 | **Inline Toolkit: UUID 삽입** | `inlineToolkit.insertUuid` | — | 기본 형식으로 UUID v7 또는 v4 삽입 (다중 커서별 고유 생성 지원) |
 | **Inline Toolkit: 강력한 비밀번호 삽입** | `inlineToolkit.insertPassword` | — | CSPRNG로 생성한 강력한 비밀번호를 커서 위치에 삽입 (다중 커서 지원) |
+| **Inline Toolkit: JSON 포맷팅 / 압축 / 키 정렬** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | JSON 포맷팅·압축·재귀 키 정렬(선택 영역 우선, 오류 시 전체 문서 자동 폴백) |
+| **Inline Toolkit: JSON 이스케이프 / 해제 / Unicode 변환** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | JSON 문자열 이스케이프/해제 및 한 줄 `\uXXXX` 상호 변환 |
+| **Inline Toolkit: JSON 검증 / JSON 패널에서 열기** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | 선택 영역 또는 문서를 검증하거나 JSON 패널로 바로 전송 |
 
 ### 3. 패널 내장 도구
+
+![다중 커서 UUID, 오프라인 QR 코드 및 와이드 패널 데모](./media/demos/tools-showcase.gif)
 
 #### 타임스탬프 (`timestamp`)
 - **실시간 Unix 시계**: `s`(초) / `ms`(밀리초) 실시간 전환, **일시정지 / 계속**(고정된 동일 시점에서 무손실 단위 전환), 원클릭 **복사** 및 **삽입**.
@@ -64,6 +73,8 @@
 - **오프라인 읽기 (`jsqr`)**: 클립보드 붙여넣기(`Ctrl/Cmd+V`), 드래그 앤 드롭, 파일 선택, Data URL 디코딩 지원; 반전 전처리 토글, 인식 영역 표시 및 스마트 콘텐츠 분류(URL, Wi-Fi, UUID, 타임스탬프, JSON, 이메일) 제공.
 
 #### JSON 도구 (`json`)
+
+![JSON 도구 — 우클릭 자동 폴백 및 전체 높이 와이드 패널](./media/demos/json-toolkit.gif)
 - **이중 진입점**: 편집기 우클릭 하위 메뉴(`Inline Toolkit: JSON`) 및 명령 팔레트(**선택 영역 우선, 오류 시 전체 문서 자동 폴백**)와 사이드바/전체 높이 와이드 패널 모두 지원.
 - **8가지 오프라인 작업**: 포맷팅, 압축, 재귀 키 정렬, 검증(줄/열 및 구조 통계), 이스케이프, 이스케이프 해제, 한 줄 **JSON → Unicode** / **Unicode → JSON**, 16자리 이상 큰 정수 정밀도 경고 및 QR JSON 바로 열기.
 

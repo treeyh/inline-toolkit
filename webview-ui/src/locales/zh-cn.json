@@ -346,7 +346,7 @@
   "json.invalidBadge": "✕ 语法错误",
   "json.invalidAt": "✕ 第 {line} 行第 {col} 列",
   "json.validDetail": "✓ 合法 JSON（{type} · {keys} 个键 · 深度 {depth}）",
-  "json.hintSingleLine": "单行压缩输出（与 json-toolkit 保持一致）",
+  "json.hintSingleLine": "单行紧凑输出",
   "json.hintIndented": "缩进格式化输出（{indent}）",
   "json.errInvalid": "JSON 语法无效：{err}",
   "json.errUnescapeNotString": "内容是有效 JSON，但不是需要去转义的字符串。",

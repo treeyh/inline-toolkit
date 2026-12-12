@@ -181,7 +181,18 @@ describe('editor JSON command handlers (selection-first + auto-fallback)', () =>
     expect(silentErr.errors).toHaveLength(1);
   });
 
-  it('opens JSON panel with selection first or full document fallback', async () => {
+  it('escapes minified JSON via inlineToolkit.json.escape command', async () => {
+    const { handlers, replacements, errors } = createHost({
+      hasSelection: false,
+      fullText: '{\n  "a": "hi"\n}',
+      selectedText: '{\n  "a": "hi"\n}',
+    });
+    await handlers[JSON_COMMAND_IDS.escape]();
+    expect(replacements).toEqual([{ target: 'document', content: '{\\"a\\":\\"hi\\"}' }]);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('opens JSON panel with selection first or full document fallback, guarding whitespace', async () => {
     const withSel = createHost({
       hasSelection: true,
       selectedText: '{"sel":1}',
@@ -189,6 +200,25 @@ describe('editor JSON command handlers (selection-first + auto-fallback)', () =>
     });
     await withSel.handlers[JSON_COMMAND_IDS.openInPanel]();
     expect(withSel.openedPanels).toEqual(['{"sel":1}']);
+
+    // Whitespace-only selection falls back to full document
+    const blankSel = createHost({
+      hasSelection: true,
+      selectedText: '   \n\t  ',
+      fullText: '{"full":2}',
+    });
+    await blankSel.handlers[JSON_COMMAND_IDS.openInPanel]();
+    expect(blankSel.openedPanels).toEqual(['{"full":2}']);
+
+    // Whitespace-only document warns instead of clearing panel input
+    const blankDoc = createHost({
+      hasSelection: false,
+      selectedText: '   \n  ',
+      fullText: '   \n  ',
+    });
+    await blankDoc.handlers[JSON_COMMAND_IDS.openInPanel]();
+    expect(blankDoc.openedPanels).toEqual([]);
+    expect(blankDoc.errors).toHaveLength(1);
 
     const fullDoc = createHost({
       hasSelection: false,

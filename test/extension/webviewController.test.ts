@@ -712,4 +712,99 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     controller.dispose();
   });
+
+  it('guards late sidebar expandToWide while wide is open and clears stale sidebar transfer draft on newer syncDraft', async () => {
+    const hugeOld = `{"old":"${'y'.repeat(40_000)}"}`;
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+
+    // Open wide panel and edit JSON
+    await controller.openWidePanel();
+    const wide1 = harnesses.wide!;
+    wide1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide1.posted.some((m) => m.type === 'init')).toBe(true));
+    wide1.receive({
+      type: 'syncDraft',
+      draft: { activeTool: 'json', json: { input: '{"active":"wide"}', op: 'prettify', indent: '2' } },
+    });
+
+    // Stale sidebar expandToWide arrives while wide panel is already open -> must NOT overwrite wide draft
+    wide1.posted.length = 0;
+    sidebar.receive({
+      type: 'expandToWide',
+      draft: { activeTool: 'timestamp' },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(wide1.posted.some((m) => m.type === 'draftSync')).toBe(false);
+
+    // Hide sidebar, collapse wide with hugeOld -> stored in pendingSidebarTransferDraft
+    sidebar.triggerVisibility(false);
+    wide1.receive({
+      type: 'collapseToSidebar',
+      draft: { activeTool: 'json', json: { input: hugeOld, op: 'minify', indent: '2' } },
+    });
+    await vi.waitFor(() => expect(wide1.disposeCount()).toBeGreaterThanOrEqual(3));
+
+    // Before sidebar ever wakes up, user reopens wide panel and syncs a newer small draft, then closes wide via tab X
+    await controller.openWidePanel();
+    const wide2 = harnesses.wide!;
+    wide2.receive({ type: 'ready' });
+    wide2.receive({
+      type: 'syncDraft',
+      draft: { activeTool: 'json', json: { input: '{"fresh":true}', op: 'sort', indent: '2' } },
+    });
+    wide2.triggerDispose();
+
+    // Now sidebar becomes visible and sends ready -> must receive fresh draft, NOT stale hugeOld
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const sidebarInit = sidebar.posted.find((m) => m.type === 'init');
+    expect(sidebarInit && sidebarInit.type === 'init' ? sidebarInit.draft?.json?.input : null).toBe(
+      '{"fresh":true}'
+    );
+
+    controller.dispose();
+  });
+
+  it('delivers >32KB collapseToSidebar draft via init when sidebar was hidden and later becomes ready', async () => {
+    const hugeJson = `{"hiddenSidebar":"${'z'.repeat(40_000)}"}`;
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+    sidebar.triggerVisibility(false);
+
+    await controller.openWidePanel();
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    wide.receive({
+      type: 'collapseToSidebar',
+      draft: { activeTool: 'json', json: { input: hugeJson, op: 'prettify', indent: '4' } },
+    });
+    await vi.waitFor(() => expect(wide.disposeCount()).toBeGreaterThanOrEqual(3));
+
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const init1 = sidebar.posted.find((m) => m.type === 'init');
+    expect(init1 && init1.type === 'init' ? init1.draft?.json?.input : null).toBe(hugeJson);
+
+    // One-shot handoff must be cleared so a subsequent reload falls back to sanitized draft
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const init2 = sidebar.posted.find((m) => m.type === 'init');
+    expect(init2 && init2.type === 'init' ? init2.draft?.json?.input : null).toBe('');
+
+    controller.dispose();
+  });
 });

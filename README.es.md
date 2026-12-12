@@ -8,6 +8,8 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ---
 
+![Vista general de Inline Toolkit](./media/demos/overview.png)
+
 ## ¿Por qué Inline Toolkit?
 
 - **100% sin conexión y privacidad ante todo** — Cero solicitudes de red, cero telemetría y CSP estricta en el Webview (`default-src 'none'`). Todos los cálculos se ejecutan localmente.
@@ -21,6 +23,8 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 ## Funciones (v0.4.0)
 
 ### 1. Vista previa Hover en el código
+
+![Vista previa Hover y reemplazo ISO 8601](./media/demos/hover-preview.gif)
 - **Marcas temporales (`10 / 13 / 16 / 19` dígitos)**: Pasa el cursor sobre marcas temporales Unix en segundos, milisegundos, microsegundos o nanosegundos (filtradas por `inlineToolkit.hover.timestampYearRange`, por defecto `[2000, 2100]`, para evitar falsos positivos con números de teléfono o pedido) para ver:
   - Hora local formateada (según `inlineToolkit.time.defaultFormat`)
   - Hora UTC ISO 8601
@@ -36,8 +40,13 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 | **Inline Toolkit: Insertar marca temporal actual** | `inlineToolkit.insertTimestamp` | — | Inserta la marca temporal Unix actual (`s` o `ms` según `time.defaultUnit`) en el/los cursor(es) |
 | **Inline Toolkit: Insertar UUID** | `inlineToolkit.insertUuid` | — | Inserta UUID v7 o v4 en los cursores; admite generar un UUID único por cursor |
 | **Inline Toolkit: Insertar contraseña segura** | `inlineToolkit.insertPassword` | — | Genera e inserta contraseña(s) segura(s) CSPRNG en el/los cursor(es) |
+| **Inline Toolkit: Formatear / Minificar / Ordenar JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | Formatea, minifica u ordena claves JSON recursivamente (selección primero, respaldo automático) |
+| **Inline Toolkit: Escapar / Desescapar / Unicode JSON** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | Escapa/desescapa cadenas JSON o convierte escapes `\uXXXX` en una línea |
+| **Inline Toolkit: Validar / Abrir en el panel JSON** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | Valida la selección o el documento, o ábrelo en el panel interactivo de JSON |
 
 ### 3. Herramientas del panel
+
+![Inserción multicursor de UUID, código QR offline y panel ancho](./media/demos/tools-showcase.gif)
 
 #### Conversor de marca temporal (`timestamp`)
 - **Reloj Unix en vivo**: Cambio en tiempo real entre `s` y `ms` con **Pausar / Reanudar** (congela el instante exacto para cambiar de unidad sin pérdida), además de **Copiar** e **Insertar** en un clic.
@@ -64,6 +73,8 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Lectura sin conexión (`jsqr`)**: Decodifica códigos QR localmente pegando capturas (`Ctrl/Cmd+V`), arrastrando imágenes, eligiendo archivos o pegando Data URL, con preprocesamiento invertido, polígono de detección y clasificación inteligente (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### Herramienta JSON (`json`)
+
+![Herramienta JSON — menú contextual con respaldo automático y panel ancho](./media/demos/json-toolkit.gif)
 - **Doble entrada**: Submenú contextual en el editor (`Inline Toolkit: JSON`) y comandos con **selección primero y respaldo automático al documento completo**, además del panel lateral/ancho de altura completa.
 - **8 operaciones offline**: Formatear, minificar, ordenar claves recursivamente, validar (línea/columna y estadísticas), escapar, desescapar, **JSON → Unicode** y **Unicode → JSON** en una línea, aviso de enteros grandes (16+ dígitos) y apertura desde lector QR.
 

@@ -33,9 +33,11 @@ function createNonce(): string {
 export class InlineToolkitWebviewController implements vscode.WebviewViewProvider, vscode.Disposable {
   private sidebarView: vscode.WebviewView | undefined;
   private sidebarReady = false;
+  private sidebarReadySeq = 0;
   private sidebarDisposables: vscode.Disposable[] = [];
   private widePanel: vscode.WebviewPanel | undefined;
   private wideReady = false;
+  private wideReadySeq = 0;
   private wideDisposables: vscode.Disposable[] = [];
   private pendingAction: PanelAction | null = null;
   private pendingSmartDetect: SmartDetectPayload | null = null;
@@ -90,6 +92,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     this.disposeList(this.sidebarDisposables);
     this.sidebarView = webviewView;
     this.sidebarReady = false;
+    this.sidebarReadySeq += 1;
 
     webviewView.webview.options = {
       enableScripts: true,
@@ -110,6 +113,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       () => {
         if (!webviewView.visible) {
           this.sidebarReady = false;
+          this.sidebarReadySeq += 1;
           return;
         }
         if (!this.widePanel && this.sidebarReady) {
@@ -125,6 +129,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         if (this.sidebarView === webviewView) {
           this.sidebarView = undefined;
           this.sidebarReady = false;
+          this.sidebarReadySeq += 1;
           this.disposeList(this.sidebarDisposables);
         }
       },
@@ -207,6 +212,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     this.disposeList(this.wideDisposables);
     this.widePanel = panel;
     this.wideReady = false;
+    this.wideReadySeq += 1;
     this.notifySidebarWideState(true);
 
     const panelDisposables = this.wideDisposables;
@@ -222,6 +228,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       (e) => {
         if (!e.webviewPanel.visible) {
           this.wideReady = false;
+          this.wideReadySeq += 1;
         }
       },
       undefined,
@@ -233,6 +240,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         if (this.widePanel === panel) {
           this.widePanel = undefined;
           this.wideReady = false;
+          this.wideReadySeq += 1;
           this.pendingWideTransferDraft = null;
           this.disposeList(this.wideDisposables);
           this.notifySidebarWideState(false);
@@ -321,15 +329,29 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
 
     switch (message.type) {
       case 'ready': {
+        let readySeq: number;
         if (viewMode === 'sidebar') {
           this.sidebarReady = true;
+          readySeq = ++this.sidebarReadySeq;
         } else {
           this.wideReady = true;
+          readySeq = ++this.wideReadySeq;
         }
         const isInactiveSidebar = viewMode === 'sidebar' && Boolean(this.widePanel);
         const action = isInactiveSidebar ? null : this.pendingAction;
         if (!isInactiveSidebar) {
           this.pendingAction = null;
+        }
+        const transferDraft =
+          viewMode === 'editor'
+            ? this.pendingWideTransferDraft
+            : isInactiveSidebar
+              ? null
+              : this.pendingSidebarTransferDraft;
+        if (viewMode === 'editor') {
+          this.pendingWideTransferDraft = null;
+        } else if (!isInactiveSidebar) {
+          this.pendingSidebarTransferDraft = null;
         }
         const smartDetect =
           isInactiveSidebar || action
@@ -339,17 +361,13 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           this.pendingSmartDetect = null;
         }
 
-        const initDraft =
-          viewMode === 'editor'
-            ? (this.pendingWideTransferDraft ?? this.draftState)
-            : isInactiveSidebar
-              ? this.draftState
-              : (this.pendingSidebarTransferDraft ?? this.draftState);
-        if (viewMode === 'editor') {
-          this.pendingWideTransferDraft = null;
-        } else if (!isInactiveSidebar) {
-          this.pendingSidebarTransferDraft = null;
+        // Drop obsolete init if this webview hid, closed, or re-sent ready during async detectCandidate()
+        const activeSeq = viewMode === 'sidebar' ? this.sidebarReadySeq : this.wideReadySeq;
+        if (readySeq !== activeSeq) {
+          break;
         }
+
+        const initDraft = transferDraft ?? this.draftState;
 
         webview.postMessage({
           type: 'init',
@@ -407,13 +425,15 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         if (viewMode === 'sidebar' && this.widePanel) {
           break;
         }
+        this.pendingSidebarTransferDraft = null;
         this.draftState = sanitizeDraftForPersistence(message.draft);
         await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
         break;
       }
 
       case 'expandToWide': {
-        if (message.draft) {
+        if (!this.widePanel && message.draft) {
+          this.pendingSidebarTransferDraft = null;
           this.draftState = sanitizeDraftForPersistence(message.draft);
           this.pendingWideTransferDraft = stripSecretsFromDraft(message.draft);
           await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);

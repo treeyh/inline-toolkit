@@ -8,6 +8,8 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 ---
 
+![Inline Toolkit Overview](./media/demos/overview.png)
+
 ## Why Inline Toolkit?
 
 - **100% Offline & Privacy-First** — Zero network requests, zero telemetry, strict Webview CSP (`default-src 'none'`). All calculations run locally.
@@ -21,6 +23,8 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 ## Features (v0.4.0)
 
 ### 1. Inline Code Hover Preview
+
+![Inline Code Hover Preview & One-Click ISO Replace](./media/demos/hover-preview.gif)
 - **Timestamps (`10 / 13 / 16 / 19` digits)**: Hover over Unix timestamps in seconds, milliseconds, microseconds, or nanoseconds (filtered by `inlineToolkit.hover.timestampYearRange`, default `[2000, 2100]`, to avoid false positives on phone or order numbers) to view:
   - Local formatted time (respecting `inlineToolkit.time.defaultFormat`)
   - UTC ISO 8601 time
@@ -36,8 +40,13 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 | **Inline Toolkit: Insert Current Timestamp** | `inlineToolkit.insertTimestamp` | — | Insert current Unix timestamp (`s` or `ms` per `time.defaultUnit`) at cursor(s) |
 | **Inline Toolkit: Insert UUID** | `inlineToolkit.insertUuid` | — | Insert UUID v7 or v4 at cursor(s); supports unique UUID per cursor |
 | **Inline Toolkit: Insert Strong Password** | `inlineToolkit.insertPassword` | — | Generate and insert CSPRNG strong password(s) at cursor(s) |
+| **Inline Toolkit: Prettify / Minify / Sort JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | Format, minify, or recursively sort JSON keys (selection-first, auto-fallback to full doc) |
+| **Inline Toolkit: Escape / Unescape / Unicode JSON** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | Escape/unescape JSON strings or convert single-line `\uXXXX` escapes (selection-first, auto-fallback) |
+| **Inline Toolkit: Validate / Open in JSON Panel** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | Validate selected/document JSON or send it directly to the interactive JSON panel |
 
 ### 3. Panel Tools
+
+![Multi-Cursor UUID, Offline QR Code & Wide Editor Panel](./media/demos/tools-showcase.gif)
 
 #### Timestamp Converter (`timestamp`)
 - **Live Unix Clock**: Real-time `s` / `ms` switch with **Pause / Resume** (freezing the exact instant for lossless unit switching), one-click **Copy**, and **Insert**.
@@ -64,6 +73,8 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **Offline Reader (`jsqr`)**: Decode QR codes locally via clipboard paste (`Ctrl/Cmd+V`), drag-and-drop, file picker, or Data URL with **Invert Preprocessing** for light-on-dark QR codes, bounding polygon preview, and smart content classification (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### JSON Toolkit (`json`)
+
+![JSON Toolkit — Context Menu Auto-Fallback & Wide Full-Height Panel](./media/demos/json-toolkit.gif)
 - **Dual Entry Points**: Use native editor right-click submenu (`Inline Toolkit: JSON`) & Command Palette commands (selection-first with automatic fallback to full document), or open the interactive **JSON** sidebar/wide panel (full-height dual panes in wide mode).
 - **8 Offline Operations**: Prettify, Minify, Recursive Key Sort, Validate (with line/column & structure stats), Escape, Unescape (including bare escaped payloads), single-line **JSON → Unicode** & **Unicode → JSON**, plus 16+ digit integer precision warnings and QR-to-JSON quick open.
 

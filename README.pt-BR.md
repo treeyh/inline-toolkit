@@ -8,6 +8,8 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ---
 
+![Visão geral do Inline Toolkit](./media/demos/overview.png)
+
 ## Por que Inline Toolkit?
 
 - **100% offline e foco em privacidade** — Zero requisições de rede, zero telemetria, CSP estrita no Webview (`default-src 'none'`). Todos os cálculos rodam localmente.
@@ -21,6 +23,8 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 ## Recursos (v0.4.0)
 
 ### 1. Prévia Hover no código
+
+![Prévia Hover e substituição ISO 8601](./media/demos/hover-preview.gif)
 - **Timestamps (`10 / 13 / 16 / 19` dígitos)**: passe o mouse sobre timestamps Unix em segundos, milissegundos, microssegundos ou nanossegundos (filtrados por `inlineToolkit.hover.timestampYearRange`, padrão `[2000, 2100]`) para ver hora local, UTC ISO 8601, fusos favoritos e ações **Copiar local**, **Substituir ISO** e **Abrir painel**.
 - **UUID v7**: passe o mouse sobre UUIDs v7 RFC 9562 para decodificar o timestamp embutido com link **Inspecionar no painel**.
 
@@ -32,14 +36,22 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 | **Inline Toolkit: Inserir timestamp atual** | `inlineToolkit.insertTimestamp` | — | Insere o timestamp Unix atual (`s` ou `ms`) nos cursores |
 | **Inline Toolkit: Inserir UUID** | `inlineToolkit.insertUuid` | — | Insere UUID v7 ou v4 nos cursores (único por cursor opcional) |
 | **Inline Toolkit: Inserir senha forte** | `inlineToolkit.insertPassword` | — | Gera e insere senhas fortes CSPRNG nos cursores |
+| **Inline Toolkit: Formatar / Minificar / Ordenar JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | Formata, minifica ou ordena chaves JSON (seleção prioritária, fallback automático) |
+| **Inline Toolkit: Escapar / Desescapar / Unicode JSON** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | Escapa/remove escape de strings JSON ou converte `\uXXXX` em linha única |
+| **Inline Toolkit: Validar / Abrir no painel JSON** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | Valida a seleção/documento ou abre diretamente no painel interativo de JSON |
 
 ### 3. Ferramentas do painel
+
+![UUID multicursor, QR offline e painel amplo](./media/demos/tools-showcase.gif)
 
 - **Timestamp (`timestamp`)**: relógio Unix ao vivo com pausar/retomar, conversão bidirecional `TS ↔ Data` (`s / ms / μs / ns` com `BigInt`), seletor IANA completo e troca `⇅`.
 - **Fuso horário (`timezone`)**: comparação em toda a base IANA, busca em 9 idiomas e sincronização `★` com Configurações e Hover.
 - **UUID (`uuid`)**: geração em lote (`1–100`) v4 / v7 (RFC 9562) e análise/validação com decodificação de timestamp v7.
 - **Senha (`password`)**: geração CSPRNG sem viés (`1–4096`), múltiplas candidatas (`1 / 5 / 10 / 20`), símbolos personalizados e medidor de entropia (`bits`).
 - **QR Code (`qrcode`)**: gerador ISO/IEC 18004 offline (PNG, SVG, Data URL, Arte Unicode, Wi-Fi, contraste WCAG) e leitor offline (`jsqr`) com colar (`Ctrl/Cmd+V`), arrastar e inversão de cores.
+
+![Ferramenta JSON — menu de contexto com fallback automático e painel amplo](./media/demos/json-toolkit.gif)
+
 - **Ferramenta JSON (`json`)**: entrada dupla (submenu de contexto `Inline Toolkit: JSON` com seleção prioritária + fallback automático para o documento inteiro, e painel lateral/amplo de altura total) com 8 operações offline (formatar, minificar, ordenar chaves, validar, escapar, desescapar, JSON ↔ Unicode em linha única) e alerta de inteiros grandes.
 - **Base64 (`base64`)**: codificação/decodificação UTF-8, URL-Safe (`-_`), sem `=`, linha por linha e cópia de `Data URL`.
 - **Codec URL (`url-enc`)**: modos `encodeURIComponent` / `encodeURI`, `+` para espaços e prévia de parâmetros Query.

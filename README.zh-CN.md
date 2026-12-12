@@ -8,6 +8,8 @@
 
 ---
 
+![Inline Toolkit 界面总览](./media/demos/overview.png)
+
 ## 核心特色
 
 - **100% 离线与隐私安全** — 零网络请求、零遥测上报、严格 Webview CSP（`default-src 'none'`），全部计算均在本地完成。
@@ -21,6 +23,8 @@
 ## 功能清单（v0.4.0）
 
 ### 1. 代码悬停透视（Inline Hover）
+
+![代码悬停预览与一键替换 ISO 8601](./media/demos/hover-preview.gif)
 - **时间戳识别（`10 / 13 / 16 / 19` 位）**：悬停在秒 / 毫秒 / 微秒 / 纳秒时间戳上（按 `inlineToolkit.hover.timestampYearRange` 默认 `[2000, 2100]` 过滤，避免手机号/订单号误判），直接展示：
   - 本地格式化时间（遵循 `inlineToolkit.time.defaultFormat`）
   - UTC ISO 8601 时间
@@ -36,8 +40,13 @@
 | **Inline Toolkit: 插入当前时间戳** | `inlineToolkit.insertTimestamp` | — | 在光标处插入当前 Unix 时间戳（按 `time.defaultUnit` 输出 `s` 或 `ms`） |
 | **Inline Toolkit: 插入 UUID** | `inlineToolkit.insertUuid` | — | 按默认格式插入 UUID v7 或 v4；支持多光标每光标生成独立值 |
 | **Inline Toolkit: 插入强随机密码** | `inlineToolkit.insertPassword` | — | 使用 CSPRNG 生成并直接插入强密码（支持多光标） |
+| **Inline Toolkit: 格式化 / 压缩 / 排序 JSON** | `inlineToolkit.json.prettify` / `inlineToolkit.json.minify` / `inlineToolkit.json.sortByKey` | — | 格式化、压缩或递归按 Key 排序 JSON（选区优先，选区非法自动回退全文） |
+| **Inline Toolkit: 转义 / 去转义 / Unicode 转换** | `inlineToolkit.json.escape` / `inlineToolkit.json.unescape` / `inlineToolkit.json.toUnicode` / `inlineToolkit.json.fromUnicode` | — | 转义/去转义 JSON 字符串，或单行互转 `\uXXXX` Unicode 转义（选区优先自动回退） |
+| **Inline Toolkit: 校验 JSON / 在 JSON 面板打开** | `inlineToolkit.json.validate` / `inlineToolkit.json.openInPanel` | — | 校验选区或全文 JSON，或一键送入 JSON 交互面板 |
 
 ### 3. 面板内置工具
+
+![多光标 UUID 批量插入、离线二维码与宽屏大窗演示](./media/demos/tools-showcase.gif)
 
 #### 时间戳转换（`timestamp`）
 - **实时 Unix 时间戳卡片**：支持 `s`（秒）/ `ms`（毫秒）实时切换，支持 **暂停 / 继续**（暂停冻结当前时刻，切换 `s`/`ms` 无损对应同一时刻），一键 **复制** 与 **插入**。
@@ -64,6 +73,8 @@
 - **本地离线识别（`jsqr`）**：支持直接粘贴截图（`Ctrl/Cmd+V`）、拖拽图片、本地选择图片与 Data URL 解析；提供深色反色预处理开关、定位框高亮以及智能内容分类（URL、Wi-Fi、UUID、时间戳、JSON、邮箱）和快捷联动操作。
 
 #### JSON 工具（`json`）
+
+![JSON 工具：编辑器右键自动回退与宽屏全高面板](./media/demos/json-toolkit.gif)
 - **双入口体验**：支持在编辑器中通过右键子菜单（`Inline Toolkit: JSON`）与命令面板原地执行（**选区优先，选区非法自动回退整篇文档**），也支持侧边栏 / 宽屏双列全高面板交互处理。
 - **8 项离线操作**：格式化、压缩、递归按 Key 排序、校验（含行列报错定位与结构统计）、转义、去转义（支持裸转义对象/数组）、单行 **JSON → Unicode** / **Unicode → JSON**，并支持 16 位以上大整数精度风险提示及二维码 JSON 一键跳转。
 
