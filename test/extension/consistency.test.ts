@@ -34,6 +34,12 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
 
     expect(manifestKeys).toEqual(sharedKeys);
 
+    // Configuration `order` properties must be unique and contiguous 1..N
+    const orders = Object.values(pkg.contributes.configuration.properties)
+      .map((prop) => (prop as { order?: number }).order)
+      .sort((a, b) => (a ?? 0) - (b ?? 0));
+    expect(orders).toEqual(Array.from({ length: manifestKeys.length }, (_, i) => i + 1));
+
     const langProp = pkg.contributes.configuration.properties['inlineToolkit.ui.language'] as {
       enum?: string[];
     };
@@ -81,7 +87,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 9 Webview locale JSONs key-aligned and covering all 36 tools & settings', () => {
+  it('keeps all 9 Webview locale JSONs key-aligned and covering all 37 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -101,8 +107,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       }
     }
     expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
-    expect(mvpCount).toBe(14);
-    expect(totalTools).toBe(36);
+    expect(mvpCount).toBe(17);
+    expect(totalTools).toBe(37);
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
       expect(enDict).toHaveProperty(entry.nameKey);
@@ -110,8 +116,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
   });
 
   it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
-    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(4);
-    expect(VISIBLE_TOOL_COUNT).toBe(14);
+    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(6);
+    expect(VISIBLE_TOOL_COUNT).toBe(17);
     for (const cat of VISIBLE_TOOL_CATEGORIES) {
       expect(cat.items.length).toBeGreaterThan(0);
       expect(cat.items.every((item) => item.mvp)).toBe(true);
@@ -127,11 +133,14 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       'json',
       'base64',
       'url-enc',
+      'jwt',
       'unicode',
       'md5',
       'sha1',
       'sha256',
       'sha512',
+      'url-parse',
+      'crontab',
     ]);
   });
 

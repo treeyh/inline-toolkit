@@ -15,6 +15,7 @@
     type PanelDraftState,
     type SmartDetectPayload,
     type ToolId,
+    type UrlToolTab,
     type ViewMode,
   } from '@shared/protocol';
   import {
@@ -22,9 +23,12 @@
     type FlatSettingKey,
     type InlineToolkitSettings,
   } from '@shared/settings';
+  import type { CronMode } from '@shared/tools/crontab';
+  import { buildDemoJwtToken } from '@shared/tools/jwt';
   import {
     formatInZone,
     getSystemTimezone,
+    isValidIanaTimezone,
     LOCAL_TIMEZONE_SENTINEL,
   } from '@shared/tools/timezone';
   import { i18n } from './lib/i18n.svelte';
@@ -49,6 +53,8 @@
     unicode: () => import('./tools/UnicodeTool.svelte'),
     md5: () => import('./tools/HashTool.svelte'),
     sha: () => import('./tools/HashTool.svelte'),
+    jwt: () => import('./tools/JwtTool.svelte'),
+    crontab: () => import('./tools/CrontabTool.svelte'),
     settings: () => import('./tools/SettingsView.svelte'),
   };
 
@@ -64,6 +70,8 @@
     { id: 'unicode', labelKey: 'nav.unicode' },
     { id: 'md5', labelKey: 'nav.md5' },
     { id: 'sha', labelKey: 'nav.sha' },
+    { id: 'jwt', labelKey: 'nav.jwt' },
+    { id: 'crontab', labelKey: 'nav.crontab' },
   ];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -112,7 +120,7 @@
       },
       qrcode: {
         mode: 'gen',
-        input: 'https://inline-toolkit.dev/orders/ord_88920?ts=1764310700',
+        input: 'https://github.com/treeyh/inline-toolkit/?ts=1764310700',
         ecl: 'M',
         size: 256,
         margin: 4,
@@ -134,10 +142,16 @@
         lineMode: false,
       },
       urlEnc: {
+        tab: 'parse',
+        parseInput:
+          'https://github.com/treeyh/inline-toolkit/issues?ts=1764310700&tag=prod&tag=cn&debug&filter=%7B%22paid%22%3Atrue%7D&redirect=https%3A%2F%2Fgithub.com%2Ftreeyh%2Finline-toolkit%2Freleases%3Fcode%3D9527#summary',
         mode: 'encode',
-        input: 'https://inline-toolkit.dev/search?q=你好世界 &lang=zh-cn&tag=a+b/c',
+        input: 'https://github.com/treeyh/inline-toolkit/?q=你好世界 &lang=zh-cn&tag=a+b/c',
         scope: 'component',
         plusSpace: false,
+        rfc3986: false,
+        lineMode: false,
+        previewSorted: false,
       },
       unicode: {
         mode: 'encode',
@@ -161,6 +175,31 @@
         hmacKey: '',
         compareInput: '',
       },
+      jwt: {
+        tab: 'parse',
+        input: buildDemoJwtToken(0, Math.floor(now.getTime() / 1000)),
+        signAlg: 'HS256',
+        signHeader: JSON.stringify({ alg: 'HS256', typ: 'JWT' }, null, 2),
+        signPayload: JSON.stringify(
+          {
+            iss: 'https://github.com/treeyh/inline-toolkit/',
+            sub: 'user_9527',
+            role: 'maintainer',
+            iat: Math.floor(now.getTime() / 1000),
+            exp: Math.floor(now.getTime() / 1000) + 3600,
+          },
+          null,
+          2
+        ),
+        verifySecretB64: false,
+        signSecretB64: false,
+      },
+      crontab: {
+        mode: 5,
+        input: '0 */6 * * 1-5',
+        tz: LOCAL_TIMEZONE_SENTINEL,
+        count: 5,
+      },
     };
   }
 
@@ -182,6 +221,17 @@
     if (resolvedRoute?.qrMode) {
       mergedQr.mode = resolvedRoute.qrMode;
     }
+    const mergedUrlEnc = { ...fallback.urlEnc!, ...incoming.urlEnc };
+    if (resolvedRoute?.urlTab) {
+      mergedUrlEnc.tab = resolvedRoute.urlTab;
+    }
+    const mergedCrontab = { ...fallback.crontab!, ...incoming.crontab };
+    if (
+      mergedCrontab.tz !== LOCAL_TIMEZONE_SENTINEL &&
+      !isValidIanaTimezone(mergedCrontab.tz)
+    ) {
+      mergedCrontab.tz = LOCAL_TIMEZONE_SENTINEL;
+    }
     return {
       activeTool,
       timestamp: { ...fallback.timestamp!, ...incoming.timestamp },
@@ -191,10 +241,12 @@
       qrcode: mergedQr,
       json: { ...fallback.json!, ...incoming.json },
       base64: { ...fallback.base64!, ...incoming.base64 },
-      urlEnc: { ...fallback.urlEnc!, ...incoming.urlEnc },
+      urlEnc: mergedUrlEnc,
       unicode: { ...fallback.unicode!, ...incoming.unicode },
       md5: { ...fallback.md5!, ...incoming.md5 },
       sha: mergedSha,
+      jwt: { ...fallback.jwt!, ...incoming.jwt },
+      crontab: mergedCrontab,
     };
   }
 
@@ -209,6 +261,9 @@
   let searchQuery = $state('');
   let searchFocused = $state(false);
   let highlightSettingId = $state<string | null>(null);
+  let urlExternalOpenSeq = $state(0);
+  let jwtExternalOpenSeq = $state(0);
+  let pendingEditorLoadKind: 'url' | 'jwt' | 'crontab' | null = null;
   let localToast = $state<string | null>(null);
   let localToastTimer: number | undefined;
   let syncTimer: number | undefined;
@@ -299,6 +354,14 @@
     void ensureToolLoaded(toolId);
   }
 
+  function inferCronMode(raw: string, explicitMode?: CronMode): CronMode {
+    if (explicitMode === 5 || explicitMode === 6) {
+      return explicitMode;
+    }
+    const toks = raw.trim().split(/\s+/).filter(Boolean);
+    return toks.length === 6 ? 6 : 5;
+  }
+
   function applySmartPayload(payload: SmartDetectPayload): void {
     if (payload.kind === 'timestamp') {
       persistDraft({
@@ -312,7 +375,7 @@
         },
       });
       void ensureToolLoaded('timestamp');
-    } else {
+    } else if (payload.kind === 'uuid') {
       persistDraft({
         ...draft,
         activeTool: 'uuid',
@@ -323,6 +386,29 @@
         },
       });
       void ensureToolLoaded('uuid');
+    } else if (payload.kind === 'jwt') {
+      jwtExternalOpenSeq += 1;
+      persistDraft({
+        ...draft,
+        activeTool: 'jwt',
+        jwt: {
+          ...draft.jwt!,
+          tab: 'parse',
+          input: payload.value,
+        },
+      });
+      void ensureToolLoaded('jwt');
+    } else if (payload.kind === 'crontab') {
+      persistDraft({
+        ...draft,
+        activeTool: 'crontab',
+        crontab: {
+          ...draft.crontab!,
+          mode: inferCronMode(payload.value),
+          input: payload.value,
+        },
+      });
+      void ensureToolLoaded('crontab');
     }
     smartBanner = null;
   }
@@ -363,6 +449,54 @@
         },
       });
       void ensureToolLoaded('json');
+    } else if (action.type === 'openUrl') {
+      const targetTab: UrlToolTab = action.tab ?? draft.urlEnc?.tab ?? 'parse';
+      urlExternalOpenSeq += 1;
+      persistDraft({
+        ...draft,
+        activeTool: 'url-enc',
+        urlEnc: {
+          ...draft.urlEnc!,
+          tab: targetTab,
+          ...(targetTab === 'parse' ? { parseInput: action.value } : { input: action.value }),
+        },
+      });
+      void ensureToolLoaded('url-enc');
+      if (pendingEditorLoadKind === 'url') {
+        pendingEditorLoadKind = null;
+        showLocalToast(i18n.t('urlp.toastFromEditor'));
+      }
+    } else if (action.type === 'openJwt') {
+      jwtExternalOpenSeq += 1;
+      persistDraft({
+        ...draft,
+        activeTool: 'jwt',
+        jwt: {
+          ...draft.jwt!,
+          tab: 'parse',
+          input: action.value,
+        },
+      });
+      void ensureToolLoaded('jwt');
+      if (pendingEditorLoadKind === 'jwt') {
+        pendingEditorLoadKind = null;
+        showLocalToast(i18n.t('jwt.toastFromEditor'));
+      }
+    } else if (action.type === 'openCrontab') {
+      persistDraft({
+        ...draft,
+        activeTool: 'crontab',
+        crontab: {
+          ...draft.crontab!,
+          mode: inferCronMode(action.value, action.mode),
+          input: action.value,
+        },
+      });
+      void ensureToolLoaded('crontab');
+      if (pendingEditorLoadKind === 'crontab') {
+        pendingEditorLoadKind = null;
+        showLocalToast(i18n.t('cron.toastFromEditor'));
+      }
     } else if (action.type === 'switchTool') {
       switchTool(action.toolId);
     }
@@ -549,6 +683,14 @@
         qrcode: { ...draft.qrcode!, mode: route.qrMode },
       });
       void ensureToolLoaded('qrcode');
+    } else if (route.toolId === 'url-enc') {
+      const targetTab: UrlToolTab = route.urlTab ?? (id === 'url-enc' ? 'codec' : draft.urlEnc!.tab);
+      persistDraft({
+        ...draft,
+        activeTool: 'url-enc',
+        urlEnc: { ...draft.urlEnc!, tab: targetTab },
+      });
+      void ensureToolLoaded('url-enc');
     } else {
       switchTool(route.toolId);
     }
@@ -713,7 +855,15 @@
           <span class="shrink-0">⚡</span>
           <span class="truncate">
             {i18n.t(smartBanner.source === 'selection' ? 'smart.srcSelection' : 'smart.srcClipboard')}
-            {i18n.t(smartBanner.kind === 'timestamp' ? 'smart.detectedTs' : 'smart.detectedUuid')}
+            {i18n.t(
+              smartBanner.kind === 'timestamp'
+                ? 'smart.detectedTs'
+                : smartBanner.kind === 'uuid'
+                  ? 'smart.detectedUuid'
+                  : smartBanner.kind === 'jwt'
+                    ? 'smart.detectedJwt'
+                    : 'smart.detectedCron'
+            )}
             <code class="font-mono opacity-90 ml-1">{smartBanner.value}</code>
           </span>
         </div>
@@ -812,9 +962,11 @@
             }) => postToExtension({ type: 'saveFile', ...payload })}
             onRequestSelection={() => postToExtension({ type: 'requestSelectionForQr' })}
             onOpenExternalUrl={(url: string) => postToExtension({ type: 'openExternalUrl', url })}
-            onJumpToTool={(kind: 'timestamp' | 'uuid' | 'json', value: string) => {
+            onJumpToTool={(kind: 'timestamp' | 'uuid' | 'json' | 'url', value: string) => {
               if (kind === 'json') {
                 handlePanelAction({ type: 'openJson', value, op: 'prettify' });
+              } else if (kind === 'url') {
+                handlePanelAction({ type: 'openUrl', value, tab: 'parse' });
               } else {
                 applySmartPayload({ kind, value, source: 'selection' });
               }
@@ -844,12 +996,27 @@
         {:else if draft.activeTool === 'url-enc'}
           <ToolComp
             {isWide}
+            yearRange={settings.hover.timestampYearRange}
+            externalOpenSeq={urlExternalOpenSeq}
             draft={draft.urlEnc!}
             onDraftChange={(next: NonNullable<PanelDraftState['urlEnc']>) =>
               persistDraft({ ...draft, urlEnc: next })}
             onCopy={handleCopy}
             onInsert={handleInsert}
             onToast={showLocalToast}
+            onRequestEditorContent={(tab: UrlToolTab) => {
+              pendingEditorLoadKind = 'url';
+              postToExtension({ type: 'requestEditorContentForUrl', tab });
+            }}
+            onJumpToTool={(kind: 'timestamp' | 'uuid' | 'json' | 'qrcode', value: string) => {
+              if (kind === 'json') {
+                handlePanelAction({ type: 'openJson', value, op: 'prettify' });
+              } else if (kind === 'qrcode') {
+                handlePanelAction({ type: 'openQrGenerate', value });
+              } else {
+                applySmartPayload({ kind, value, source: 'selection' });
+              }
+            }}
           />
         {:else if draft.activeTool === 'unicode'}
           <ToolComp
@@ -880,6 +1047,45 @@
               persistDraft({ ...draft, sha: next })}
             onCopy={handleCopy}
             onInsert={handleInsert}
+          />
+        {:else if draft.activeTool === 'jwt'}
+          <ToolComp
+            {settings}
+            {isWide}
+            externalOpenSeq={jwtExternalOpenSeq}
+            draft={draft.jwt!}
+            onDraftChange={(next: NonNullable<PanelDraftState['jwt']>) =>
+              persistDraft({ ...draft, jwt: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onToast={showLocalToast}
+            onRequestEditorContent={() => {
+              pendingEditorLoadKind = 'jwt';
+              postToExtension({ type: 'requestEditorContentForJwt' });
+            }}
+            onJumpToTool={(kind: 'timestamp' | 'uuid' | 'json', value: string) => {
+              if (kind === 'json') {
+                handlePanelAction({ type: 'openJson', value, op: 'prettify' });
+              } else {
+                applySmartPayload({ kind, value, source: 'selection' });
+              }
+            }}
+          />
+        {:else if draft.activeTool === 'crontab'}
+          <ToolComp
+            {settings}
+            {isWide}
+            draft={draft.crontab!}
+            onDraftChange={(next: NonNullable<PanelDraftState['crontab']>) =>
+              persistDraft({ ...draft, crontab: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
+            onRequestEditorContent={() => {
+              pendingEditorLoadKind = 'crontab';
+              postToExtension({ type: 'requestEditorContentForCrontab' });
+            }}
+            onJumpToTimestamp={(epochSec: string) =>
+              applySmartPayload({ kind: 'timestamp', value: epochSec, source: 'selection' })}
           />
         {:else if draft.activeTool === 'settings'}
           <ToolComp

@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "文档内容不是有效的 JSON：{0}",
   "json.errTransformInvalid": "{0} 失败：内容不是有效的 JSON 格式",
   "json.errUnescapeNotString": "内容是有效 JSON，但不是需要去转义的字符串",
-  "json.errUnescapeInvalid": "内容不是有效的转义 JSON 字符串"
+  "json.errUnescapeInvalid": "内容不是有效的转义 JSON 字符串",
+  "hover.jwtTitle": "JWT 令牌透视",
+  "hover.jwtValid": "有效 · {0}",
+  "hover.jwtExpired": "已过期 · {0}",
+  "hover.copyPayload": "复制 Payload",
+  "hover.cronTitle": "Crontab 调度透视",
+  "hover.cronNext": "未来触发",
+  "hover.copyHuman": "复制语义"
 }

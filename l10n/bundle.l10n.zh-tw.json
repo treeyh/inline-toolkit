@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "文件內容不是有效的 JSON：{0}",
   "json.errTransformInvalid": "{0} 失敗：內容不是有效的 JSON 格式",
   "json.errUnescapeNotString": "內容為有效 JSON，但不是需要去跳脫的字串",
-  "json.errUnescapeInvalid": "內容不是有效的跳脫 JSON 字串"
+  "json.errUnescapeInvalid": "內容不是有效的跳脫 JSON 字串",
+  "hover.jwtTitle": "JWT 權杖透視",
+  "hover.jwtValid": "有效 · {0}",
+  "hover.jwtExpired": "已過期 · {0}",
+  "hover.copyPayload": "複製 Payload",
+  "hover.cronTitle": "Crontab 排程透視",
+  "hover.cronNext": "未來觸發",
+  "hover.copyHuman": "複製語意"
 }

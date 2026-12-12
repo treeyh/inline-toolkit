@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "문서 내용이 올바른 JSON이 아닙니다: {0}",
   "json.errTransformInvalid": "{0} 실패: 올바른 JSON 형식이 아닙니다",
   "json.errUnescapeNotString": "올바른 JSON이지만 이스케이프된 문자열이 아닙니다",
-  "json.errUnescapeInvalid": "올바른 이스케이프된 JSON 문자열이 아닙니다"
+  "json.errUnescapeInvalid": "올바른 이스케이프된 JSON 문자열이 아닙니다",
+  "hover.jwtTitle": "JWT 미리보기",
+  "hover.jwtValid": "유효 · {0}",
+  "hover.jwtExpired": "만료됨 · {0}",
+  "hover.copyPayload": "Payload 복사",
+  "hover.cronTitle": "Crontab 스케줄",
+  "hover.cronNext": "다음 실행",
+  "hover.copyHuman": "설명 복사"
 }

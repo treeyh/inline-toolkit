@@ -38,7 +38,7 @@
     onSaveFile: (payload: SaveFilePayload) => void;
     onRequestSelection: () => void;
     onOpenExternalUrl: (url: string) => void;
-    onJumpToTool: (kind: 'timestamp' | 'uuid' | 'json', value: string) => void;
+    onJumpToTool: (kind: 'timestamp' | 'uuid' | 'json' | 'url', value: string) => void;
   }
 
   const ECL_OPTIONS: readonly QrErrorCorrection[] = ['L', 'M', 'Q', 'H'];
@@ -354,7 +354,7 @@
     const dataUrl =
       kind === 'url'
         ? makeDemoQrDataUrl(
-            'https://inline-toolkit.dev/orders/ord_88920?ts=1764310700',
+            'https://github.com/treeyh/inline-toolkit/?ts=1764310700',
             '#000000',
             '#ffffff'
           )
@@ -971,6 +971,13 @@
                 {i18n.t('qr.sendToGen')}
               </button>
               {#if readClassified?.kind === 'url'}
+                <button
+                  type="button"
+                  onclick={() => readResult?.ok && onJumpToTool('url', readResult.text.trim())}
+                  class="px-2 py-1 text-[11px] vsc-btn-primary cursor-pointer whitespace-nowrap"
+                >
+                  {i18n.t('qr.parseUrl')}
+                </button>
                 <button
                   type="button"
                   onclick={() => readResult?.ok && onOpenExternalUrl(readResult.text.trim())}

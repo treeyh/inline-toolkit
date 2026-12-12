@@ -311,7 +311,11 @@ function rotr64(x: bigint, n: bigint): bigint {
   return ((x >> n) | ((x << (64n - n)) & MASK64)) & MASK64;
 }
 
-export function sha512Bytes(bytes: Uint8Array): Uint8Array {
+function sha512FamilyBytes(
+  bytes: Uint8Array,
+  initialH: readonly bigint[],
+  outLength: 48 | 64
+): Uint8Array {
   const len = bytes.length;
   const paddedLen = Math.ceil((len + 17) / 128) * 128;
   const padded = new Uint8Array(paddedLen);
@@ -320,10 +324,7 @@ export function sha512Bytes(bytes: Uint8Array): Uint8Array {
   const dv = new DataView(padded.buffer);
   dv.setBigUint64(paddedLen - 8, BigInt(len) * 8n, false);
 
-  const H: bigint[] = [
-    0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
-    0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n,
-  ];
+  const H: bigint[] = [...initialH];
   const W = new Array<bigint>(80);
 
   for (let offset = 0; offset < paddedLen; offset += 128) {
@@ -371,12 +372,31 @@ export function sha512Bytes(bytes: Uint8Array): Uint8Array {
     H[7] = (H[7]! + h) & MASK64;
   }
 
-  const out = new Uint8Array(64);
+  const out = new Uint8Array(outLength);
   const outDv = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) {
+  const wordCount = outLength / 8;
+  for (let i = 0; i < wordCount; i++) {
     outDv.setBigUint64(i * 8, H[i]!, false);
   }
   return out;
+}
+
+const SHA384_IV: readonly bigint[] = [
+  0xcbbb9d5dc1059ed8n, 0x629a292a367cd507n, 0x9159015a3070dd17n, 0x152fecd8f70e5939n,
+  0x67332667ffc00b31n, 0x8eb44a8768581511n, 0xdb0c2e0d64f98fa7n, 0x47b5481dbefa4fa4n,
+];
+
+const SHA512_IV: readonly bigint[] = [
+  0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+  0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n,
+];
+
+export function sha384Bytes(bytes: Uint8Array): Uint8Array {
+  return sha512FamilyBytes(bytes, SHA384_IV, 48);
+}
+
+export function sha512Bytes(bytes: Uint8Array): Uint8Array {
+  return sha512FamilyBytes(bytes, SHA512_IV, 64);
 }
 
 // ---- RFC 2104 HMAC ----

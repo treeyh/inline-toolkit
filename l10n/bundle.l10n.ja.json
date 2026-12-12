@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "ドキュメントの内容は有効な JSON ではありません：{0}",
   "json.errTransformInvalid": "{0} に失敗しました：有効な JSON ではありません",
   "json.errUnescapeNotString": "有効な JSON ですが、エスケープ済み文字列ではありません",
-  "json.errUnescapeInvalid": "有効なエスケープ済み JSON 文字列ではありません"
+  "json.errUnescapeInvalid": "有効なエスケープ済み JSON 文字列ではありません",
+  "hover.jwtTitle": "JWT プレビュー",
+  "hover.jwtValid": "有効 · {0}",
+  "hover.jwtExpired": "期限切れ · {0}",
+  "hover.copyPayload": "Payload コピー",
+  "hover.cronTitle": "Crontab スケジュール",
+  "hover.cronNext": "次回実行",
+  "hover.copyHuman": "説明をコピー"
 }

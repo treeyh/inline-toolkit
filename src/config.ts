@@ -71,6 +71,8 @@ export function getSettings(): InlineToolkitSettings {
       enabled: Boolean(cfg.get('hover.enabled', defaults.hover.enabled)),
       detectTimestamp: Boolean(cfg.get('hover.detectTimestamp', defaults.hover.detectTimestamp)),
       detectUuidV7: Boolean(cfg.get('hover.detectUuidV7', defaults.hover.detectUuidV7)),
+      detectJwt: Boolean(cfg.get('hover.detectJwt', defaults.hover.detectJwt)),
+      detectCrontab: Boolean(cfg.get('hover.detectCrontab', defaults.hover.detectCrontab)),
       timestampYearRange: normalizeYearRange(cfg.get('hover.timestampYearRange')),
       excludeLanguages: readStringArray(
         cfg.get('hover.excludeLanguages'),

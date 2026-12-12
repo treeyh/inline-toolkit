@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "El contenido del documento no es un JSON válido: {0}",
   "json.errTransformInvalid": "Error en {0}: el contenido no es un JSON válido",
   "json.errUnescapeNotString": "El contenido es JSON válido, pero no una cadena JSON escapada",
-  "json.errUnescapeInvalid": "El contenido no es una cadena JSON escapada válida"
+  "json.errUnescapeInvalid": "El contenido no es una cadena JSON escapada válida",
+  "hover.jwtTitle": "Vista previa JWT",
+  "hover.jwtValid": "Vigente · {0}",
+  "hover.jwtExpired": "Expirado · {0}",
+  "hover.copyPayload": "Copiar Payload",
+  "hover.cronTitle": "Horario Crontab",
+  "hover.cronNext": "Próximas ejecuciones",
+  "hover.copyHuman": "Copiar texto"
 }

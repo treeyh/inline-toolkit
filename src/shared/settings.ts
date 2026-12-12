@@ -24,6 +24,8 @@ export interface InlineToolkitSettings {
     enabled: boolean;
     detectTimestamp: boolean;
     detectUuidV7: boolean;
+    detectJwt: boolean;
+    detectCrontab: boolean;
     timestampYearRange: [number, number];
     excludeLanguages: string[];
   };
@@ -56,6 +58,8 @@ export const FLAT_SETTING_KEYS = [
   'hover.enabled',
   'hover.detectTimestamp',
   'hover.detectUuidV7',
+  'hover.detectJwt',
+  'hover.detectCrontab',
   'hover.timestampYearRange',
   'hover.excludeLanguages',
   'time.favoriteTimezones',
@@ -91,6 +95,8 @@ export function createDefaultSettings(): InlineToolkitSettings {
       enabled: true,
       detectTimestamp: true,
       detectUuidV7: true,
+      detectJwt: true,
+      detectCrontab: true,
       timestampYearRange: [2000, 2100],
       excludeLanguages: ['markdown', 'plaintext'],
     },
@@ -160,6 +166,8 @@ export function settingsToFlatRecord(settings: InlineToolkitSettings): Record<st
     'inlineToolkit.hover.enabled': settings.hover.enabled,
     'inlineToolkit.hover.detectTimestamp': settings.hover.detectTimestamp,
     'inlineToolkit.hover.detectUuidV7': settings.hover.detectUuidV7,
+    'inlineToolkit.hover.detectJwt': settings.hover.detectJwt,
+    'inlineToolkit.hover.detectCrontab': settings.hover.detectCrontab,
     'inlineToolkit.hover.timestampYearRange': settings.hover.timestampYearRange,
     'inlineToolkit.hover.excludeLanguages': settings.hover.excludeLanguages,
     'inlineToolkit.time.favoriteTimezones': settings.time.favoriteTimezones,

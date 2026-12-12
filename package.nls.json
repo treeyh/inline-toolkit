@@ -12,9 +12,9 @@
   "config.ui.language": "Display language for Inline Toolkit UI and hover previews.",
   "config.ui.showCopyToast": "Show notification toast after copying or inserting values.",
   "config.panel.defaultLocation": "Default location when opening Inline Toolkit via shortcut or command.",
-  "config.smartDetect.mode": "How Inline Toolkit reacts when a timestamp or UUID is detected from selection or clipboard.",
+  "config.smartDetect.mode": "How Inline Toolkit reacts when a timestamp, UUID, JWT, or Crontab expression is detected from selection or clipboard.",
   "config.smartDetect.readClipboard": "Allow reading system clipboard for smart detection when opening the panel.",
-  "config.hover.enabled": "Enable inline code hover previews for timestamps and UUID v7.",
+  "config.hover.enabled": "Enable inline code hover previews for timestamps, UUID v7, JWT tokens, and Crontab expressions.",
   "config.hover.detectTimestamp": "Enable timestamp detection on code hover (10/13/16/19 digits).",
   "config.hover.detectUuidV7": "Enable UUID v7 detection on code hover to preview embedded timestamp.",
   "config.hover.timestampYearRange": "Valid UTC year range [minYear, maxYear] for timestamp hover detection to prevent false positives.",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode Escaped to JSON",
   "command.json.sortByKey": "Inline Toolkit: Sort JSON by Keys",
   "command.json.validate": "Inline Toolkit: Validate JSON",
-  "command.json.openInPanel": "Inline Toolkit: Open in JSON Panel"
+  "command.json.openInPanel": "Inline Toolkit: Open in JSON Panel",
+  "config.hover.detectJwt": "Enable JWT token detection on code hover to preview claims and expiration.",
+  "config.hover.detectCrontab": "Enable Crontab expression detection on code hover to preview human-readable schedule and next trigger times."
 }

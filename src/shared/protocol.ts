@@ -4,12 +4,14 @@ import type {
   UuidQuoteStyle,
   UuidVersion,
 } from './settings.js';
+import type { CronMode } from './tools/crontab.js';
 import type { HashOutputFormat, ShaAlgorithm } from './tools/hash.js';
 import type { JsonIndentOption, JsonOperation } from './tools/json.js';
+import type { JwtHmacAlgorithm } from './tools/jwt.js';
 import type { QrErrorCorrection, QrSizePx } from './tools/qrcode.js';
 import type { TimestampInputUnit } from './tools/timestamp.js';
 import type { UnicodeFormat } from './tools/unicode.js';
-import type { UrlCodecScope } from './tools/urlCodec.js';
+import { stripCredentialsFromUrlText, type UrlCodecScope } from './tools/urlCodec.js';
 
 export type ToolId =
   | 'timestamp'
@@ -23,13 +25,20 @@ export type ToolId =
   | 'unicode'
   | 'md5'
   | 'sha'
+  | 'jwt'
+  | 'crontab'
   | 'settings';
 export type ViewMode = 'sidebar' | 'editor';
+
+export type UrlToolTab = 'parse' | 'codec';
+export type JwtToolTab = 'parse' | 'sign';
+export type CronPreviewCount = 5 | 10 | 20;
 
 export interface ToolRoute {
   toolId: ToolId;
   shaAlgo?: ShaAlgorithm;
   qrMode?: 'gen' | 'read';
+  urlTab?: UrlToolTab;
 }
 
 const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
@@ -44,6 +53,8 @@ const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
   'unicode',
   'md5',
   'sha',
+  'jwt',
+  'crontab',
   'settings',
 ]);
 
@@ -57,6 +68,9 @@ export function resolveToolRoute(catalogId: string): ToolRoute | null {
   if (catalogId === 'qrcode-read') {
     return { toolId: 'qrcode', qrMode: 'read' };
   }
+  if (catalogId === 'url-parse') {
+    return { toolId: 'url-enc', urlTab: 'parse' };
+  }
   if (DIRECT_TOOL_IDS.has(catalogId)) {
     return { toolId: catalogId as ToolId };
   }
@@ -64,7 +78,7 @@ export function resolveToolRoute(catalogId: string): ToolRoute | null {
 }
 
 export interface SmartDetectPayload {
-  kind: 'timestamp' | 'uuid';
+  kind: 'timestamp' | 'uuid' | 'jwt' | 'crontab';
   value: string;
   source: 'selection' | 'clipboard';
 }
@@ -74,6 +88,9 @@ export type PanelAction =
   | { type: 'openUuidParse'; value: string }
   | { type: 'openQrGenerate'; value: string }
   | { type: 'openJson'; value: string; op?: JsonOperation }
+  | { type: 'openUrl'; value: string; tab?: UrlToolTab }
+  | { type: 'openJwt'; value: string }
+  | { type: 'openCrontab'; value: string; mode?: CronMode }
   | { type: 'switchTool'; toolId: ToolId };
 
 export interface PanelDraftState {
@@ -132,10 +149,15 @@ export interface PanelDraftState {
     lineMode: boolean;
   };
   urlEnc?: {
+    tab: UrlToolTab;
+    parseInput: string;
     mode: 'encode' | 'decode';
     input: string;
     scope: UrlCodecScope;
     plusSpace: boolean;
+    rfc3986: boolean;
+    lineMode: boolean;
+    previewSorted: boolean;
   };
   unicode?: {
     mode: 'encode' | 'decode';
@@ -158,6 +180,21 @@ export interface PanelDraftState {
     uppercase: boolean;
     hmacKey: string;
     compareInput: string;
+  };
+  jwt?: {
+    tab: JwtToolTab;
+    input: string;
+    signAlg: JwtHmacAlgorithm;
+    signHeader: string;
+    signPayload: string;
+    verifySecretB64: boolean;
+    signSecretB64: boolean;
+  };
+  crontab?: {
+    mode: CronMode;
+    input: string;
+    tz: string;
+    count: CronPreviewCount;
   };
 }
 
@@ -215,6 +252,9 @@ export type WebviewToExtensionMessage =
     }
   | { type: 'requestSelectionForQr' }
   | { type: 'requestEditorContentForJson' }
+  | { type: 'requestEditorContentForUrl'; tab: UrlToolTab }
+  | { type: 'requestEditorContentForJwt' }
+  | { type: 'requestEditorContentForCrontab' }
   | { type: 'openExternalUrl'; url: string };
 
 export function applySettingsDiffToDraft(
@@ -312,6 +352,17 @@ export function stripSecretsFromDraft(draft: PanelDraftState): PanelDraftState {
       hmacKey: '',
     };
   }
+  if (safe.jwt) {
+    const {
+      verifySecret: _vs,
+      signSecret: _ss,
+      ...cleanJwt
+    } = safe.jwt as NonNullable<PanelDraftState['jwt']> & {
+      verifySecret?: unknown;
+      signSecret?: unknown;
+    };
+    safe.jwt = cleanJwt;
+  }
   return safe;
 }
 
@@ -355,7 +406,13 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
   if (safe.urlEnc) {
     safe.urlEnc = {
       ...safe.urlEnc,
-      input: capPersistedText(safe.urlEnc.input),
+      input:
+        typeof safe.urlEnc.input === 'string'
+          ? capPersistedText(stripCredentialsFromUrlText(safe.urlEnc.input))
+          : safe.urlEnc.input,
+      ...(typeof safe.urlEnc.parseInput === 'string'
+        ? { parseInput: capPersistedText(stripCredentialsFromUrlText(safe.urlEnc.parseInput)) }
+        : {}),
     };
   }
   if (safe.unicode) {
@@ -376,6 +433,21 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
       ...safe.sha,
       input: capPersistedText(safe.sha.input),
       compareInput: capPersistedText(safe.sha.compareInput),
+    };
+  }
+  if (safe.jwt) {
+    safe.jwt = {
+      ...safe.jwt,
+      // Never persist real JWT Bearer tokens to disk (globalState / webview.setState)
+      input: '',
+      signHeader: capPersistedText(safe.jwt.signHeader),
+      signPayload: capPersistedText(safe.jwt.signPayload),
+    };
+  }
+  if (safe.crontab) {
+    safe.crontab = {
+      ...safe.crontab,
+      input: capPersistedText(safe.crontab.input),
     };
   }
   return safe;

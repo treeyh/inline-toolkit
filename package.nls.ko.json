@@ -12,9 +12,9 @@
   "config.ui.language": "Inline Toolkit UI 및 호버 미리보기 표시 언어입니다.",
   "config.ui.showCopyToast": "복사 또는 삽입 후 알림 토스트를 표시합니다.",
   "config.panel.defaultLocation": "단축키나 명령으로 패널을 열 때의 기본 위치입니다.",
-  "config.smartDetect.mode": "선택 영역 또는 클립보드에서 타임스탬프/UUID가 감지될 때의 동작 모드입니다.",
+  "config.smartDetect.mode": "선택 영역이나 클립보드에서 타임스탬프, UUID, JWT 또는 Crontab 표현식이 감지되었을 때의 동작 방식입니다.",
   "config.smartDetect.readClipboard": "패널을 열 때 스마트 감지를 위해 시스템 클립보드 읽기를 허용합니다.",
-  "config.hover.enabled": "타임스탬프 및 UUID v7 코드 호버 미리보기를 활성화합니다.",
+  "config.hover.enabled": "타임스탬프, UUID v7, JWT 토큰 및 Crontab 표현식의 코드 호버 미리보기를 활성화합니다.",
   "config.hover.detectTimestamp": "호버 시 10/13/16/19자리 타임스탬프를 감지합니다.",
   "config.hover.detectUuidV7": "호버 시 UUID v7을 감지하여 내장된 생성 시각을 표시합니다.",
   "config.hover.timestampYearRange": "오탐 방지를 위한 유효 UTC 연도 범위 [최소연도, 최대연도]입니다.",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode 이스케이프 → JSON",
   "command.json.sortByKey": "Inline Toolkit: JSON 키 정렬",
   "command.json.validate": "Inline Toolkit: JSON 검증",
-  "command.json.openInPanel": "Inline Toolkit: JSON 패널에서 열기"
+  "command.json.openInPanel": "Inline Toolkit: JSON 패널에서 열기",
+  "config.hover.detectJwt": "코드 호버 시 JWT 토큰 감지를 활성화하여 클레임과 만료 시각을 미리 봅니다.",
+  "config.hover.detectCrontab": "코드 호버 시 Crontab 표현식 감지를 활성화하여 의미 해석과 다음 실행 시각을 미리 봅니다."
 }

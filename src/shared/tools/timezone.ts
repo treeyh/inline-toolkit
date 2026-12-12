@@ -370,16 +370,22 @@ export function wallClockToUtcDate(parts: WallClockParts, timeZone: string): Dat
 }
 
 export function formatInZone(date: Date, timeZone: string, includeMs = false): string {
+  if (!date || Number.isNaN(date.getTime())) {
+    return '--';
+  }
   try {
     const p = extractDateParts(date, timeZone);
     const ms = includeMs ? '.' + String(date.getMilliseconds()).padStart(3, '0') : '';
     return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}${ms}`;
   } catch {
-    return date.toISOString();
+    return Number.isNaN(date.getTime()) ? '--' : date.toISOString();
   }
 }
 
 export function formatDateWithPattern(date: Date, timeZone: string, pattern: string): string {
+  if (!date || Number.isNaN(date.getTime())) {
+    return '--';
+  }
   try {
     const p = extractDateParts(date, timeZone);
     const ms = String(date.getMilliseconds()).padStart(3, '0');
@@ -392,7 +398,7 @@ export function formatDateWithPattern(date: Date, timeZone: string, pattern: str
       .replace(/ss/g, p.second)
       .replace(/SSS/g, ms);
   } catch {
-    return date.toISOString();
+    return Number.isNaN(date.getTime()) ? '--' : date.toISOString();
   }
 }
 

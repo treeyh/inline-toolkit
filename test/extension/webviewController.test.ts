@@ -655,6 +655,126 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     controllerBlank.dispose();
   });
 
+  it('handles requestEditorContentForUrl using selection first, single-line doc fallback, or warning when unavailable', async () => {
+    // Case 1: Selected URL text -> posts openUrl action with requested tab
+    const c1 = createController('https://github.com/treeyh/inline-toolkit/?a=1');
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    c1.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: {
+        type: 'openUrl',
+        value: 'https://github.com/treeyh/inline-toolkit/?a=1',
+        tab: 'parse',
+      },
+    });
+    c1.dispose();
+
+    // Case 2: No selection, single-line editor content -> falls back to trimmed document
+    const c2 = createController(null, '  https://github.com/treeyh/inline-toolkit/  ');
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    c2.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    h2.posted.length = 0;
+
+    h2.receive({ type: 'requestEditorContentForUrl', tab: 'codec' });
+    await vi.waitFor(() => expect(h2.posted).toHaveLength(1));
+    expect(h2.posted[0]).toEqual({
+      type: 'action',
+      action: {
+        type: 'openUrl',
+        value: 'https://github.com/treeyh/inline-toolkit/',
+        tab: 'codec',
+      },
+    });
+    c2.dispose();
+
+    // Case 3: No selection, multi-line source file -> warns instead of dumping code file
+    const c3 = createController(null, 'const a = 1;\nconst b = 2;\n');
+    const { viewOrPanel: v3, harness: h3 } = createFakeWebview();
+    c3.resolveWebviewView(v3 as never);
+    h3.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h3.posted.some((m) => m.type === 'init')).toBe(true));
+    h3.posted.length = 0;
+
+    h3.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
+    expect(h3.posted).toHaveLength(0);
+    c3.dispose();
+
+    // Case 4: No selection, oversized single-line doc (>4096 chars, e.g. minified bundle) -> warns
+    const c4 = createController(null, `https://github.com/${'a'.repeat(4100)}`);
+    const { viewOrPanel: v4, harness: h4 } = createFakeWebview();
+    c4.resolveWebviewView(v4 as never);
+    h4.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h4.posted.some((m) => m.type === 'init')).toBe(true));
+    h4.posted.length = 0;
+
+    h4.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(2));
+    expect(h4.posted).toHaveLength(0);
+    c4.dispose();
+
+    // Case 5: Whitespace-only editor doc -> warns
+    const c5 = createController(null, '   \t  ');
+    const { viewOrPanel: v5, harness: h5 } = createFakeWebview();
+    c5.resolveWebviewView(v5 as never);
+    h5.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h5.posted.some((m) => m.type === 'init')).toBe(true));
+    h5.posted.length = 0;
+
+    h5.receive({ type: 'requestEditorContentForUrl', tab: 'codec' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(3));
+    expect(h5.posted).toHaveLength(0);
+    c5.dispose();
+  });
+
+  it('never persists plaintext URL credentials to globalState across sidebar reload', async () => {
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+
+    sidebar.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'url-enc',
+        urlEnc: {
+          tab: 'parse',
+          parseInput: 'postgres://admin:ProdSecret99@db.internal:5432/orders?ssl=1',
+          mode: 'encode',
+          input: 'https://user:Token88@api.internal/v1',
+          scope: 'component',
+          plusSpace: false,
+          rfc3986: false,
+          lineMode: false,
+          previewSorted: false,
+        },
+      },
+    });
+
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+
+    const reloaded = sidebar.posted.find((m) => m.type === 'init');
+    const persistedUrl = reloaded && reloaded.type === 'init' ? reloaded.draft?.urlEnc : undefined;
+    expect(persistedUrl?.parseInput).toBe('postgres://db.internal:5432/orders?ssl=1');
+    expect(persistedUrl?.input).toBe('https://api.internal/v1');
+
+    controller.dispose();
+  });
+
   it('preserves >32KB JSON draft across sidebar <-> wide transfer without persisting huge buffers to disk', async () => {
     const hugeJson = `{"payload":"${'x'.repeat(40_000)}"}`;
     const controller = createController();
@@ -804,6 +924,113 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const init2 = sidebar.posted.find((m) => m.type === 'init');
     expect(init2 && init2.type === 'init' ? init2.draft?.json?.input : null).toBe('');
+
+    controller.dispose();
+  });
+
+  it('handles requestEditorContentForJwt and requestEditorContentForCrontab with selection, single-line fallback, or warning', async () => {
+    const jwtSample = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.sig';
+    const c1 = createController(jwtSample);
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    c1.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestEditorContentForJwt' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openJwt', value: jwtSample },
+    });
+    c1.dispose();
+
+    const c2 = createController(null, '  0 */6 * * 1-5  ');
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    c2.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    h2.posted.length = 0;
+
+    h2.receive({ type: 'requestEditorContentForCrontab' });
+    await vi.waitFor(() => expect(h2.posted).toHaveLength(1));
+    expect(h2.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openCrontab', value: '0 */6 * * 1-5' },
+    });
+    c2.dispose();
+
+    const c3 = createController(null, 'const a = 1;\nconst b = 2;\n');
+    const { viewOrPanel: v3, harness: h3 } = createFakeWebview();
+    c3.resolveWebviewView(v3 as never);
+    h3.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h3.posted.some((m) => m.type === 'init')).toBe(true));
+    h3.posted.length = 0;
+
+    h3.receive({ type: 'requestEditorContentForJwt' });
+    h3.receive({ type: 'requestEditorContentForCrontab' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(2));
+    expect(h3.posted).toHaveLength(0);
+    c3.dispose();
+  });
+
+  it('never persists real JWT Bearer tokens to globalState across reload while preserving them across sidebar <-> wide transfer', async () => {
+    const prodJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcm9kX2FkbWluIn0.liveSig';
+    const controller = createController();
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+
+    // Expand to wide with live JWT -> wide receives in-memory token
+    sidebar.receive({
+      type: 'expandToWide',
+      draft: {
+        activeTool: 'jwt',
+        jwt: {
+          tab: 'parse',
+          input: prodJwt,
+          signAlg: 'HS256',
+          signHeader: '{"alg":"HS256","typ":"JWT"}',
+          signPayload: '{}',
+          verifySecretB64: false,
+          signSecretB64: false,
+        },
+      },
+    });
+    await vi.waitFor(() => expect(harnesses.wide).not.toBeNull());
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+    const wideInit = wide.posted.find((m) => m.type === 'init');
+    expect(wideInit && wideInit.type === 'init' ? wideInit.draft?.jwt?.input : null).toBe(prodJwt);
+
+    // Syncing draft and reloading sidebar must NOT restore persisted JWT Bearer token from disk
+    wide.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'jwt',
+        jwt: {
+          tab: 'parse',
+          input: prodJwt,
+          signAlg: 'HS256',
+          signHeader: '{"alg":"HS256","typ":"JWT"}',
+          signPayload: '{}',
+          verifySecretB64: false,
+          signSecretB64: false,
+        },
+      },
+    });
+    wide.triggerDispose();
+
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const reloaded = sidebar.posted.find((m) => m.type === 'init');
+    expect(reloaded && reloaded.type === 'init' ? reloaded.draft?.jwt?.input : null).toBe('');
 
     controller.dispose();
   });

@@ -512,6 +512,45 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         break;
       }
 
+      case 'requestEditorContentForUrl': {
+        const candidate = this.getSelectedOrSingleLineEditorText(4096);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openUrl', value: candidate, tab: message.tab },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'requestEditorContentForJwt': {
+        const candidate = this.getSelectedOrSingleLineEditorText(8192);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openJwt', value: candidate },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'requestEditorContentForCrontab': {
+        const candidate = this.getSelectedOrSingleLineEditorText(256);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openCrontab', value: candidate },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
       case 'openExternalUrl': {
         if (isValidHttpUrl(message.url)) {
           await vscode.env.openExternal(vscode.Uri.parse(message.url));
@@ -519,6 +558,24 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         break;
       }
     }
+  }
+
+  private getSelectedOrSingleLineEditorText(maxLen: number): string | null {
+    const selected = this.editorTracker.getSelectedText();
+    if (selected) {
+      return selected;
+    }
+    const full = this.editorTracker.getSelectedOrFullText();
+    const trimmed = full?.trim() ?? '';
+    if (
+      trimmed.length > 0 &&
+      trimmed.length <= maxLen &&
+      !trimmed.includes('\n') &&
+      !trimmed.includes('\r')
+    ) {
+      return trimmed;
+    }
+    return null;
   }
 
   private getHtmlForWebview(webview: vscode.Webview): string {

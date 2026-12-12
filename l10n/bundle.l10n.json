@@ -44,5 +44,12 @@
   "json.errInvalidDoc": "Document content is not valid JSON: {0}",
   "json.errTransformInvalid": "{0} failed: content is not valid JSON",
   "json.errUnescapeNotString": "Content is valid JSON, but not an escaped JSON string",
-  "json.errUnescapeInvalid": "Content is not a valid escaped JSON string"
+  "json.errUnescapeInvalid": "Content is not a valid escaped JSON string",
+  "hover.jwtTitle": "JWT Token Preview",
+  "hover.jwtValid": "Valid · {0}",
+  "hover.jwtExpired": "Expired · {0}",
+  "hover.copyPayload": "Copy Payload",
+  "hover.cronTitle": "Crontab Schedule",
+  "hover.cronNext": "Next Runs",
+  "hover.copyHuman": "Copy Meaning"
 }

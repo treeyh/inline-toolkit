@@ -179,6 +179,14 @@ export function activate(context: vscode.ExtensionContext): void {
           await webviewController.openPanel({ type: 'openTimestamp', value: args.value });
         } else if (args.kind === 'uuid') {
           await webviewController.openPanel({ type: 'openUuidParse', value: args.value });
+        } else if (args.kind === 'jwt') {
+          await webviewController.openPanel({ type: 'openJwt', value: args.value });
+        } else if (args.kind === 'crontab') {
+          await webviewController.openPanel({
+            type: 'openCrontab',
+            value: args.value,
+            ...(args.mode ? { mode: args.mode } : {}),
+          });
         }
       }
     )

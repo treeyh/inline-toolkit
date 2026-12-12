@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildDemoJwtToken } from '../../src/shared/tools/jwt.js';
 import { detectSmartInput } from '../../src/shared/tools/smartDetect.js';
 
 describe('smartDetect utilities', () => {
@@ -37,5 +38,32 @@ describe('smartDetect utilities', () => {
     });
     expect(detectSmartInput('const a = 1;')).toBeNull();
     expect(detectSmartInput('1764310700\n1764310701')).toBeNull();
+  });
+
+  it('detects JWT tokens (raw, quoted, or Bearer-prefixed) and Crontab expressions without false positives', () => {
+    const jwt = buildDemoJwtToken(0, 1_764_310_700);
+    expect(detectSmartInput(jwt)).toEqual({ kind: 'jwt', value: jwt });
+    expect(detectSmartInput(`"Bearer ${jwt}"`)).toEqual({
+      kind: 'jwt',
+      value: `Bearer ${jwt}`,
+    });
+
+    expect(detectSmartInput("'0 */6 * * 1-5'")).toEqual({
+      kind: 'crontab',
+      value: '0 */6 * * 1-5',
+    });
+    expect(detectSmartInput('"0 15 10 * * MON-FRI"')).toEqual({
+      kind: 'crontab',
+      value: '0 15 10 * * MON-FRI',
+    });
+    expect(detectSmartInput('@daily')).toEqual({
+      kind: 'crontab',
+      value: '@daily',
+    });
+
+    // Must NOT false-positive on plain digits or prose
+    expect(detectSmartInput('1 2 3 4 5')).toBeNull();
+    expect(detectSmartInput('ops@daily.com')).toBeNull();
+    expect(detectSmartInput('foo.bar.baz')).toBeNull();
   });
 });

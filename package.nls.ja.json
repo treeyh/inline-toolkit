@@ -12,9 +12,9 @@
   "config.ui.language": "Inline Toolkit の UI およびホバープレビューの表示言語。",
   "config.ui.showCopyToast": "コピーまたは挿入後に通知トーストを表示します。",
   "config.panel.defaultLocation": "ショートカットやコマンドでパネルを開く際の既定の位置。",
-  "config.smartDetect.mode": "選択範囲やクリップボードからタイムスタンプ/UUID を検出した際の動作モード。",
+  "config.smartDetect.mode": "選択範囲またはクリップボードからタイムスタンプ・UUID・JWT・Crontab 式を検出した際の動作を設定します。",
   "config.smartDetect.readClipboard": "パネル起動時にスマート検出のためクリップボード読み取りを許可します。",
-  "config.hover.enabled": "タイムスタンプと UUID v7 のコードホバープレビューを有効にします。",
+  "config.hover.enabled": "タイムスタンプ、UUID v7、JWT トークン、Crontab 式のコードホバープレビューを有効にします。",
   "config.hover.detectTimestamp": "ホバー時に 10/13/16/19 桁のタイムスタンプを検出します。",
   "config.hover.detectUuidV7": "ホバー時に UUID v7 を検出し埋め込み時刻を表示します。",
   "config.hover.timestampYearRange": "誤検出防止のための有効な UTC 年範囲 [最小年, 最大年]。",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode エスケープを JSON へ復元",
   "command.json.sortByKey": "Inline Toolkit: JSON をキー順でソート",
   "command.json.validate": "Inline Toolkit: JSON を検証",
-  "command.json.openInPanel": "Inline Toolkit: JSON パネルで開く"
+  "command.json.openInPanel": "Inline Toolkit: JSON パネルで開く",
+  "config.hover.detectJwt": "コードホバー時の JWT トークン検出を有効にし、クレームと有効期限をプレビューします。",
+  "config.hover.detectCrontab": "コードホバー時の Crontab 式検出を有効にし、実行ルールの説明と次回実行時刻をプレビューします。"
 }

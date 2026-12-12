@@ -54,6 +54,12 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
         aliases: 'url uri encodeuricomponent decodeuricomponent percent query 编码 解码',
       },
       {
+        id: 'jwt',
+        mvp: true,
+        aliases:
+          'jwt jws token bearer hs256 hs384 hs512 rs256 es256 claim exp iat header payload signature 令牌 鉴权 验签',
+      },
+      {
         id: 'unicode',
         mvp: true,
         aliases: 'utf8 utf16 codepoint escape emoji \\u 码点 碼位 编码 解码',
@@ -83,7 +89,13 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
   },
   {
     key: 'cat.url',
-    items: [{ id: 'url-parse', mvp: false }],
+    items: [
+      {
+        id: 'url-parse',
+        mvp: true,
+        aliases: 'url parse query params host origin path hash spa builder 解析 参数 路径 构建 パース 파싱',
+      },
+    ],
   },
   {
     key: 'cat.math',
@@ -98,7 +110,12 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
   {
     key: 'cat.other',
     items: [
-      { id: 'crontab', mvp: false },
+      {
+        id: 'crontab',
+        mvp: true,
+        aliases:
+          'cron crontab schedule job timer quartz spring k8s 定时任务 周期 计划任务 表达式 スケジュール 크론',
+      },
       { id: 'unit', mvp: false },
       { id: 'serialize', mvp: false },
       { id: 'fx', mvp: false },
@@ -142,7 +159,11 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingSearchEntry[] = [
   { elId: 'set-item-show-toast', key: 'inlineToolkit.ui.showCopyToast', nameKey: 'set.showToast' },
   { elId: 'set-item-panel-loc', key: 'inlineToolkit.panel.defaultLocation', nameKey: 'set.defaultLocation' },
   { elId: 'set-item-hover-enabled', key: 'inlineToolkit.hover.enabled', nameKey: 'set.hoverEnabled' },
-  { elId: 'set-item-hover-detectors', key: 'inlineToolkit.hover.detectTimestamp inlineToolkit.hover.detectUuidV7', nameKey: 'set.detectors' },
+  {
+    elId: 'set-item-hover-detectors',
+    key: 'inlineToolkit.hover.detectTimestamp inlineToolkit.hover.detectUuidV7 inlineToolkit.hover.detectJwt inlineToolkit.hover.detectCrontab',
+    nameKey: 'set.detectors',
+  },
   { elId: 'set-item-hover-year', key: 'inlineToolkit.hover.timestampYearRange', nameKey: 'set.yearRange' },
   { elId: 'set-item-hover-exclude', key: 'inlineToolkit.hover.excludeLanguages', nameKey: 'set.excludeLanguages' },
   { elId: 'set-item-fav-tz', key: 'inlineToolkit.time.favoriteTimezones', nameKey: 'set.favTz' },

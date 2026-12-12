@@ -255,7 +255,7 @@
       <div id="set-item-hover-detectors" class="space-y-1.5 pt-2 border-t border-vsc-border rounded p-0.5">
         <div class="font-medium text-vsc-fg">{i18n.t('set.detectors')}</div>
         <div class="font-mono text-[10px] opacity-70">
-          inlineToolkit.hover.detectTimestamp / detectUuidV7
+          inlineToolkit.hover.detectTimestamp / detectUuidV7 / detectJwt / detectCrontab
         </div>
         <div class="space-y-1 pt-1">
           <label class="flex items-center gap-1.5 cursor-pointer">
@@ -281,6 +281,30 @@
                 )}
             />
             <span>{i18n.t('set.detectUuidV7')}</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.hover.detectJwt}
+              onchange={(e) =>
+                onUpdateSetting(
+                  'hover.detectJwt',
+                  (e.currentTarget as HTMLInputElement).checked
+                )}
+            />
+            <span>{i18n.t('set.detectJwt')}</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.hover.detectCrontab}
+              onchange={(e) =>
+                onUpdateSetting(
+                  'hover.detectCrontab',
+                  (e.currentTarget as HTMLInputElement).checked
+                )}
+            />
+            <span>{i18n.t('set.detectCrontab')}</span>
           </label>
         </div>
       </div>

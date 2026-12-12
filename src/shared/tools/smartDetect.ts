@@ -1,8 +1,10 @@
+import { detectLikelyCronExpression } from './crontab.js';
+import { parseJwtToken } from './jwt.js';
 import { isYearInRange, parseTimestampInput } from './timestamp.js';
 import { parseUuid } from './uuid.js';
 
 export interface SmartDetectMatch {
-  kind: 'timestamp' | 'uuid';
+  kind: 'timestamp' | 'uuid' | 'jwt' | 'crontab';
   value: string;
 }
 
@@ -12,7 +14,8 @@ function unwrapQuotes(raw: string): string {
   const trimmed = raw.trim();
   if (
     (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('`') && trimmed.endsWith('`'))
   ) {
     return trimmed.slice(1, -1).trim();
   }
@@ -28,21 +31,40 @@ export function detectSmartInput(
   }
 
   const trimmed = unwrapQuotes(text);
-  if (!trimmed || trimmed.length > 64) {
+  if (!trimmed || trimmed.length > 8192) {
     return null;
   }
 
-  if (STRICT_TS_RE.test(trimmed)) {
-    const parsed = parseTimestampInput(trimmed, 'auto');
-    if (parsed && isYearInRange(parsed.date, yearRange)) {
-      return { kind: 'timestamp', value: trimmed };
+  if (trimmed.length <= 64) {
+    if (STRICT_TS_RE.test(trimmed)) {
+      const parsed = parseTimestampInput(trimmed, 'auto');
+      if (parsed && isYearInRange(parsed.date, yearRange)) {
+        return { kind: 'timestamp', value: trimmed };
+      }
+      return null;
     }
-    return null;
+
+    const uuid = parseUuid(trimmed);
+    if (uuid.valid) {
+      return { kind: 'uuid', value: trimmed };
+    }
   }
 
-  const uuid = parseUuid(trimmed);
-  if (uuid.valid) {
-    return { kind: 'uuid', value: trimmed };
+  if (trimmed.includes('.')) {
+    const jwt = parseJwtToken(trimmed);
+    if (
+      jwt.ok &&
+      (typeof jwt.header.alg === 'string' || typeof jwt.header.typ === 'string')
+    ) {
+      return { kind: 'jwt', value: trimmed };
+    }
+  }
+
+  if (trimmed.length <= 128) {
+    const cron = detectLikelyCronExpression(trimmed);
+    if (cron) {
+      return { kind: 'crontab', value: cron.normalized };
+    }
   }
 
   return null;
