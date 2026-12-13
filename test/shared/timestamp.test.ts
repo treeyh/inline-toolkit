@@ -61,6 +61,19 @@ describe('timestamp core utilities', () => {
     expect(negNs?.epochMs).toBe(-1);
     expect(negNs?.subMsNanos).toBe(999_999);
 
+    // Exact decimal parsing for fractional timestamps (no float64 nanosecond corruption or 1_000_000 ns overflow)
+    const fracNs = parseTimestampInput('1700000000.123456789', 's');
+    expect(fracNs?.epochMs).toBe(1700000000123);
+    expect(fracNs?.subMsNanos).toBe(456_789);
+
+    const fracCarry = parseTimestampInput('0.9999999', 'ms');
+    expect(fracCarry?.epochMs).toBe(1);
+    expect(fracCarry?.subMsNanos).toBe(0);
+
+    const negFrac = parseTimestampInput('-1.250001', 's');
+    expect(negFrac?.epochMs).toBe(-1251);
+    expect(negFrac?.subMsNanos).toBe(999_000);
+
     expect(parseTimestampInput('not-a-timestamp', 'auto')).toBeNull();
     expect(parseTimestampInput('', 'auto')).toBeNull();
   });
@@ -119,6 +132,10 @@ describe('timestamp core utilities', () => {
 
     const relZh = formatRelativeAndWeekday(twoHoursAgo, 'zh-cn', now);
     expect(relZh).toContain('2小时前');
+
+    // Invalid IANA timezone must gracefully fall back instead of throwing RangeError
+    expect(() => formatRelativeAndWeekday(twoHoursAgo, 'en', now, 'Invalid/Zone')).not.toThrow();
+    expect(formatRelativeAndWeekday(twoHoursAgo, 'en', now, 'Invalid/Zone')).toContain('2 hours ago');
 
     expect(isYearInRange(new Date('2026-11-28T00:00:00Z'), [2000, 2100])).toBe(true);
     expect(isYearInRange(new Date(9876543210 * 1000), [2000, 2100])).toBe(false);

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PanelDraftState } from '@shared/protocol';
   import type { UuidQuoteStyle } from '@shared/settings';
-  import { formatInZone, getSystemTimezone } from '@shared/tools/timezone';
+  import { formatInZone, getSystemTimezone } from '@shared/timezoneCore';
   import { generateUuidBatch, generateUuidV7, parseUuid } from '@shared/tools/uuid';
   import { i18n } from '../lib/i18n.svelte';
 
@@ -248,7 +248,7 @@
       {:else}
         <div class="vsc-card p-2.5 space-y-2 text-xs">
           <div class="flex items-center justify-between">
-            <span class="text-emerald-400 font-medium">{i18n.t('uuid.valid')}</span>
+            <span class="text-vsc-success font-medium">{i18n.t('uuid.valid')}</span>
             <span class="px-1.5 py-0.5 rounded font-mono text-[11px] bg-vsc-badge-bg text-vsc-badge-fg">
               v{parsedResult.version}
             </span>

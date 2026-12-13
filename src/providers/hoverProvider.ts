@@ -120,20 +120,27 @@ export class InlineToolkitHoverProvider implements vscode.HoverProvider {
         md.appendMarkdown(`- **★ ${name} (${off})**: \`${formatted}\`\n`);
       }
 
-      const replaceArgs: HoverReplaceArgs = {
-        uri: document.uri.toString(),
-        startLine: position.line,
-        startChar: match.startCol,
-        endLine: position.line,
-        endChar: match.endCol,
-        expectedRaw: match.raw,
-        replacement: buildIsoReplacementText(isoUtc, match.isQuoted),
-      };
       const openArgs: HoverOpenPanelArgs = { kind: 'timestamp', value: match.raw };
-
+      const isReadOnlyScheme = document.uri.scheme === 'git';
       const links = [
         buildHoverCommandLink(`$(copy) ${formatHostMessage(locale, 'hover.copyLocal')}`, HOVER_COMMAND_COPY, localFormatted),
-        buildHoverCommandLink(`$(replace) ${formatHostMessage(locale, 'hover.replaceIso')}`, HOVER_COMMAND_REPLACE_ISO, replaceArgs),
+        ...(isReadOnlyScheme
+          ? []
+          : [
+              buildHoverCommandLink(
+                `$(replace) ${formatHostMessage(locale, 'hover.replaceIso')}`,
+                HOVER_COMMAND_REPLACE_ISO,
+                {
+                  uri: document.uri.toString(),
+                  startLine: position.line,
+                  startChar: match.startCol,
+                  endLine: position.line,
+                  endChar: match.endCol,
+                  expectedRaw: match.raw,
+                  replacement: buildIsoReplacementText(isoUtc, match.isQuoted),
+                } satisfies HoverReplaceArgs
+              ),
+            ]),
         buildHoverCommandLink(`$(link-external) ${formatHostMessage(locale, 'hover.openPanel')}`, HOVER_COMMAND_OPEN_PANEL, openArgs),
       ];
       md.appendMarkdown(`\n---\n${links.join('  ·  ')}`);

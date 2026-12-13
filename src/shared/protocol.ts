@@ -11,7 +11,8 @@ import type { JwtHmacAlgorithm } from './tools/jwt.js';
 import type { QrErrorCorrection, QrSizePx } from './tools/qrcode.js';
 import type { TimestampInputUnit } from './tools/timestamp.js';
 import type { UnicodeFormat } from './tools/unicode.js';
-import { stripCredentialsFromUrlText, type UrlCodecScope } from './tools/urlCodec.js';
+import type { UrlCodecScope } from './tools/urlCodec.js';
+import { stripCredentialsFromUrlText } from './urlRedact.js';
 
 export type ToolId =
   | 'timestamp'
@@ -184,6 +185,7 @@ export interface PanelDraftState {
   jwt?: {
     tab: JwtToolTab;
     input: string;
+    demoDismissed?: boolean;
     signAlg: JwtHmacAlgorithm;
     signHeader: string;
     signPayload: string;
@@ -317,6 +319,24 @@ export function applySettingsDiffToDraft(
 }
 
 export const MAX_PERSISTED_TEXT_LENGTH = 32_768;
+export const MAX_SESSION_TEXT_LENGTH = 512_000;
+
+export function normalizeHexColor(hex: unknown, fallback = '#000000'): string {
+  if (typeof hex !== 'string') {
+    return fallback;
+  }
+  const trimmed = hex.trim();
+  const shortMatch = /^#?([0-9a-fA-F]{3})$/.exec(trimmed);
+  if (shortMatch) {
+    const [r, g, b] = shortMatch[1]!.toLowerCase().split('');
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  const fullMatch = /^#?([0-9a-fA-F]{6})$/.exec(trimmed);
+  if (fullMatch) {
+    return `#${fullMatch[1]!.toLowerCase()}`;
+  }
+  return fallback;
+}
 
 export function isValidHttpUrl(candidate: string): boolean {
   if (!/^https?:\/\/\S+$/i.test(candidate)) {
@@ -330,8 +350,16 @@ export function isValidHttpUrl(candidate: string): boolean {
   }
 }
 
+function capText(value: string, limit: number): string {
+  return value.length > limit ? '' : value;
+}
+
 function capPersistedText(value: string): string {
-  return value.length > MAX_PERSISTED_TEXT_LENGTH ? '' : value;
+  return capText(value, MAX_PERSISTED_TEXT_LENGTH);
+}
+
+function capSessionText(value: string): string {
+  return capText(value, MAX_SESSION_TEXT_LENGTH);
 }
 
 /**
@@ -367,6 +395,93 @@ export function stripSecretsFromDraft(draft: PanelDraftState): PanelDraftState {
 }
 
 /**
+ * Sanitizes draft state kept in Extension Host RAM for the active window session:
+ * strips all HMAC/JWT secrets, normalizes QR colors, and caps individual buffers at 512 KB,
+ * while preserving active working JWT tokens, URL edits, and 32KB..512KB buffers across
+ * sidebar/tab hide-and-show reloads. Never written to disk.
+ */
+export function sanitizeDraftForSession(draft: PanelDraftState): PanelDraftState {
+  const safe: PanelDraftState = stripSecretsFromDraft(draft);
+  if (safe.timestamp) {
+    safe.timestamp = {
+      ...safe.timestamp,
+      tsInput: capSessionText(safe.timestamp.tsInput),
+      dateInput: capSessionText(safe.timestamp.dateInput),
+    };
+  }
+  if (safe.uuid) {
+    safe.uuid = {
+      ...safe.uuid,
+      parseInput: capSessionText(safe.uuid.parseInput),
+    };
+  }
+  if (safe.qrcode) {
+    safe.qrcode = {
+      ...safe.qrcode,
+      input: capSessionText(safe.qrcode.input),
+      fgColor: normalizeHexColor(safe.qrcode.fgColor, '#000000'),
+      bgColor: normalizeHexColor(safe.qrcode.bgColor, '#ffffff'),
+    };
+  }
+  if (safe.json) {
+    safe.json = {
+      ...safe.json,
+      input: capSessionText(safe.json.input),
+    };
+  }
+  if (safe.base64) {
+    safe.base64 = {
+      ...safe.base64,
+      input: capSessionText(safe.base64.input),
+    };
+  }
+  if (safe.urlEnc) {
+    safe.urlEnc = {
+      ...safe.urlEnc,
+      input: typeof safe.urlEnc.input === 'string' ? capSessionText(safe.urlEnc.input) : safe.urlEnc.input,
+      ...(typeof safe.urlEnc.parseInput === 'string'
+        ? { parseInput: capSessionText(safe.urlEnc.parseInput) }
+        : {}),
+    };
+  }
+  if (safe.unicode) {
+    safe.unicode = {
+      ...safe.unicode,
+      input: capSessionText(safe.unicode.input),
+    };
+  }
+  if (safe.md5) {
+    safe.md5 = {
+      ...safe.md5,
+      input: capSessionText(safe.md5.input),
+      compareInput: capSessionText(safe.md5.compareInput),
+    };
+  }
+  if (safe.sha) {
+    safe.sha = {
+      ...safe.sha,
+      input: capSessionText(safe.sha.input),
+      compareInput: capSessionText(safe.sha.compareInput),
+    };
+  }
+  if (safe.jwt) {
+    safe.jwt = {
+      ...safe.jwt,
+      input: capSessionText(safe.jwt.input),
+      signHeader: capSessionText(safe.jwt.signHeader),
+      signPayload: capSessionText(safe.jwt.signPayload),
+    };
+  }
+  if (safe.crontab) {
+    safe.crontab = {
+      ...safe.crontab,
+      input: capSessionText(safe.crontab.input),
+    };
+  }
+  return safe;
+}
+
+/**
  * Removes sensitive secrets (such as HMAC keys) and drops oversized free-text buffers
  * before writing draft state to Webview state or VS Code globalState on disk.
  */
@@ -389,6 +504,8 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.qrcode = {
       ...safe.qrcode,
       input: capPersistedText(safe.qrcode.input),
+      fgColor: normalizeHexColor(safe.qrcode.fgColor, '#000000'),
+      bgColor: normalizeHexColor(safe.qrcode.bgColor, '#ffffff'),
     };
   }
   if (safe.json) {
@@ -436,12 +553,13 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     };
   }
   if (safe.jwt) {
+    const { demoDismissed: _dd, ...persistedJwt } = safe.jwt;
     safe.jwt = {
-      ...safe.jwt,
+      ...persistedJwt,
       // Never persist real JWT Bearer tokens to disk (globalState / webview.setState)
       input: '',
-      signHeader: capPersistedText(safe.jwt.signHeader),
-      signPayload: capPersistedText(safe.jwt.signPayload),
+      signHeader: capPersistedText(persistedJwt.signHeader),
+      signPayload: capPersistedText(persistedJwt.signPayload),
     };
   }
   if (safe.crontab) {

@@ -223,6 +223,20 @@ export function toValidJwtDate(val: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const JWT_MS_TIMESTAMP_THRESHOLD = 1e11;
+const JWT_TIME_CLAIM_KEYS = ['exp', 'iat', 'nbf'] as const;
+
+export function findMillisecondJwtClaims(payload: Record<string, unknown>): string[] {
+  const suspect: string[] = [];
+  for (const key of JWT_TIME_CLAIM_KEYS) {
+    const val = payload[key];
+    if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) > JWT_MS_TIMESTAMP_THRESHOLD) {
+      suspect.push(key);
+    }
+  }
+  return suspect;
+}
+
 export function formatRelativeShort(
   date: Date | null,
   locale: SupportedLocale,
@@ -331,4 +345,36 @@ export function buildDemoJwtToken(idx: number, nowSec = Math.floor(Date.now() / 
     utf8Encoder.encode(JSON.stringify({ sub: 'guest_001', admin: true, iat: nowSec - 60 }))
   );
   return `Authorization: Bearer ${h64}.${p64}.`;
+}
+
+export type JwtInitialMountAction =
+  | 'wait'
+  | 'seedDemo'
+  | 'keepEmpty'
+  | 'useDemoSecret'
+  | 'clearSecret';
+
+export interface JwtInitialMountInput {
+  hostInitialized: boolean;
+  externalOpenSeq: number;
+  currentInput: string;
+  demoDismissed?: boolean;
+}
+
+export function isVerifiedByDemoJwtSecret(raw: string): boolean {
+  const parsed = parseJwtToken(raw);
+  return parsed.ok && verifyJwtSignature(parsed, JWT_DEMO_SECRET, false).status === 'valid';
+}
+
+export function resolveJwtInitialMount(params: JwtInitialMountInput): JwtInitialMountAction {
+  if (!params.hostInitialized) {
+    return 'wait';
+  }
+  if (params.externalOpenSeq !== 0) {
+    return 'clearSecret';
+  }
+  if (!params.currentInput.trim()) {
+    return params.demoDismissed ? 'keepEmpty' : 'seedDemo';
+  }
+  return isVerifiedByDemoJwtSecret(params.currentInput) ? 'useDemoSecret' : 'clearSecret';
 }

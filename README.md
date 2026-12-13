@@ -33,6 +33,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **UUID v7**: Hover over RFC 9562 UUID v7 literals to decode the embedded creation timestamp (Local time, UTC ISO 8601, millisecond epoch) with a one-click **Inspect in Panel** link.
 - **JWT Tokens**: Hover over JWT strings (`header.payload.signature`) to inspect algorithm (`alg`), `sub`, and `exp` with live validity/expiration status, plus one-click **Copy Payload** and **Open Panel** actions.
 - **Crontab Expressions**: Hover over 5-field (Linux/K8s), 6-field (Spring/Quartz), or `@daily` / `@hourly` macro Cron schedules to view a localized human-readable summary and the next 3 trigger times, with **Copy Meaning** and **Open Panel** actions.
+- **Git Diff Read-Only Support**: Hover previews also work in Git Diff panes (`git:` scheme) while automatically omitting write actions such as **Replace ISO**.
 
 ### 2. Quick Commands & Multi-Cursor Insertion
 | Command | Command ID | Default Keybinding | Description |
@@ -71,7 +72,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **Charset & Entropy**: Uppercase, lowercase, digits, editable custom symbols, optional ambiguous-character filter (`0, O, 1, l, I`), and live entropy (`bits`) strength meter.
 
 #### QR Code Generator & Reader (`qrcode`)
-- **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder, and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
+- **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder (including **WPA3 / SAE**), and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
 - **Offline Reader (`jsqr`)**: Decode QR codes locally via clipboard paste (`Ctrl/Cmd+V`), drag-and-drop, file picker, or Data URL with **Invert Preprocessing** for light-on-dark QR codes, bounding polygon preview, and smart content classification (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### JSON Toolkit (`json`)
@@ -84,14 +85,20 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - UTF-8 safe encode/decode with **URL-Safe (`-_`)**, **Omit `=` Padding**, **Line-by-Line** mode, `⇅` swap, byte-length counter, and one-click `data:text/plain;charset=utf-8;base64,...` copy.
 
 #### URL Parser / Builder & Codec (`url-parse`, `url-enc`)
+
+![URL Parser / Builder & Interactive Query Parameters](./media/demos/url-toolkit.png)
 - **URL Parse / Build**: Edit protocol, host, port, path, and hash live with an interactive **Query Parameters** table (A→Z sort, JSON import/export, flag params, nested URL drill-down, SPA hash-route params, and automatic credential redaction when persisted).
 - **URL Encode / Decode**: Switch between **`encodeURIComponent`** and **`encodeURI`** scopes, toggle **RFC 3986** strict mode, form-style `+` space handling, **Multi-layer Decode**, `⇅` swap, and inspect parsed **Query Parameters** with A→Z sorting, per-value copy, and **Copy JSON**.
 
 #### JWT Inspector & Signer (`jwt`)
-- **Offline Parse & Verify**: Auto-strips `Bearer ` prefixes, displays 3-color segment highlighting, flags security risks (`alg: none`, missing `exp`), links standard claims (`exp`, `iat`, `nbf`, `jti`, `sub`) to Timestamp / UUID / JSON panels, and verifies **HS256 / HS384 / HS512** signatures locally (with Base64 secret support; secrets and raw tokens are never persisted to disk).
+
+![JWT Inspector — 3-Color Segments, Claims & Offline HS256 Verification](./media/demos/jwt-inspector.png)
+- **Offline Parse & Verify**: Auto-strips `Bearer ` prefixes, displays 3-color segment highlighting, flags security & claim risks (`alg: none`, missing `exp`, millisecond-level `exp`/`iat`/`nbf` timestamps), links standard claims (`exp`, `iat`, `nbf`, `jti`, `sub`) to Timestamp / UUID / JSON panels, and verifies **HS256 / HS384 / HS512** signatures locally (with Base64 secret support; secrets and raw tokens are never persisted to disk).
 - **Sign / Build Mode**: Craft and sign HS256 / HS384 / HS512 tokens locally with quick expiration presets (`+15m`, `+1h`, `+24h`, `+7d`).
 
 #### Crontab Parser & Next Runs (`crontab`)
+
+![Crontab Parser — 5/6-Field Grid, Human Summary & Favorite Timezone Runs](./media/demos/crontab-parser.png)
 - **5-Field, 6-Field & Macros**: Supports standard 5-field (Linux / K8s), 6-field with seconds (Spring / Quartz), and `@daily` / `@hourly` / `@weekly` macros with bidirectional field boxes and common presets.
 - **Human Summary & DST-Accurate Schedule**: Generates 9-language human-readable explanations, calculates the next `5 / 10 / 20` trigger times accurately across DST transitions in any IANA timezone, and compares them across your `★` Favorite Timezones.
 
@@ -196,6 +203,7 @@ To test locally in VS Code after building, launch an Extension Development Host 
 
 - **Zero network requests**: Inline Toolkit makes no external HTTP/WebSocket calls and bundles all assets locally.
 - **Clipboard access**: Only reads the system clipboard when opening the panel **and** `inlineToolkit.smartDetect.readClipboard` is enabled (`true` by default; disable anytime in Settings).
+- **Memory-only sensitive state**: HMAC keys and JWT secrets remain strictly in Webview memory; active JWT tokens, URL credentials, and oversized (`>32 KB`) working buffers stay in Extension Host RAM for the current session only and are never written to disk (`globalState` / `webview.setState`).
 
 ---
 

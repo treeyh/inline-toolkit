@@ -446,6 +446,7 @@
   "jwt.expNotBefore": "⏳ 아직 유효하지 않음 · {rel}",
   "jwt.warnAlgNone": "⚠ 서명 없는 JWT (alg: \"none\") — 검증되지 않은 토큰을 신뢰하지 마세요.",
   "jwt.warnNoExp": "ℹ 만료 클레임(exp)이 없습니다.",
+  "jwt.warnMsClaim": "⚠ {claims} 값이 밀리초처럼 보입니다 — RFC 7519 NumericDate는 Unix 초 단위여야 합니다.",
   "jwt.verifyOk": "✓ 서명 검증 성공 ({alg})",
   "jwt.verifyFail": "✕ 서명 불일치",
   "jwt.verifyEnterSecret": "ℹ 서명을 검증하려면 시크릿을 입력하세요",

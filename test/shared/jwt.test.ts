@@ -6,9 +6,11 @@ import {
   buildDemoJwtToken,
   bytesToBase64Url,
   extractJwtClaims,
+  findMillisecondJwtClaims,
   formatRelativeShort,
   getJwtSecretBytes,
   parseJwtToken,
+  resolveJwtInitialMount,
   signJwtHmac,
   toValidJwtDate,
   verifyJwtSignature,
@@ -161,5 +163,74 @@ describe('JWT core engine (parse, verify, sign, claims)', () => {
     expect(d0.ok && d0.header.alg === 'HS256').toBe(true);
     expect(d1.ok && d1.header.alg === 'HS384').toBe(true);
     expect(d2.ok && d2.bearerStripped && d2.header.alg === 'none').toBe(true);
+  });
+
+  it('detects millisecond-like exp/iat/nbf NumericDate claims (> 1e11) while ignoring normal seconds', () => {
+    expect(findMillisecondJwtClaims({ exp: 1_764_310_700, iat: 1_764_310_000 })).toEqual([]);
+    expect(
+      findMillisecondJwtClaims({ exp: 1_764_310_700_000, iat: 1_764_310_000, nbf: 1_764_310_000_000 })
+    ).toEqual(['exp', 'nbf']);
+    expect(findMillisecondJwtClaims({ exp: '1764310700000', iat: Number.NaN })).toEqual([]);
+  });
+
+  it('defers JWT demo seeding until host init, respects user clear, and clears demo secret on real tokens', () => {
+    const demoTok = buildDemoJwtToken(0, 1_764_310_700);
+    const prodTok = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcm9kIn0.realSig';
+
+    // Must wait before host init arrives so disk-stripped empty input never overwrites RAM session JWT
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: false,
+        externalOpenSeq: 0,
+        currentInput: '',
+        demoDismissed: false,
+      })
+    ).toBe('wait');
+
+    // Fresh empty session after host init seeds demo token once
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: true,
+        externalOpenSeq: 0,
+        currentInput: '',
+        demoDismissed: false,
+      })
+    ).toBe('seedDemo');
+
+    // Explicitly cleared JWT stays empty across tab remounts / session reloads
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: true,
+        externalOpenSeq: 0,
+        currentInput: '',
+        demoDismissed: true,
+      })
+    ).toBe('keepEmpty');
+
+    // Authentic demo token keeps demo secret; real token or external open always clears secret
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: true,
+        externalOpenSeq: 0,
+        currentInput: demoTok,
+        demoDismissed: false,
+      })
+    ).toBe('useDemoSecret');
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: true,
+        externalOpenSeq: 0,
+        currentInput: prodTok,
+        demoDismissed: false,
+      })
+    ).toBe('clearSecret');
+    expect(
+      resolveJwtInitialMount({
+        hostInitialized: true,
+        externalOpenSeq: 1,
+        currentInput: demoTok,
+        demoDismissed: false,
+      })
+    ).toBe('clearSecret');
   });
 });

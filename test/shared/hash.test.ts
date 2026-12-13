@@ -8,6 +8,7 @@ import {
   getMd5Short16,
   HASH_ALGORITHMS,
   SHA_ALGORITHMS,
+  sha384Bytes,
   verifyHashDigest,
 } from '../../src/shared/tools/hash.js';
 
@@ -104,5 +105,18 @@ describe('hash and HMAC utilities (pure TS offline)', () => {
     ).toBe(true);
     const sha256 = computeHash('abc', 'sha256', { format: 'hex', uppercase: false });
     expect(verifyHashDigest(sha256.slice(8, 24), sha256, 'sha256', 'hex')).toBe(false);
+  });
+
+  it('computes SHA-384 and SHA-512 quickly on 1MB payloads and matches node:crypto', () => {
+    const mb1 = 'InlineToolkit-1MB-'.repeat(58_000); // ~1.04 MB
+    const mb1Bytes = new TextEncoder().encode(mb1);
+    const t0 = performance.now();
+    const sha512Actual = computeHash(mb1, 'sha512', { format: 'hex', uppercase: false });
+    const sha384Actual = formatHashBytes(sha384Bytes(mb1Bytes), 'hex', false);
+    const elapsedMs = performance.now() - t0;
+    expect(sha512Actual).toBe(createHash('sha512').update(mb1).digest('hex'));
+    expect(sha384Actual).toBe(createHash('sha384').update(mb1).digest('hex'));
+    // 32-bit hi/lo implementation should finish well under 500ms even on slower CI runners (BigInt took >1000ms for both)
+    expect(elapsedMs).toBeLessThan(500);
   });
 });

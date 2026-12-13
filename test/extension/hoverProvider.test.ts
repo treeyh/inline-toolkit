@@ -53,11 +53,11 @@ vi.mock('vscode', () => {
 
 import { InlineToolkitHoverProvider } from '../../src/providers/hoverProvider.js';
 
-function hoverAt(lineText: string, character: number) {
+function hoverAt(lineText: string, character: number, scheme = 'file') {
   const provider = new InlineToolkitHoverProvider();
   const doc = {
     languageId: 'typescript',
-    uri: { toString: () => 'file:///test.ts' },
+    uri: { scheme, toString: () => `${scheme}:///test.ts` },
     lineAt: () => ({ text: lineText }),
   };
   return provider.provideHover(doc as never, { line: 0, character } as never) as {
@@ -86,5 +86,18 @@ describe('InlineToolkitHoverProvider Markdown rendering safety', () => {
     expect(md).not.toContain('``');
     expect(md).toContain('{"id":1}');
     expect(md).toContain('{"ts":123}');
+  });
+
+  it('omits Replace ISO mutation link on read-only git diff documents while keeping preview, Copy, and Open Panel', () => {
+    const editableHover = hoverAt('const ts = 1764310700;', 14, 'file');
+    expect(editableHover).not.toBeNull();
+    expect(editableHover!.contents.value).toContain('inlineToolkit.hoverReplaceIso');
+
+    const gitHover = hoverAt('const ts = 1764310700;', 14, 'git');
+    expect(gitHover).not.toBeNull();
+    expect(gitHover!.contents.value).toContain('UTC (ISO)');
+    expect(gitHover!.contents.value).toContain('inlineToolkit.hoverCopy');
+    expect(gitHover!.contents.value).toContain('inlineToolkit.hoverOpenPanel');
+    expect(gitHover!.contents.value).not.toContain('inlineToolkit.hoverReplaceIso');
   });
 });

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   cloneForPostMessage,
   MAX_PERSISTED_TEXT_LENGTH,
+  MAX_SESSION_TEXT_LENGTH,
   sanitizeDraftForPersistence,
+  sanitizeDraftForSession,
   stripSecretsFromDraft,
   type PanelDraftState,
   type WebviewToExtensionMessage,
@@ -229,5 +231,79 @@ describe('protocol postMessage serialization safety', () => {
     expect(persisted.crontab?.mode).toBe(6);
     expect(persisted.crontab?.tz).toBe('Asia/Tokyo');
     expect(persisted.crontab?.count).toBe(10);
+  });
+
+  it('sanitizes QR colors on persistence and bounds in-memory session drafts without dropping active JWT or >32KB buffers', () => {
+    const midBuf = 'M'.repeat(40_000);
+    const giantBuf = 'G'.repeat(MAX_SESSION_TEXT_LENGTH + 100);
+    const liveJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIn0.liveSig';
+    const draft = {
+      activeTool: 'jwt',
+      qrcode: {
+        mode: 'gen',
+        input: 'hi',
+        ecl: 'M',
+        size: 256,
+        margin: 4,
+        fgColor: '" onload="alert(1)',
+        bgColor: '#fff',
+        readInvert: false,
+      },
+      json: { input: midBuf, op: 'prettify', indent: '2' },
+      base64: { mode: 'encode', input: giantBuf, urlSafe: false, noPad: false, lineMode: false },
+      sha: {
+        algo: 'sha256',
+        input: 'ok',
+        format: 'hex',
+        uppercase: false,
+        hmacKey: 'never-keep-secret',
+        compareInput: '',
+      },
+      jwt: {
+        tab: 'parse',
+        input: liveJwt,
+        signAlg: 'HS256',
+        signHeader: '{}',
+        signPayload: '{}',
+        verifySecretB64: false,
+        signSecretB64: false,
+        verifySecret: 'secret-verify',
+      },
+    } as unknown as PanelDraftState;
+
+    const persisted = sanitizeDraftForPersistence(draft);
+    expect(persisted.qrcode?.fgColor).toBe('#000000');
+    expect(persisted.qrcode?.bgColor).toBe('#ffffff');
+    expect(persisted.jwt?.input).toBe('');
+    expect(persisted.json?.input).toBe('');
+
+    const session = sanitizeDraftForSession(draft) as unknown as PanelDraftState & {
+      jwt?: Record<string, unknown>;
+    };
+    expect(session.jwt?.input).toBe(liveJwt);
+    expect(session.jwt?.verifySecret).toBeUndefined();
+    expect(session.sha?.hmacKey).toBe('');
+    expect(session.json?.input).toBe(midBuf);
+    expect(session.base64?.input).toBe('');
+    expect(session.qrcode?.fgColor).toBe('#000000');
+    expect(session.qrcode?.bgColor).toBe('#ffffff');
+
+    // demoDismissed stays in session RAM / view handoff but is dropped on disk persistence
+    const clearedJwtDraft: PanelDraftState = {
+      activeTool: 'jwt',
+      jwt: {
+        tab: 'parse',
+        input: '',
+        demoDismissed: true,
+        signAlg: 'HS256',
+        signHeader: '{}',
+        signPayload: '{}',
+        verifySecretB64: false,
+        signSecretB64: false,
+      },
+    };
+    expect(stripSecretsFromDraft(clearedJwtDraft).jwt?.demoDismissed).toBe(true);
+    expect(sanitizeDraftForSession(clearedJwtDraft).jwt?.demoDismissed).toBe(true);
+    expect(sanitizeDraftForPersistence(clearedJwtDraft).jwt?.demoDismissed).toBeUndefined();
   });
 });

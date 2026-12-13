@@ -33,6 +33,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **UUID v7**: Pasa el cursor sobre literales UUID v7 (RFC 9562) para decodificar la fecha de creación incrustada (hora local, UTC ISO 8601 y marca en ms) con acceso directo **Analizar en panel**.
 - **Tokens JWT**: Pasa el cursor sobre tokens JWT (`header.payload.signature`) para ver el algoritmo (`alg`), `sub`, `exp` y su estado de vigencia/caducidad, con acciones rápidas **Copiar Payload** y **Abrir panel**.
 - **Expresiones Crontab**: Pasa el cursor sobre expresiones Cron de 5 campos (Linux/K8s), 6 campos (Spring/Quartz) o macros (`@daily`, `@hourly`) para ver la descripción legible y las próximas 3 ejecuciones, con **Copiar descripción** y **Abrir panel**.
+- **Soporte de solo lectura en Git Diff**: Las vistas previas Hover también funcionan en paneles Git Diff (esquema `git:`), omitiendo automáticamente acciones de escritura como **Reemplazar ISO**.
 
 ### 2. Comandos rápidos e inserción multicursor
 | Comando | ID de comando | Atajo predeterminado | Descripción |
@@ -71,7 +72,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Caracteres y entropía**: Mayúsculas, minúsculas, dígitos, conjunto editable de símbolos especiales, filtro opcional de caracteres ambiguos (`0, O, 1, l, I`) y medidor de entropía (`bits`) en tiempo real.
 
 #### Generador y lector QR (`qrcode`)
-- **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
+- **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi (incl. **WPA3 / SAE**) y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
 - **Lectura sin conexión (`jsqr`)**: Decodifica códigos QR localmente pegando capturas (`Ctrl/Cmd+V`), arrastrando imágenes, eligiendo archivos o pegando Data URL, con preprocesamiento invertido, polígono de detección y clasificación inteligente (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### Herramienta JSON (`json`)
@@ -84,14 +85,20 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - Codificación/decodificación UTF-8 con **URL-Safe (`-_`)**, **sin relleno `=`**, **modo línea por línea**, intercambio `⇅` y exportación rápida a `Data URL`.
 
 #### Analizador / Constructor y Codec URL (`url-parse`, `url-enc`)
+
+![Analizador / Constructor URL y tabla interactiva de parámetros Query](./media/demos/url-toolkit.png)
 - **Analizar / Construir URL**: Edición bidireccional en vivo de protocolo, host, puerto, ruta y hash con tabla interactiva de **parámetros Query** (ordenación A→Z, importación/exportación JSON, flags, análisis de URLs anidadas, parámetros de ruta hash SPA y anonimización automática de credenciales al persistir).
 - **Codificar / Decodificar URL**: Alterna entre **`encodeURIComponent`** y **`encodeURI`**, modo estricto **RFC 3986**, modo `+` para espacios, **decodificación multicapa**, intercambio `⇅` y vista previa de **parámetros Query** con orden A→Z, copia por valor y **Copiar JSON**.
 
 #### Inspector y Firmador JWT (`jwt`)
-- **Análisis y verificación sin conexión**: Elimina automáticamente el prefijo `Bearer `, resalta las 3 partes por color, alerta sobre riesgos (`alg: none`, ausencia de `exp`), enlaza claims estándar (`exp`, `iat`, `nbf`, `jti`, `sub`) hacia Marca temporal / UUID / JSON y verifica firmas **HS256 / HS384 / HS512** localmente (con soporte Base64; ni los secretos ni los tokens se guardan en disco).
+
+![Inspector JWT — segmentos en 3 colores, claims y verificación HS256 offline](./media/demos/jwt-inspector.png)
+- **Análisis y verificación sin conexión**: Elimina automáticamente el prefijo `Bearer `, resalta las 3 partes por color, alerta sobre riesgos (`alg: none`, ausencia de `exp`, timestamps en milisegundos en `exp`/`iat`/`nbf`), enlaza claims estándar (`exp`, `iat`, `nbf`, `jti`, `sub`) hacia Marca temporal / UUID / JSON y verifica firmas **HS256 / HS384 / HS512** localmente (con soporte Base64; ni los secretos ni los tokens se guardan en disco).
 - **Modo Firmar / Construir**: Crea y firma tokens HS256 / HS384 / HS512 offline con atajos rápidos de expiración (`+15m`, `+1h`, `+24h`, `+7d`).
 
 #### Analizador Crontab y Próximas Ejecuciones (`crontab`)
+
+![Analizador Crontab — cuadrícula 5/6 campos, resumen legible y zonas favoritas](./media/demos/crontab-parser.png)
 - **5 campos, 6 campos y macros**: Compatible con expresiones de 5 campos (Linux / K8s), 6 campos con segundos (Spring / Quartz) y macros (`@daily`, `@hourly`, `@weekly`) con campos editables bidireccionales y plantillas frecuentes.
 - **Resumen legible y cálculo exacto con DST**: Descripción natural en 9 idiomas, cálculo preciso de las próximas `5 / 10 / 20` ejecuciones respetando cambios de horario de verano (DST) en cualquier zona IANA y comparación en tus zonas `★` favoritas.
 
@@ -196,6 +203,7 @@ Tras compilar, ejecuta `code --extensionDevelopmentPath=.` desde la raíz del pr
 
 - **Cero solicitudes de red**: Inline Toolkit no realiza llamadas HTTP/WebSocket externas y empaqueta todos sus recursos localmente.
 - **Acceso al portapapeles**: Solo lee el portapapeles del sistema al abrir el panel **y** cuando `inlineToolkit.smartDetect.readClipboard` está activado (`true` por defecto; desactívalo en cualquier momento en Ajustes).
+- **Estado sensible solo en memoria**: Las claves HMAC y secretos JWT permanecen exclusivamente en memoria del Webview; los tokens JWT activos, credenciales URL y textos grandes (`>32 KB`) solo se conservan en RAM del Extension Host durante la sesión actual y nunca se escriben en disco.
 
 ---
 

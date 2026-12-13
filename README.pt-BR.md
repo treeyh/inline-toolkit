@@ -29,6 +29,7 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 - **UUID v7**: passe o mouse sobre UUIDs v7 RFC 9562 para decodificar o timestamp embutido com link **Inspecionar no painel**.
 - **Tokens JWT**: passe o mouse sobre tokens JWT para visualizar `alg`, `sub`, `exp` e o status de expiração com ações **Copiar Payload** e **Abrir painel**.
 - **Expressões Crontab**: passe o mouse sobre expressões Cron de 5/6 campos ou macros (`@daily`, `@hourly`) para ver o resumo localizado e as próximas 3 execuções com **Copiar resumo** e **Abrir painel**.
+- **Suporte somente leitura no Git Diff**: as prévias Hover também funcionam em visualizações Git Diff (esquema `git:`), omitindo automaticamente ações de edição como **Substituir ISO**.
 
 ### 2. Comandos rápidos e inserção multicursor
 | Comando | ID do comando | Atalho padrão | Descrição |
@@ -50,15 +51,23 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 - **Fuso horário (`timezone`)**: comparação em toda a base IANA, busca em 9 idiomas e sincronização `★` com Configurações e Hover.
 - **UUID (`uuid`)**: geração em lote (`1–100`) v4 / v7 (RFC 9562) e análise/validação com decodificação de timestamp v7.
 - **Senha (`password`)**: geração CSPRNG sem viés (`1–4096`), múltiplas candidatas (`1 / 5 / 10 / 20`), símbolos personalizados e medidor de entropia (`bits`).
-- **QR Code (`qrcode`)**: gerador ISO/IEC 18004 offline (PNG, SVG, Data URL, Arte Unicode, Wi-Fi, contraste WCAG) e leitor offline (`jsqr`) com colar (`Ctrl/Cmd+V`), arrastar e inversão de cores.
+- **QR Code (`qrcode`)**: gerador ISO/IEC 18004 offline (PNG, SVG, Data URL, Arte Unicode, Wi-Fi incl. **WPA3 / SAE**, contraste WCAG) e leitor offline (`jsqr`) com colar (`Ctrl/Cmd+V`), arrastar e inversão de cores.
 
 ![Ferramenta JSON — menu de contexto com fallback automático e painel amplo](./media/demos/json-toolkit.gif)
 
 - **Ferramenta JSON (`json`)**: entrada dupla (submenu de contexto `Inline Toolkit: JSON` com seleção prioritária + fallback automático para o documento inteiro, e painel lateral/amplo de altura total) com 8 operações offline (formatar, minificar, ordenar chaves, validar, escapar, desescapar, JSON ↔ Unicode em linha única) e alerta de inteiros grandes.
 - **Base64 (`base64`)**: codificação/decodificação UTF-8, URL-Safe (`-_`), sem `=`, linha por linha e cópia de `Data URL`.
 - **URL Analisador e Codec (`url-parse`, `url-enc`)**: edição bidirecional de componentes de URL, tabela de parâmetros Query (ordenação A→Z, importar/exportar JSON, URLs aninhadas, hash SPA, ocultação de credenciais) e codificação/decodificação `encodeURIComponent` / `encodeURI` / RFC 3986 / multicamadas.
-- **JWT (`jwt`)**: inspeção e assinatura offline (`HS256 / HS384 / HS512`, remoção automática de `Bearer `, alertas `alg: none` / `exp`, atalhos para Timestamp/UUID/JSON, segredos apenas em memória).
+
+![Analisador / Construtor de URL e parâmetros Query interativos](./media/demos/url-toolkit.png)
+
+- **JWT (`jwt`)**: inspeção e assinatura offline (`HS256 / HS384 / HS512`, remoção automática de `Bearer `, alertas `alg: none` / `exp` / timestamps em milissegundos, atalhos para Timestamp/UUID/JSON, segredos apenas em memória).
+
+![Inspetor JWT — segmentos em 3 cores, claims e verificação HS256 offline](./media/demos/jwt-inspector.png)
+
 - **Crontab (`crontab`)**: expressões de 5 campos (Linux/K8s), 6 campos (Spring/Quartz) e macros (`@daily`, etc.), descrição em 9 idiomas, próximas `5 / 10 / 20` execuções com precisão DST em qualquer fuso IANA e comparação nos fusos favoritos `★`.
+
+![Analisador Crontab — grade 5/6 campos, resumo e fusos favoritos](./media/demos/crontab-parser.png)
 - **Unicode (`unicode`)**: conversão `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entidades HTML `&#xXXXX;` / `&#DDDD;` e inspetor de pontos de código / UTF-8.
 - **Hash e HMAC (`md5`, `sha`)**: cálculo local de MD5 (32 / 16 car.), SHA-1 / SHA-256 / SHA-512, saída Hex / Base64, HMAC opcional e comparação em tempo real.
 
@@ -101,6 +110,7 @@ Todas as configurações ficam sob o namespace `inlineToolkit.*` e podem ser edi
 
 - **Zero requisições de rede**: o Inline Toolkit não realiza chamadas HTTP/WebSocket externas e empacota todos os recursos localmente.
 - **Acesso à área de transferência**: lê a área de transferência apenas ao abrir o painel **e** quando `inlineToolkit.smartDetect.readClipboard` estiver ativado (`true` por padrão; desativável a qualquer momento nas Configurações).
+- **Dados sensíveis apenas em memória**: chaves HMAC e segredos JWT permanecem na memória do Webview; tokens JWT ativos, credenciais de URL e buffers grandes (`>32 KB`) ficam apenas na RAM da sessão atual e nunca são gravados em disco.
 
 ---
 

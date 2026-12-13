@@ -446,6 +446,7 @@
   "jwt.expNotBefore": "⏳ 未発効 · {rel}",
   "jwt.warnAlgNone": "⚠ 未署名 JWT (alg: \"none\") — 本番環境では未検証トークンを信頼しないでください。",
   "jwt.warnNoExp": "ℹ 有効期限 (exp) が未設定です。",
+  "jwt.warnMsClaim": "⚠ {claims} がミリ秒の可能性があります — RFC 7519 NumericDate は Unix 秒が必要です。",
   "jwt.verifyOk": "✓ 署名を検証しました ({alg})",
   "jwt.verifyFail": "✕ 署名が一致しません",
   "jwt.verifyEnterSecret": "ℹ シークレットを入力して検証",

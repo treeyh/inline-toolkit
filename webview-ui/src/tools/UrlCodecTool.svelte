@@ -196,9 +196,9 @@
   const statusMeta = $derived.by(() => {
     switch (parseMode) {
       case 'full':
-        return { key: 'urlp.modeFull', cls: 'text-emerald-400' };
+        return { key: 'urlp.modeFull', cls: 'text-vsc-success' };
       case 'autoProto':
-        return { key: 'urlp.modeAutoProto', cls: 'text-amber-400' };
+        return { key: 'urlp.modeAutoProto', cls: 'text-vsc-warn' };
       case 'relative':
         return { key: 'urlp.modeRelative', cls: 'text-vsc-accent' };
       case 'queryOnly':
@@ -506,7 +506,7 @@
         <!-- Left Column: Raw URL Input, Banners/Warnings, Editable Components -->
         <div class="space-y-2.5 min-w-0">
           <div class="vsc-card p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
               <label for="urlp-input" class="text-xs font-medium truncate text-vsc-fg">
                 {i18n.t('urlp.inputLabel')}
               </label>
@@ -568,7 +568,7 @@
             {#if warningMessages.length > 0}
               <div class="space-y-1">
                 {#each warningMessages as msg, i (i)}
-                  <div class="px-2 py-1 rounded border border-amber-500/50 bg-amber-500/10 text-amber-400 text-[11px]">
+                  <div class="px-2 py-1 rounded vsc-banner-warn text-[11px]">
                     {msg}
                   </div>
                 {/each}
@@ -938,13 +938,14 @@
                 {#each hashRouteInfo.hashParams as item, idx (`${idx}-${item.key}`)}
                   {@const hashMatch = classifyUrlParamValue(item.value, yearRange)}
                   <div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded border border-vsc-border bg-vsc-sidebar text-[11px]">
-                    <div class="min-w-0 flex items-center gap-1 font-mono">
-                      <span class="font-medium shrink-0 text-vsc-accent">{item.key}</span>
+                    <div class="flex-1 min-w-0 flex items-center gap-1 font-mono">
                       {#if item.hasEquals || item.value !== ''}
-                        <span class="text-vsc-muted">=</span>
-                        <span class="truncate text-vsc-fg" title={item.value}>{item.value}</span>
+                        <span class="font-medium shrink-0 max-w-[55%] truncate text-vsc-accent" title={item.key}>{item.key}</span>
+                        <span class="text-vsc-muted shrink-0">=</span>
+                        <span class="min-w-0 truncate text-vsc-fg" title={item.value}>{item.value}</span>
                       {:else}
-                        <span class="text-[9px] px-1 rounded bg-vsc-btn-sec text-vsc-muted">
+                        <span class="font-medium truncate text-vsc-accent" title={item.key}>{item.key}</span>
+                        <span class="text-[9px] px-1 rounded shrink-0 bg-vsc-btn-sec text-vsc-muted">
                           {i18n.t('urlp.flagBadge')}
                         </span>
                       {/if}
@@ -1061,7 +1062,7 @@
         <!-- Left Column: Input & Options -->
         <div class="space-y-2.5 min-w-0">
           <div class="vsc-card p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
               <label for="urlc-input" class="text-xs font-medium truncate text-vsc-fg">
                 {i18n.t(isEncode ? 'urlc.inputPlain' : 'urlc.inputEncoded')}
               </label>
@@ -1147,11 +1148,14 @@
                 <span>{i18n.t('urlc.plusSpace')}</span>
               </label>
               <label
-                class="flex items-center gap-1.5 cursor-pointer"
+                class="flex items-center gap-1.5"
+                class:cursor-pointer={isEncode && draft.scope === 'component'}
+                class:cursor-not-allowed={!isEncode || draft.scope !== 'component'}
                 class:opacity-45={!isEncode || draft.scope !== 'component'}
               >
                 <input
                   type="checkbox"
+                  disabled={!isEncode || draft.scope !== 'component'}
                   checked={draft.rfc3986}
                   onchange={(e) =>
                     updateDraft({ rfc3986: (e.currentTarget as HTMLInputElement).checked })}
@@ -1275,13 +1279,14 @@
               <div class="space-y-1">
                 {#each shownCodecQueryParams as param, idx (`${idx}-${param.key}`)}
                   <div class="flex items-center justify-between gap-2 px-2 py-1 rounded border border-vsc-border bg-vsc-sidebar text-[11px]">
-                    <div class="min-w-0 flex items-center gap-1.5 font-mono">
-                      <span class="font-medium shrink-0 text-vsc-accent">{param.key}</span>
+                    <div class="flex-1 min-w-0 flex items-center gap-1.5 font-mono">
                       {#if param.hasEquals || param.value !== ''}
-                        <span class="text-vsc-muted">=</span>
-                        <span class="truncate text-vsc-fg" title={param.value}>{param.value}</span>
+                        <span class="font-medium shrink-0 max-w-[55%] truncate text-vsc-accent" title={param.key}>{param.key}</span>
+                        <span class="text-vsc-muted shrink-0">=</span>
+                        <span class="min-w-0 truncate text-vsc-fg" title={param.value}>{param.value}</span>
                       {:else}
-                        <span class="text-[9px] px-1 rounded bg-vsc-btn-sec text-vsc-muted">
+                        <span class="font-medium truncate text-vsc-accent" title={param.key}>{param.key}</span>
+                        <span class="text-[9px] px-1 rounded shrink-0 bg-vsc-btn-sec text-vsc-muted">
                           {i18n.t('urlp.flagBadge')}
                         </span>
                       {/if}

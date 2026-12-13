@@ -123,4 +123,17 @@ describe('unicode utilities', () => {
       utf8Hex: 'F0 9F 9A 80',
     });
   });
+
+  it('encodes large mixed ASCII/CJK text in codepoint nonAsciiOnly mode in linear time (no O(N^2) regex scan)', () => {
+    const bigMixed = 'a你'.repeat(25_000);
+    const t0 = performance.now();
+    const out = encodeUnicode(bigMixed, {
+      format: 'codepoint',
+      nonAsciiOnly: true,
+      uppercase: true,
+    });
+    const elapsedMs = performance.now() - t0;
+    expect(out.startsWith('a U+4F60 a U+4F60')).toBe(true);
+    expect(elapsedMs).toBeLessThan(300);
+  });
 });

@@ -446,6 +446,7 @@
   "jwt.expNotBefore": "⏳ Ще не активний · {rel}",
   "jwt.warnAlgNone": "⚠ Непідписаний JWT (alg: \"none\") — не довіряйте неперевіреним токенам.",
   "jwt.warnNoExp": "ℹ Відсутній claim exp — термін дії токена не обмежений.",
+  "jwt.warnMsClaim": "⚠ {claims} схоже на мілісекунди — за RFC 7519 NumericDate потрібні секунди Unix.",
   "jwt.verifyOk": "✓ Підпис підтверджено ({alg})",
   "jwt.verifyFail": "✕ Невірний підпис",
   "jwt.verifyEnterSecret": "ℹ Введіть секрет для перевірки підпису",

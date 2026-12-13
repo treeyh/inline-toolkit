@@ -98,13 +98,13 @@
   function strengthMeta(strength: PasswordStrengthInfo): { label: string; color: string } {
     switch (strength.level) {
       case 'veryStrong':
-        return { label: i18n.t('pwd.veryStrong'), color: '#10b981' };
+        return { label: i18n.t('pwd.veryStrong'), color: 'var(--color-vsc-success)' };
       case 'strong':
-        return { label: i18n.t('pwd.strong'), color: '#22c55e' };
+        return { label: i18n.t('pwd.strong'), color: 'var(--color-vsc-success)' };
       case 'fair':
-        return { label: i18n.t('pwd.fair'), color: '#f59e0b' };
+        return { label: i18n.t('pwd.fair'), color: 'var(--color-vsc-warn)' };
       case 'weak':
-        return { label: i18n.t('pwd.weak'), color: '#ef4444' };
+        return { label: i18n.t('pwd.weak'), color: 'var(--color-vsc-danger)' };
     }
   }
 

@@ -44,7 +44,42 @@
   let liveRunning = $state(true);
   let liveUnit = $state<TimestampQuickUnit>('ms');
   let liveMs = $state<number>(Date.now());
+  let relNowMs = $state<number>(Date.now());
+  let docHidden = $state<boolean>(typeof document !== 'undefined' ? document.hidden : false);
+  let winFocused = $state<boolean>(
+    typeof document !== 'undefined' && typeof document.hasFocus === 'function'
+      ? document.hasFocus()
+      : true
+  );
   let lastSettingUnit = $state<TimestampQuickUnit | null>(null);
+
+  $effect(() => {
+    const onVisibilityChange = () => {
+      docHidden = document.hidden;
+      if (!document.hidden) {
+        const now = Date.now();
+        if (liveRunning) liveMs = now;
+        relNowMs = now;
+      }
+    };
+    const onFocus = () => {
+      winFocused = true;
+      const now = Date.now();
+      if (liveRunning) liveMs = now;
+      relNowMs = now;
+    };
+    const onBlur = () => {
+      winFocused = false;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('blur', onBlur);
+    };
+  });
 
   $effect(() => {
     const incomingUnit = settings.time.defaultUnit;
@@ -55,12 +90,22 @@
   });
 
   $effect(() => {
-    if (!liveRunning) return;
+    if (!liveRunning || docHidden) return;
     liveMs = Date.now();
-    const interval = liveUnit === 'ms' ? 80 : 1000;
+    // Throttle ms ticker to 1Hz while visible in sidebar but unfocused, saving idle CPU/IPC overhead.
+    const interval = liveUnit === 'ms' ? (winFocused ? 80 : 1000) : 1000;
     const timer = window.setInterval(() => {
       liveMs = Date.now();
     }, interval);
+    return () => window.clearInterval(timer);
+  });
+
+  $effect(() => {
+    if (docHidden) return;
+    relNowMs = Date.now();
+    const timer = window.setInterval(() => {
+      relNowMs = Date.now();
+    }, 15_000);
     return () => window.clearInterval(timer);
   });
 
@@ -160,7 +205,7 @@
       },
       {
         title: i18n.t('ts.relative'),
-        value: formatRelativeAndWeekday(parsedTs.date, i18n.locale, Date.now(), targetIana),
+        value: formatRelativeAndWeekday(parsedTs.date, i18n.locale, relNowMs, targetIana),
         action: false,
       },
     ];
@@ -237,8 +282,8 @@
       <div class="flex items-center gap-1.5 min-w-0">
         <span
           class="w-1.5 h-1.5 rounded-full shrink-0"
-          class:bg-emerald-500={liveRunning}
-          class:bg-amber-500={!liveRunning}
+          class:bg-vsc-success={liveRunning}
+          class:bg-vsc-warn={!liveRunning}
         ></span>
         <span class="text-[11px] truncate text-vsc-muted">{i18n.t('ts.liveLabel')}</span>
       </div>

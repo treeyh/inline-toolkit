@@ -169,4 +169,28 @@ describe('shared JSON tool engine (json-toolkit parity)', () => {
     expect(transformParsedJsonValue('toUnicode', parsed)).toBe('{"b":1,"a":"\\u4f60\\u597d \\ud83d\\ude80"}');
     expect(transformParsedJsonValue('fromUnicode', parsed)).toBe('{"b":1,"a":"你好 🚀"}');
   });
+
+  it('handles deeply nested JSON in sortJsonByKey and inspectJsonStats without stack overflow', () => {
+    const safeDepth = 2000;
+    let deepObj: Record<string, unknown> = { z: 1, a: 2 };
+    for (let i = 0; i < safeDepth; i++) {
+      deepObj = { b: deepObj, a: i };
+    }
+    const stats = inspectJsonStats(deepObj);
+    expect(stats.depth).toBe(safeDepth + 1);
+    expect(stats.keys).toBe(safeDepth * 2 + 2);
+
+    const sortedStr = transformParsedJsonValue('sort', deepObj, 0);
+    expect(sortedStr.startsWith('{"a":1999,"b":{"a":1998')).toBe(true);
+    expect(sortedStr.includes('{"a":2,"z":1}')).toBe(true);
+
+    // Even beyond V8 JSON.stringify stack limit (6000 deep), inspectJsonStats still succeeds
+    // iteratively and transformParsedJsonValue converts RangeError into a typed JsonToolError
+    let extremeObj: Record<string, unknown> = { z: 1, a: 2 };
+    for (let i = 0; i < 6000; i++) {
+      extremeObj = { b: extremeObj, a: i };
+    }
+    expect(inspectJsonStats(extremeObj).depth).toBe(6001);
+    expect(() => transformParsedJsonValue('sort', extremeObj, 0)).toThrow(JsonToolError);
+  });
 });

@@ -179,7 +179,7 @@
 
   <!-- Starred Sync Tip -->
   <div class="text-[11px] px-2 py-1.5 rounded flex items-center gap-1.5 bg-vsc-hover border border-vsc-border text-vsc-fg">
-    <span class="shrink-0 text-amber-400">★</span>
+    <span class="shrink-0 text-vsc-star">★</span>
     <span class="leading-snug">{i18n.t('tz.favTip')}</span>
   </div>
 
@@ -189,7 +189,9 @@
       {#each draft.compareIds as tzId (tzId)}
         {@const starred = settings.time.favoriteTimezones.includes(tzId)}
         {@const formatted = formatInZone(validBaseUtcDate, tzId, false)}
-        {@const [dateStr, timeStr] = formatted.split(' ')}
+        {@const spaceIdx = formatted.indexOf(' ')}
+        {@const dateStr = spaceIdx >= 0 ? formatted.slice(0, spaceIdx) : ''}
+        {@const timeStr = spaceIdx >= 0 ? formatted.slice(spaceIdx + 1) : formatted}
         {@const offsetStr = formatUtcOffset(getTimezoneOffsetMinutes(validBaseUtcDate, tzId))}
         {@const dst = getDstStatus(validBaseUtcDate, tzId)}
       <div class="vsc-card p-2 space-y-1">
@@ -199,7 +201,7 @@
               type="button"
               onclick={() => toggleFavorite(tzId)}
               class="text-sm leading-none cursor-pointer shrink-0"
-              class:text-amber-400={starred}
+              class:text-vsc-star={starred}
               class:text-vsc-muted={!starred}
               title={tzId}
             >
@@ -227,7 +229,9 @@
         <div class="flex items-center justify-between gap-1.5">
           <div class="min-w-0 truncate">
             <span class="font-mono text-sm font-semibold text-vsc-fg">{timeStr}</span>
-            <span class="font-mono text-[11px] ml-1 text-vsc-muted">{dateStr}</span>
+            {#if dateStr}
+              <span class="font-mono text-[11px] ml-1 text-vsc-muted">{dateStr}</span>
+            {/if}
             {#if dst}
               <span class="ml-1 text-[9px] px-1 py-0.5 rounded bg-vsc-badge-bg text-vsc-badge-fg">
                 {i18n.t(dst === 'dst' ? 'tz.dst' : 'tz.std')}

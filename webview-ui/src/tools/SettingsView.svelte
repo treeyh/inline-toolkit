@@ -184,7 +184,7 @@
       <div id="set-item-read-clip" class="flex items-start justify-between gap-2 pt-2 border-t border-vsc-border rounded p-0.5">
         <div class="min-w-0">
           <div class="font-medium text-vsc-fg">{i18n.t('set.readClip')}</div>
-          <div class="font-mono text-[10px] opacity-70">inlineToolkit.smartDetect.readClipboard</div>
+          <div class="font-mono text-[10px] opacity-70 truncate">inlineToolkit.smartDetect.readClipboard</div>
         </div>
         <button
           type="button"
@@ -201,7 +201,7 @@
       <div id="set-item-show-toast" class="flex items-start justify-between gap-2 pt-2 border-t border-vsc-border rounded p-0.5">
         <div class="min-w-0">
           <div class="font-medium text-vsc-fg">{i18n.t('set.showToast')}</div>
-          <div class="font-mono text-[10px] opacity-70">inlineToolkit.ui.showCopyToast</div>
+          <div class="font-mono text-[10px] opacity-70 truncate">inlineToolkit.ui.showCopyToast</div>
         </div>
         <button
           type="button"
@@ -239,7 +239,7 @@
       <div id="set-item-hover-enabled" class="flex items-start justify-between gap-2 rounded p-0.5">
         <div class="min-w-0">
           <div class="font-medium text-vsc-fg">{i18n.t('set.hoverEnabled')}</div>
-          <div class="font-mono text-[10px] opacity-70">inlineToolkit.hover.enabled</div>
+          <div class="font-mono text-[10px] opacity-70 truncate">inlineToolkit.hover.enabled</div>
         </div>
         <button
           type="button"
@@ -362,7 +362,7 @@
           {:else}
             {#each settings.time.favoriteTimezones as tzId (tzId)}
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-vsc-hover border border-vsc-border text-vsc-fg">
-                <span class="text-amber-400">★</span>
+                <span class="text-vsc-star">★</span>
                 <span>{getTimezoneDisplayName(tzId, i18n.locale)}</span>
                 <button
                   type="button"

@@ -127,6 +127,15 @@ describe('qrcode core engine (100% offline ISO/IEC 18004)', () => {
     const lines = art.split('\n');
     expect(lines.length).toBe(Math.ceil((enc.size + 2) / 2));
     expect(art).toMatch(/[█▀▄ ]/);
+
+    // Malformed / injected colors must be sanitized to safe #rrggbb hex in SVG and contrast checks
+    const injectedSvg = buildQrSvg(enc, 128, 2, '" onload="alert(1)', '#fff');
+    expect(injectedSvg).not.toContain('onload=');
+    expect(injectedSvg).toContain('fill="#000000"');
+    expect(injectedSvg).toContain('fill="#ffffff"');
+
+    // Invalid 8-char hex must fall back cleanly instead of shifting R channel into G
+    expect(computeContrastInfo('#ff0000ff', '#ffffff')).toEqual({ ratio: 21, inverted: false });
   });
 
   it('builds and parses escaped Wi-Fi payloads, classifies QR content, and checks contrast', () => {

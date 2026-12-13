@@ -244,4 +244,30 @@ describe('editor JSON command handlers (selection-first + auto-fallback)', () =>
     expect(failedEdit.errors).toHaveLength(1);
     expect(failedEdit.infos).toHaveLength(0);
   });
+
+  it('does not read lazy fullText when a valid selection succeeds without fallback', async () => {
+    const fullTextGetter = vi.fn(() => '{"should":"not-read"}');
+    const target: JsonEditorTarget = {
+      hasSelection: true,
+      selectedText: '{"b":1,"a":2}',
+      get fullText() {
+        return fullTextGetter();
+      },
+      indent: 2,
+      replace: vi.fn(async () => true),
+    };
+    const handlers = createJsonCommandHandlers({
+      getLocale: () => 'en',
+      shouldShowToast: () => false,
+      getActiveEditor: () => target,
+      showInfo: vi.fn(),
+      showError: vi.fn(),
+      openInJsonPanel: vi.fn(async () => undefined),
+    });
+
+    await handlers[JSON_COMMAND_IDS.minify]();
+    await handlers[JSON_COMMAND_IDS.validate]();
+    await handlers[JSON_COMMAND_IDS.openInPanel]();
+    expect(fullTextGetter).not.toHaveBeenCalled();
+  });
 });

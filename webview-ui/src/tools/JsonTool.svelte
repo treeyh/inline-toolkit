@@ -138,26 +138,36 @@
       };
     }
 
-    if (draft.op === 'validate') {
-      const stats = inspectJsonStats(validation.value);
+    try {
+      if (draft.op === 'validate') {
+        const stats = inspectJsonStats(validation.value);
+        return {
+          output: transformParsedJsonValue('prettify', validation.value, indent),
+          errorText: '',
+          validDetailText: i18n.t('json.validDetail', {
+            type: stats.type,
+            keys: stats.keys,
+            depth: stats.depth,
+          }),
+          hintText: i18n.t('json.hintIndented', { indent: indentLabel }),
+        };
+      }
+
+      const output = transformParsedJsonValue(draft.op, validation.value, indent);
+      const hintText =
+        draft.op === 'prettify' || draft.op === 'sort'
+          ? i18n.t('json.hintIndented', { indent: indentLabel })
+          : i18n.t('json.hintSingleLine');
+      return { output, errorText: '', validDetailText: '', hintText };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
       return {
-        output: JSON.stringify(validation.value, null, indent),
-        errorText: '',
-        validDetailText: i18n.t('json.validDetail', {
-          type: stats.type,
-          keys: stats.keys,
-          depth: stats.depth,
-        }),
-        hintText: i18n.t('json.hintIndented', { indent: indentLabel }),
+        output: '',
+        errorText: i18n.t('json.errInvalid', { err: msg }),
+        validDetailText: '',
+        hintText: '',
       };
     }
-
-    const output = transformParsedJsonValue(draft.op, validation.value, indent);
-    const hintText =
-      draft.op === 'prettify' || draft.op === 'sort'
-        ? i18n.t('json.hintIndented', { indent: indentLabel })
-        : i18n.t('json.hintSingleLine');
-    return { output, errorText: '', validDetailText: '', hintText };
   });
 
   const outputBytes = $derived(getUtf8ByteLength(computed.output));
@@ -246,7 +256,7 @@
       class:min-h-0={isWide}
       class:h-full={isWide}
     >
-      <div class="flex items-center justify-between gap-1.5 shrink-0">
+      <div class="flex items-center justify-between gap-1.5 flex-wrap shrink-0">
         <label for="json-input" class="text-xs font-medium truncate text-vsc-fg">
           {i18n.t('json.inputLabel')}
         </label>
@@ -294,12 +304,12 @@
           <span class="font-medium truncate text-vsc-muted">—</span>
         {:else if draft.op === 'unescape'}
           {#if !computed.errorText}
-            <span class="font-medium truncate text-emerald-400">{i18n.t('json.validBadge')}</span>
+            <span class="font-medium truncate text-vsc-success">{i18n.t('json.validBadge')}</span>
           {:else}
             <span class="font-medium truncate text-vsc-error">{i18n.t('json.invalidBadge')}</span>
           {/if}
         {:else if validation?.valid}
-          <span class="font-medium truncate text-emerald-400">{i18n.t('json.validBadge')}</span>
+          <span class="font-medium truncate text-vsc-success">{i18n.t('json.validBadge')}</span>
         {:else if validation && validation.line && validation.col}
           <span class="font-medium truncate text-vsc-error">
             {i18n.t('json.invalidAt', { line: validation.line, col: validation.col })}
@@ -313,9 +323,7 @@
       </div>
 
       {#if showBigIntWarn}
-        <div
-          class="text-[11px] px-2 py-1 rounded border leading-snug shrink-0 border-amber-500/50 bg-amber-500/10 text-amber-400"
-        >
+        <div class="text-[11px] px-2 py-1 rounded leading-snug shrink-0 vsc-banner-warn">
           {i18n.t('json.bigIntWarn')}
         </div>
       {/if}
@@ -331,7 +339,7 @@
       class:min-h-0={isWide}
       class:h-full={isWide}
     >
-      <div class="flex items-center justify-between gap-1.5 shrink-0">
+      <div class="flex items-center justify-between gap-1.5 flex-wrap shrink-0">
         <div class="flex items-center gap-1.5 min-w-0">
           <span class="text-xs font-medium truncate text-vsc-fg">
             {i18n.t('json.outputLabel')}
@@ -378,7 +386,7 @@
       {/if}
 
       {#if computed.validDetailText}
-        <div class="p-2 rounded border border-emerald-500/45 bg-emerald-500/10 text-emerald-400 text-xs leading-relaxed shrink-0">
+        <div class="p-2 rounded vsc-banner-success text-xs leading-relaxed shrink-0">
           {computed.validDetailText}
         </div>
       {/if}

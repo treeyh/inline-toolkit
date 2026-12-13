@@ -10,6 +10,7 @@
     applySettingsDiffToDraft,
     resolveToolRoute,
     sanitizeDraftForPersistence,
+    sanitizeDraftForSession,
     stripSecretsFromDraft,
     type PanelAction,
     type PanelDraftState,
@@ -24,13 +25,12 @@
     type InlineToolkitSettings,
   } from '@shared/settings';
   import type { CronMode } from '@shared/tools/crontab';
-  import { buildDemoJwtToken } from '@shared/tools/jwt';
   import {
     formatInZone,
     getSystemTimezone,
     isValidIanaTimezone,
     LOCAL_TIMEZONE_SENTINEL,
-  } from '@shared/tools/timezone';
+  } from '@shared/timezoneCore';
   import { i18n } from './lib/i18n.svelte';
   import {
     onExtensionMessage,
@@ -177,7 +177,7 @@
       },
       jwt: {
         tab: 'parse',
-        input: buildDemoJwtToken(0, Math.floor(now.getTime() / 1000)),
+        input: '',
         signAlg: 'HS256',
         signHeader: JSON.stringify({ alg: 'HS256', typ: 'JWT' }, null, 2),
         signPayload: JSON.stringify(
@@ -209,8 +209,26 @@
   ): PanelDraftState {
     const fallback = createInitialDraft(baseSettings);
     if (!incoming) return fallback;
+    const mergedTimestamp = { ...fallback.timestamp!, ...incoming.timestamp };
+    if (
+      mergedTimestamp.targetTz !== LOCAL_TIMEZONE_SENTINEL &&
+      !isValidIanaTimezone(mergedTimestamp.targetTz)
+    ) {
+      mergedTimestamp.targetTz = LOCAL_TIMEZONE_SENTINEL;
+    }
+    if (
+      mergedTimestamp.sourceTz !== LOCAL_TIMEZONE_SENTINEL &&
+      !isValidIanaTimezone(mergedTimestamp.sourceTz)
+    ) {
+      mergedTimestamp.sourceTz = LOCAL_TIMEZONE_SENTINEL;
+    }
     const mergedTimezone = { ...fallback.timezone!, ...incoming.timezone };
-    mergedTimezone.compareIds = Array.from(new Set(mergedTimezone.compareIds));
+    if (!isValidIanaTimezone(mergedTimezone.baseZone)) {
+      mergedTimezone.baseZone = fallback.timezone!.baseZone;
+    }
+    mergedTimezone.compareIds = Array.from(
+      new Set(mergedTimezone.compareIds.filter((tz) => isValidIanaTimezone(tz)))
+    );
     const resolvedRoute = incoming.activeTool ? resolveToolRoute(incoming.activeTool) : null;
     const activeTool = resolvedRoute?.toolId ?? fallback.activeTool;
     const mergedSha = { ...fallback.sha!, ...incoming.sha };
@@ -234,7 +252,7 @@
     }
     return {
       activeTool,
-      timestamp: { ...fallback.timestamp!, ...incoming.timestamp },
+      timestamp: mergedTimestamp,
       timezone: mergedTimezone,
       uuid: { ...fallback.uuid!, ...incoming.uuid },
       password: { ...fallback.password!, ...incoming.password },
@@ -251,6 +269,7 @@
   }
 
   let viewMode = $state<ViewMode>('sidebar');
+  let hostInitialized = $state(false);
   let hostLanguage = $state<string>(navigator.language || 'en');
   let extensionVersion = $state<string>('');
   let settings = $state<InlineToolkitSettings>(createDefaultSettings());
@@ -298,11 +317,11 @@
     if (syncTimer !== undefined && pendingSyncDraft) {
       window.clearTimeout(syncTimer);
       syncTimer = undefined;
-      const safe = sanitizeDraftForPersistence(pendingSyncDraft);
+      const source = pendingSyncDraft;
       pendingSyncDraft = null;
-      writePersistedDraft(safe);
+      writePersistedDraft(sanitizeDraftForPersistence(source));
       if (!(viewMode === 'sidebar' && wideOpen)) {
-        postToExtension({ type: 'syncDraft', draft: safe });
+        postToExtension({ type: 'syncDraft', draft: sanitizeDraftForSession(source) });
       }
     }
   }
@@ -313,10 +332,10 @@
     if (syncTimer !== undefined) window.clearTimeout(syncTimer);
     syncTimer = window.setTimeout(() => {
       syncTimer = undefined;
-      const safe = sanitizeDraftForPersistence(pendingSyncDraft ?? next);
+      const source = pendingSyncDraft ?? next;
       pendingSyncDraft = null;
-      writePersistedDraft(safe);
-      postToExtension({ type: 'syncDraft', draft: safe });
+      writePersistedDraft(sanitizeDraftForPersistence(source));
+      postToExtension({ type: 'syncDraft', draft: sanitizeDraftForSession(source) });
     }, 180);
   }
 
@@ -395,6 +414,7 @@
           ...draft.jwt!,
           tab: 'parse',
           input: payload.value,
+          demoDismissed: false,
         },
       });
       void ensureToolLoaded('jwt');
@@ -475,6 +495,7 @@
           ...draft.jwt!,
           tab: 'parse',
           input: action.value,
+          demoDismissed: false,
         },
       });
       void ensureToolLoaded('jwt');
@@ -544,12 +565,14 @@
     const unsubscribe = onExtensionMessage((msg) => {
       switch (msg.type) {
         case 'init': {
+          clearSyncTimer();
           viewMode = msg.viewMode;
           hostLanguage = msg.hostLanguage;
           extensionVersion = msg.extensionVersion ?? '';
           settings = msg.settings;
           wideOpen = msg.wideOpen;
           draft = mergeDraft(msg.draft ?? readPersistedDraft(), msg.settings);
+          hostInitialized = true;
           writePersistedDraft(sanitizeDraftForPersistence(draft));
           void ensureToolLoaded(draft.activeTool);
           if (msg.viewMode === 'sidebar' && msg.wideOpen) {
@@ -728,7 +751,7 @@
 {:else}
   <div
     class="h-full w-full flex flex-col min-h-0 relative bg-vsc-sidebar"
-    class:max-w-4xl={isWide}
+    class:max-w-6xl={isWide}
     class:mx-auto={isWide}
     class:border-x={isWide}
     class:border-vsc-border={isWide}
@@ -1052,6 +1075,7 @@
           <ToolComp
             {settings}
             {isWide}
+            {hostInitialized}
             externalOpenSeq={jwtExternalOpenSeq}
             draft={draft.jwt!}
             onDraftChange={(next: NonNullable<PanelDraftState['jwt']>) =>
@@ -1167,7 +1191,7 @@
     <!-- 6. Footer -->
     <footer class="h-8 px-2.5 flex items-center justify-between border-t border-vsc-border text-[11px] shrink-0 gap-2 bg-vsc-sidebar">
       <div class="flex items-center gap-1.5 min-w-0 text-vsc-muted">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span class="w-2 h-2 rounded-full bg-vsc-success shrink-0"></span>
         <span class="truncate">{i18n.t('footer.offline')}</span>
         {#if extensionVersion}
           <span class="font-mono text-[10px] opacity-75 shrink-0">· v{extensionVersion}</span>

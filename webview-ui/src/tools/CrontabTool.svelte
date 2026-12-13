@@ -65,10 +65,17 @@
 
   $effect(() => {
     const intervalMs = draft.mode === 6 ? 1_000 : 5_000;
+    const onVis = () => {
+      if (!document.hidden) nowDate = new Date();
+    };
+    document.addEventListener('visibilitychange', onVis);
     const timer = window.setInterval(() => {
-      nowDate = new Date();
+      if (!document.hidden) nowDate = new Date();
     }, intervalMs);
-    return () => window.clearInterval(timer);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.clearInterval(timer);
+    };
   });
 
   function updateDraft(patch: Partial<CrontabDraft>): void {
@@ -471,17 +478,11 @@
         </div>
 
         {#if !parsed.empty && !parsed.ok}
-          <div
-            class="p-2 rounded border border-vsc-danger text-vsc-danger text-xs"
-            style="background-color: rgba(244, 135, 113, 0.12);"
-          >
+          <div class="p-2 rounded vsc-banner-danger text-xs">
             ✕ {i18n.t('cron.errSyntax', { detail: parsed.error ?? '' })}
           </div>
         {:else if parsed.ok && formattedRuns.length === 0}
-          <div
-            class="p-2 rounded border border-vsc-danger text-vsc-danger text-xs"
-            style="background-color: rgba(244, 135, 113, 0.12);"
-          >
+          <div class="p-2 rounded vsc-banner-danger text-xs">
             ✕ {i18n.t('cron.errNoMatch')}
           </div>
         {:else if formattedRuns.length > 0}

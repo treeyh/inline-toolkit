@@ -446,6 +446,7 @@
   "jwt.expNotBefore": "⏳ Ainda não ativo · {rel}",
   "jwt.warnAlgNone": "⚠ JWT sem assinatura (alg: \"none\") — nunca confie em tokens não verificados.",
   "jwt.warnNoExp": "ℹ Sem claim exp — o token não expira automaticamente.",
+  "jwt.warnMsClaim": "⚠ {claims} parece estar em milissegundos — RFC 7519 NumericDate exige segundos Unix.",
   "jwt.verifyOk": "✓ Assinatura verificada ({alg})",
   "jwt.verifyFail": "✕ Assinatura inválida",
   "jwt.verifyEnterSecret": "ℹ Informe o segredo para verificar",

@@ -90,21 +90,66 @@ function wrapIfBareObject(value: string): string {
 }
 
 function sortJsonValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortJsonValue);
+  if (value === null || typeof value !== 'object') {
+    return value;
   }
-  if (value !== null && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
+
+  const rootHolder: { result?: unknown } = {};
+  const stack: Array<{
+    source: unknown;
+    assign: (sortedVal: unknown) => void;
+  }> = [
+    {
+      source: value,
+      assign: (sortedVal) => {
+        rootHolder.result = sortedVal;
+      },
+    },
+  ];
+
+  while (stack.length > 0) {
+    const frame = stack.pop()!;
+    const current = frame.source;
+    if (current === null || typeof current !== 'object') {
+      frame.assign(current);
+      continue;
+    }
+    if (Array.isArray(current)) {
+      const out = new Array<unknown>(current.length);
+      frame.assign(out);
+      for (let i = current.length - 1; i >= 0; i--) {
+        const idx = i;
+        stack.push({
+          source: current[idx],
+          assign: (v) => {
+            out[idx] = v;
+          },
+        });
+      }
+      continue;
+    }
+    const record = current as Record<string, unknown>;
     const sorted = Object.create(null) as Record<string, unknown>;
+    frame.assign(sorted);
     const keys = Object.keys(record).sort((left, right) =>
       left < right ? -1 : left > right ? 1 : 0
     );
+    // Reserve sorted key order synchronously before children populate values
     for (const key of keys) {
-      sorted[key] = sortJsonValue(record[key]);
+      sorted[key] = undefined;
     }
-    return sorted;
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const key = keys[i]!;
+      stack.push({
+        source: record[key],
+        assign: (v) => {
+          sorted[key] = v;
+        },
+      });
+    }
   }
-  return value;
+
+  return rootHolder.result;
 }
 
 export function resolveJsonIndent(option: JsonIndentOption): number | '\t' {
@@ -123,21 +168,26 @@ export function transformParsedJsonValue(
   value: unknown,
   indent: string | number = 4
 ): string {
-  switch (op) {
-    case 'prettify':
-      return JSON.stringify(value, null, indent);
-    case 'minify':
-    case 'fromUnicode':
-      return JSON.stringify(value);
-    case 'sort':
-      return JSON.stringify(sortJsonValue(value), null, indent);
-    case 'escape':
-      return stripOuterQuotes(JSON.stringify(JSON.stringify(value)));
-    case 'toUnicode':
-      return JSON.stringify(value).replace(
-        /[^\x00-\x7F]/g,
-        (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`
-      );
+  try {
+    switch (op) {
+      case 'prettify':
+        return JSON.stringify(value, null, indent);
+      case 'minify':
+      case 'fromUnicode':
+        return JSON.stringify(value);
+      case 'sort':
+        return JSON.stringify(sortJsonValue(value), null, indent);
+      case 'escape':
+        return stripOuterQuotes(JSON.stringify(JSON.stringify(value)));
+      case 'toUnicode':
+        return JSON.stringify(value).replace(
+          /[^\x00-\x7F]/g,
+          (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`
+        );
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new JsonToolError('INVALID_JSON', message);
   }
 }
 
@@ -296,35 +346,6 @@ export function hasLargeInteger(input: string): boolean {
 }
 
 export function inspectJsonStats(value: unknown): JsonStats {
-  let keys = 0;
-
-  function walk(node: unknown, depth: number): number {
-    if (node === null || typeof node !== 'object') {
-      return depth - 1;
-    }
-    if (Array.isArray(node)) {
-      let maxDepth = depth;
-      for (const item of node) {
-        const d = walk(item, depth + 1);
-        if (d > maxDepth) {
-          maxDepth = d;
-        }
-      }
-      return maxDepth;
-    }
-    const objKeys = Object.keys(node);
-    keys += objKeys.length;
-    let maxDepth = depth;
-    const record = node as Record<string, unknown>;
-    for (const k of objKeys) {
-      const d = walk(record[k], depth + 1);
-      if (d > maxDepth) {
-        maxDepth = d;
-      }
-    }
-    return maxDepth;
-  }
-
   const type =
     value === null
       ? 'null'
@@ -333,7 +354,39 @@ export function inspectJsonStats(value: unknown): JsonStats {
         : typeof value === 'object'
           ? 'Object'
           : typeof value;
-  const depth = value !== null && typeof value === 'object' ? walk(value, 1) : 0;
 
-  return { type, keys, depth };
+  if (value === null || typeof value !== 'object') {
+    return { type, keys: 0, depth: 0 };
+  }
+
+  let keys = 0;
+  let maxDepth = 1;
+  const stack: Array<{ node: object; depth: number }> = [{ node: value, depth: 1 }];
+
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop()!;
+    if (depth > maxDepth) {
+      maxDepth = depth;
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const item = node[i];
+        if (item !== null && typeof item === 'object') {
+          stack.push({ node: item, depth: depth + 1 });
+        }
+      }
+    } else {
+      const record = node as Record<string, unknown>;
+      const objKeys = Object.keys(record);
+      keys += objKeys.length;
+      for (let i = 0; i < objKeys.length; i++) {
+        const child = record[objKeys[i]!];
+        if (child !== null && typeof child === 'object') {
+          stack.push({ node: child, depth: depth + 1 });
+        }
+      }
+    }
+  }
+
+  return { type, keys, depth: maxDepth };
 }

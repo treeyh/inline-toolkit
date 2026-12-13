@@ -446,6 +446,7 @@
   "jwt.expNotBefore": "⏳ 尚未生效 · {rel}",
   "jwt.warnAlgNone": "⚠ 未簽章 JWT (alg: \"none\") — 正式環境切勿信任未驗簽權杖。",
   "jwt.warnNoExp": "ℹ 缺少過期聲明 (exp) — 此權杖不會自動過期。",
+  "jwt.warnMsClaim": "⚠ {claims} 疑似傳入了毫秒時間戳 — RFC 7519 NumericDate 規範要求使用 Unix 秒。",
   "jwt.verifyOk": "✓ 簽章驗證通過 ({alg})",
   "jwt.verifyFail": "✕ 簽章不符",
   "jwt.verifyEnterSecret": "ℹ 輸入金鑰即可離線驗簽",

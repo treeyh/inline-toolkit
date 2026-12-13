@@ -33,6 +33,7 @@
 - **UUID v7 識別**：懸停於 RFC 9562 UUID v7 字串上，自動反解內嵌建立時間（本地時間、UTC ISO 8601、毫秒時間戳），支援一鍵 **於面板解析**。
 - **JWT 權杖識別**：懸停於 JWT 字串（`header.payload.signature`）上，即時預覽演算法（`alg`）、`sub`、`exp` 及有效/過期狀態，支援一鍵 **複製 Payload** 與 **於面板開啟**。
 - **Crontab 運算式識別**：懸停於 5 欄（Linux/K8s）、6 欄（Spring/Quartz）或 `@daily` / `@hourly` 等巨集 Cron 運算式上，顯示多語言自然語意與最近 3 次觸發時間，支援 **複製語意說明** 與 **於面板開啟**。
+- **Git Diff 唯讀檢視支援**：支援於 Git Diff 比對檢視（`git:` 方案）中懸停預覽時間戳、UUID v7、JWT 與 Crontab，並自動隱藏 **取代為 ISO** 等寫入操作。
 
 ### 2. 快捷命令與多游標插入
 | 命令名稱 | 命令 ID | 預設快捷鍵 | 說明 |
@@ -71,7 +72,7 @@
 - **字元集與熵值評估**：支援大寫、小寫、數字、自訂特殊符號集、排除易混淆字元（`0, O, 1, l, I`），即時計算資訊熵（bits）與強度進度條。
 
 #### QR 碼產生與讀取（`qrcode`）
-- **本地離線產生**：內建 ISO/IEC 18004 QR 碼編碼器（支援 `L / M / Q / H` 容錯、`128–1024 px`、邊距與配色及即時 WCAG 對比度檢查），支援 **讀取編輯器選取區**、Wi-Fi 範本建構器，並可 **儲存/複製 PNG、SVG、Data URL、Unicode 字元畫**。
+- **本地離線產生**：內建 ISO/IEC 18004 QR 碼編碼器（支援 `L / M / Q / H` 容錯、`128–1024 px`、邊距與配色及即時 WCAG 對比度檢查），支援 **讀取編輯器選取區**、Wi-Fi 範本建構器（含 **WPA3 / SAE**），並可 **儲存/複製 PNG、SVG、Data URL、Unicode 字元畫**。
 - **本地離線讀取（`jsqr`）**：支援直接貼上截圖（`Ctrl/Cmd+V`）、拖放圖片、檔案選取與 Data URL 解析，提供反色前處理開關、定位框高亮與智慧內容分類（URL、Wi-Fi、UUID、時間戳、JSON、Email）。
 
 #### JSON 工具（`json`）
@@ -84,14 +85,20 @@
 - 支援 UTF-8 安全編解碼、**URL-Safe（`-_`）**、**省略 `=` 填充**、**逐行模式**、`⇅` 雙向互換、位元組計數及一鍵複製 `Data URL`。
 
 #### URL 解析/建構與編解碼（`url-parse`、`url-enc`）
+
+![URL 解析建構與互動式 Query 參數表](./media/demos/url-toolkit.png)
 - **URL 解析與建構**：支援協定、主機、埠號、路徑與錨點即時雙向編輯，內建互動式 **Query 參數表**（支援 A→Z 排序、JSON 匯入/匯出、Flag 旗標參數、巢狀 URL 下鑽解析、SPA Hash 路由參數解析，並於草稿保存時自動遮蔽 URL 帳密）。
 - **URL 編解碼**：支援 **`encodeURIComponent`** 與 **`encodeURI`** 模式切換、**RFC 3986** 嚴格編碼、表單 `+` 空格處理、**多層遞迴解碼**、`⇅` 雙向互換，以及支援 **A→Z 排序**、單值複製與 **複製 JSON** 的 Query 參數預覽。
 
 #### JWT 解析與簽發（`jwt`）
-- **本地離線解析與驗簽**：自動移除 `Bearer ` 前綴，提供三段色彩標示與安全警示（`alg: none`、缺少 `exp`），標準聲明（`exp`、`iat`、`nbf`、`jti`、`sub`）可一鍵跳轉至時間戳 / UUID / JSON 面板；本地支援 **HS256 / HS384 / HS512** 驗簽與 Base64 金鑰，金鑰與原始 Token 僅存於記憶體、不寫入磁碟。
+
+![JWT 離線解析、三段色彩標示與本地 HS256 驗簽](./media/demos/jwt-inspector.png)
+- **本地離線解析與驗簽**：自動移除 `Bearer ` 前綴，提供三段色彩標示與安全/聲明警示（`alg: none`、缺少 `exp`、`exp`/`iat`/`nbf` 誤傳毫秒時間戳提示），標準聲明（`exp`、`iat`、`nbf`、`jti`、`sub`）可一鍵跳轉至時間戳 / UUID / JSON 面板；本地支援 **HS256 / HS384 / HS512** 驗簽與 Base64 金鑰，金鑰與原始 Token 僅存於記憶體、不寫入磁碟。
 - **簽發與建構模式**：離線編輯 Header / Payload 並透過快捷過期預設（`+15m`、`+1h`、`+24h`、`+7d`）簽發 HS256 / HS384 / HS512 權杖。
 
 #### Crontab 解析與排程推演（`crontab`）
+
+![Crontab 5/6 欄解析、自然語意說明與收藏時區觸發時刻](./media/demos/crontab-parser.png)
 - **5 欄 / 6 欄與巨集**：支援標準 5 欄（Linux / K8s）、含秒 6 欄（Spring / Quartz）及 `@daily` / `@hourly` / `@weekly` 巨集，提供欄位輸入框雙向同步與常用預設範本。
 - **多語言語意與 DST 精準推演**：提供 9 國語言自然語意說明，精確跨越夏令時間（DST）計算任意 IANA 時區下未來 `5 / 10 / 20` 次觸發時刻，並可與 `★` 收藏時區同步對照。
 
@@ -196,6 +203,7 @@ pnpm run package
 
 - **零網路請求**：本擴充功能不發起任何外部 HTTP / WebSocket 請求，所有程式碼、樣式與多語言資源皆本地打包。
 - **剪貼簿存取**：僅在開啟面板且 `inlineToolkit.smartDetect.readClipboard` 開啟時讀取系統剪貼簿用於智慧識別（可隨時於設定中關閉）。
+- **敏感狀態僅留存記憶體**：HMAC 金鑰與 JWT 驗簽/簽發金鑰嚴格保留於 Webview 記憶體；作用中 JWT 權杖、URL 帳密及大型草稿（`>32 KB`）僅暫存於同會話 Extension Host 記憶體，絕不寫入磁碟（`globalState` / `webview.setState`）。
 
 ---
 

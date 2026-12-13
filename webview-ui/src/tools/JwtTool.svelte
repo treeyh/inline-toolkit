@@ -4,12 +4,15 @@
   import {
     buildDemoJwtToken,
     extractJwtClaims,
+    findMillisecondJwtClaims,
     formatRelativeShort,
     getJwtSecretBytes,
     isJwtHmacAlgorithm,
+    isVerifiedByDemoJwtSecret,
     JWT_DEMO_SECRET,
     JWT_HMAC_ALGORITHMS,
     parseJwtToken,
+    resolveJwtInitialMount,
     signJwtHmac,
     toValidJwtDate,
     verifyJwtSignature,
@@ -23,6 +26,7 @@
   interface Props {
     settings: InlineToolkitSettings;
     isWide: boolean;
+    hostInitialized?: boolean;
     externalOpenSeq?: number;
     draft: JwtDraft;
     onDraftChange: (next: JwtDraft) => void;
@@ -36,6 +40,7 @@
   let {
     settings,
     isWide,
+    hostInitialized = true,
     externalOpenSeq = 0,
     draft,
     onDraftChange,
@@ -57,11 +62,6 @@
   let initialized = false;
   let lastExternalOpenSeq = 0;
 
-  function isVerifiedByDemoSecret(raw: string): boolean {
-    const p = parseJwtToken(raw);
-    return p.ok && verifyJwtSignature(p, JWT_DEMO_SECRET, false).status === 'valid';
-  }
-
   $effect(() => {
     const timer = window.setInterval(() => {
       nowMs = Date.now();
@@ -69,14 +69,28 @@
     return () => window.clearInterval(timer);
   });
 
-  // Only prefill demo secret on initial mount when viewing an authentic demo token;
-  // always clear secret when an external token arrives from Editor / Hover / SmartDetect.
+  // Wait for Extension Host init before seeding demo token/secret so a disk-stripped empty input
+  // never races with or overwrites a live JWT restored from session RAM. Also respect user Clear.
   $effect(() => {
     const seq = externalOpenSeq;
     if (!initialized) {
+      const action = resolveJwtInitialMount({
+        hostInitialized,
+        externalOpenSeq: seq,
+        currentInput: draft.input,
+        demoDismissed: draft.demoDismissed,
+      });
+      if (action === 'wait') {
+        return;
+      }
       initialized = true;
       lastExternalOpenSeq = seq;
-      if (seq === 0 && isVerifiedByDemoSecret(draft.input)) {
+      if (action === 'seedDemo') {
+        const tok = buildDemoJwtToken(0);
+        verifySecret = JWT_DEMO_SECRET;
+        verifySecretIsAutoDemo = true;
+        updateDraft({ input: tok, demoDismissed: false });
+      } else if (action === 'useDemoSecret') {
         verifySecret = JWT_DEMO_SECRET;
         verifySecretIsAutoDemo = true;
       } else {
@@ -90,6 +104,14 @@
       verifySecret = '';
       verifySecretIsAutoDemo = false;
       showVerifySecret = false;
+    }
+  });
+
+  // Invariant: never keep an auto-filled demo secret attached after draft.input changes to a non-demo token
+  $effect(() => {
+    if (verifySecretIsAutoDemo && !isVerifiedByDemoJwtSecret(draft.input)) {
+      verifySecret = '';
+      verifySecretIsAutoDemo = false;
     }
   });
 
@@ -144,6 +166,10 @@
     }
     if (parsed.payload.exp === undefined || parsed.payload.exp === null) {
       list.push(i18n.t('jwt.warnNoExp'));
+    }
+    const msClaims = findMillisecondJwtClaims(parsed.payload);
+    if (msClaims.length > 0) {
+      list.push(i18n.t('jwt.warnMsClaim', { claims: msClaims.join(', ') }));
     }
     return list;
   });
@@ -249,20 +275,20 @@
   });
 
   function handleTokenInput(nextVal: string): void {
-    if (verifySecretIsAutoDemo && !isVerifiedByDemoSecret(nextVal)) {
+    if (verifySecretIsAutoDemo && !isVerifiedByDemoJwtSecret(nextVal)) {
       verifySecret = '';
       verifySecretIsAutoDemo = false;
     }
-    updateDraft({ input: nextVal });
+    updateDraft({ input: nextVal, demoDismissed: !nextVal.trim() });
   }
 
   function handleCycleDemo(): void {
     demoIdx = (demoIdx + 1) % 3;
     const tok = buildDemoJwtToken(demoIdx);
-    const usesDemoSecret = isVerifiedByDemoSecret(tok);
+    const usesDemoSecret = isVerifiedByDemoJwtSecret(tok);
     verifySecret = usesDemoSecret ? JWT_DEMO_SECRET : '';
     verifySecretIsAutoDemo = usesDemoSecret;
-    updateDraft({ input: tok, verifySecretB64: false });
+    updateDraft({ input: tok, verifySecretB64: false, demoDismissed: false });
   }
 
   function handleSendToSign(): void {
@@ -349,6 +375,7 @@
       tab: 'parse',
       input: signEvaluation.token,
       verifySecretB64: draft.signSecretB64,
+      demoDismissed: false,
     });
   }
 
@@ -440,14 +467,9 @@
             {#if expBadge}
               <span
                 class="text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0"
-                class:text-vsc-success={expBadge.kind === 'valid'}
-                class:text-vsc-danger={expBadge.kind === 'expired'}
-                class:text-vsc-warn={expBadge.kind === 'nbf'}
-                style={expBadge.kind === 'valid'
-                  ? 'background-color: rgba(63, 185, 80, 0.16);'
-                  : expBadge.kind === 'expired'
-                    ? 'background-color: rgba(244, 135, 113, 0.16);'
-                    : 'background-color: rgba(204, 167, 0, 0.16);'}
+                class:vsc-badge-success={expBadge.kind === 'valid'}
+                class:vsc-badge-danger={expBadge.kind === 'expired'}
+                class:vsc-badge-warn={expBadge.kind === 'nbf'}
               >
                 {expBadge.text}
               </span>
@@ -462,17 +484,14 @@
 
           {#if parsed.ok}
             <div class="p-2 rounded border border-vsc-border bg-vsc-sidebar text-[10px] font-mono break-all leading-relaxed select-all">
-              <span style="color: #fb7185;">{parsed.rawHeader}</span><span class="text-vsc-muted">.</span><span style="color: #c084fc;">{parsed.rawPayload}</span><span class="text-vsc-muted">.</span><span style="color: #38bdf8;">{parsed.rawSignature}</span>
+              <span style="color: var(--color-jwt-hdr);">{parsed.rawHeader}</span><span class="text-vsc-muted">.</span><span style="color: var(--color-jwt-pay);">{parsed.rawPayload}</span><span class="text-vsc-muted">.</span><span style="color: var(--color-jwt-sig);">{parsed.rawSignature}</span>
             </div>
           {/if}
 
           {#if securityWarnings.length > 0}
             <div class="space-y-1">
               {#each securityWarnings as msg (msg)}
-                <div
-                  class="px-2 py-1 rounded border border-vsc-warn text-vsc-warn text-[11px]"
-                  style="background-color: rgba(204, 167, 0, 0.12);"
-                >
+                <div class="px-2 py-1 rounded vsc-banner-warn text-[11px]">
                   {msg}
                 </div>
               {/each}
@@ -549,7 +568,7 @@
         <div class="vsc-card p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #fb7185;"></span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--color-jwt-hdr);"></span>
               <span class="text-xs font-medium text-vsc-fg truncate">{i18n.t('jwt.headerTitle')}</span>
               <span class="text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 bg-vsc-badge-bg text-vsc-badge-fg">
                 {headerAlg}
@@ -582,7 +601,7 @@
         <div class="vsc-card p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #c084fc;"></span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--color-jwt-pay);"></span>
               <span class="text-xs font-medium text-vsc-fg truncate">{i18n.t('jwt.payloadTitle')}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -820,15 +839,12 @@
           </div>
 
           {#if !signEvaluation.ok}
-            <div
-              class="p-2 rounded border border-vsc-danger text-vsc-danger text-xs"
-              style="background-color: rgba(244, 135, 113, 0.12);"
-            >
+            <div class="p-2 rounded vsc-banner-danger text-xs">
               ✕ {signEvaluation.error}
             </div>
           {:else if signEvaluation.parts}
             <div class="p-2 rounded border border-vsc-border bg-vsc-sidebar text-[11px] font-mono break-all leading-relaxed select-all">
-              <span style="color: #fb7185;">{signEvaluation.parts[0]}</span><span class="text-vsc-muted">.</span><span style="color: #c084fc;">{signEvaluation.parts[1]}</span><span class="text-vsc-muted">.</span><span style="color: #38bdf8;">{signEvaluation.parts[2]}</span>
+              <span style="color: var(--color-jwt-hdr);">{signEvaluation.parts[0]}</span><span class="text-vsc-muted">.</span><span style="color: var(--color-jwt-pay);">{signEvaluation.parts[1]}</span><span class="text-vsc-muted">.</span><span style="color: var(--color-jwt-sig);">{signEvaluation.parts[2]}</span>
             </div>
           {/if}
 

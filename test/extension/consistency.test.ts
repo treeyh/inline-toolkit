@@ -217,12 +217,21 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     for (const file of readmeFiles) {
       const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
       const imgRefs = Array.from(content.matchAll(/!\[[^\]]*\]\((\.\/media\/demos\/[^)]+)\)/g), (m) => m[1]!);
-      expect(imgRefs.length, `${file} demo images`).toBe(4);
+      expect(imgRefs.length, `${file} demo images`).toBe(7);
       for (const rel of imgRefs) {
         expect(fs.existsSync(path.join(ROOT, rel)), `${file} -> ${rel}`).toBe(true);
       }
       expect(content, `${file} JSON commands`).toContain('inlineToolkit.json.prettify');
       expect(content, `${file} JSON openInPanel`).toContain('inlineToolkit.json.openInPanel');
     }
+
+    // Light theme must override --color-vsc-star directly on body.vscode-light (not via an indirection
+    // already resolved on :root by Tailwind v4 @theme)
+    const appCss = fs.readFileSync(path.join(ROOT, 'webview-ui/src/app.css'), 'utf8');
+    const lightBlock = appCss.match(
+      /body\.vscode-light,\s*body\.vscode-high-contrast-light\s*\{([\s\S]*?)\}/
+    );
+    expect(lightBlock).not.toBeNull();
+    expect(lightBlock![1]).toContain('--color-vsc-star:');
   });
 });

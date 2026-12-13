@@ -91,23 +91,25 @@ export function parseTimestampInput(
     };
   }
 
-  // Fractional numeric timestamp (e.g. 1700000000.25)
-  if (/^[+-]?\d+\.\d+$/.test(trimmed)) {
-    const num = Number(trimmed);
-    if (!Number.isFinite(num)) {
-      return null;
-    }
+  // Fractional numeric timestamp (e.g. 1700000000.123456789): exact BigInt decimal math
+  const fracMatch = /^([+-]?)(\d+)\.(\d+)$/.exec(trimmed);
+  if (fracMatch) {
+    const sign = fracMatch[1] === '-' ? -1n : 1n;
+    const intPart = BigInt(fracMatch[2]!);
+    const fracStr = fracMatch[3]!;
     const actualUnit = unit === 'auto' ? detectTimestampUnit(trimmed) : unit;
-    const msFloat =
-      actualUnit === 's'
-        ? num * 1000
-        : actualUnit === 'ms'
-          ? num
-          : actualUnit === 'us'
-            ? num / 1000
-            : num / 1e6;
+    const scaleDigits =
+      actualUnit === 's' ? 9 : actualUnit === 'ms' ? 6 : actualUnit === 'us' ? 3 : 0;
 
-    const epochMs = Math.floor(msFloat);
+    const mainFrac = scaleDigits > 0 ? fracStr.slice(0, scaleDigits).padEnd(scaleDigits, '0') : '';
+    const roundDigit = fracStr.length > scaleDigits ? Number(fracStr[scaleDigits]) : 0;
+    const scale = 10n ** BigInt(scaleDigits);
+    const absNanos =
+      intPart * scale + (mainFrac ? BigInt(mainFrac) : 0n) + (roundDigit >= 5 ? 1n : 0n);
+    const totalNanos = sign * absNanos;
+
+    const { quotient: msBig, remainder: subMsBig } = floorDivModBigInt(totalNanos, 1_000_000n);
+    const epochMs = Number(msBig);
     if (!Number.isFinite(epochMs) || Math.abs(epochMs) > MAX_JS_DATE_MS) {
       return null;
     }
@@ -118,7 +120,7 @@ export function parseTimestampInput(
     return {
       date,
       epochMs,
-      subMsNanos: Math.round((msFloat - epochMs) * 1e6),
+      subMsNanos: Number(subMsBig),
       actualUnit,
       detectedBy: unit === 'auto' ? 'auto' : 'manual',
     };
@@ -230,10 +232,15 @@ export function formatRelativeAndWeekday(
     relStr = `${diffSec}s`;
   }
 
-  const weekday = new Intl.DateTimeFormat(bcp47, {
-    weekday: 'long',
-    ...(timeZone ? { timeZone } : {}),
-  }).format(date);
+  let weekday: string;
+  try {
+    weekday = new Intl.DateTimeFormat(bcp47, {
+      weekday: 'long',
+      ...(timeZone ? { timeZone } : {}),
+    }).format(date);
+  } catch {
+    weekday = new Intl.DateTimeFormat(bcp47, { weekday: 'long' }).format(date);
+  }
 
   return `${relStr} · ${weekday}`;
 }
