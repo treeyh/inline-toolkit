@@ -13,14 +13,14 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 ## Why Inline Toolkit?
 
 - **100% Offline & Privacy-First** — Zero network requests, zero telemetry, strict Webview CSP (`default-src 'none'`). All calculations run locally.
-- **Native Editor Workflow** — Hover over timestamps or UUID v7 strings right in your code to preview, copy, replace with ISO 8601 in place, or inspect in the panel; insert values across multiple cursors in one keystroke.
+- **Native Editor Workflow** — Hover over timestamps, UUID v7 strings, JWT tokens, or Crontab expressions right in your code to preview, copy, replace with ISO 8601 in place, or inspect in the panel; insert values across multiple cursors in one keystroke.
 - **Dual Sidebar & Wide Panel** — Designed narrow-first (`280px–360px`) for the Activity Bar sidebar, with one-click expansion to a two-column Wide Editor Tab and automatic Light / Dark / High Contrast theme inheritance.
 - **Ultra-Lightweight & Fast** — Single-file bundled Extension Host (`esbuild`) + Svelte 5 Runes Webview with lazy per-tool and per-locale code splitting.
 - **9 Built-in Languages** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`), and Українська (`uk`).
 
 ---
 
-## Features (v0.4.0)
+## Features (v0.5.0)
 
 ### 1. Inline Code Hover Preview
 
@@ -31,6 +31,9 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
   - All starred favorite timezones
   - Quick actions: **Copy Local**, **Replace ISO** (quote-aware with content verification before editing), and **Open Panel**
 - **UUID v7**: Hover over RFC 9562 UUID v7 literals to decode the embedded creation timestamp (Local time, UTC ISO 8601, millisecond epoch) with a one-click **Inspect in Panel** link.
+- **JWT Tokens**: Hover over JWT strings (`header.payload.signature`) to inspect algorithm (`alg`), `sub`, and `exp` with live validity/expiration status, plus one-click **Copy Payload** and **Open Panel** actions.
+- **Crontab Expressions**: Hover over 5-field (Linux/K8s), 6-field (Spring/Quartz), or `@daily` / `@hourly` macro Cron schedules to view a localized human-readable summary and the next 3 trigger times, with **Copy Meaning** and **Open Panel** actions.
+- **Git Diff Read-Only Support**: Hover previews also work in Git Diff panes (`git:` scheme) while automatically omitting write actions such as **Replace ISO**.
 
 ### 2. Quick Commands & Multi-Cursor Insertion
 | Command | Command ID | Default Keybinding | Description |
@@ -69,7 +72,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 - **Charset & Entropy**: Uppercase, lowercase, digits, editable custom symbols, optional ambiguous-character filter (`0, O, 1, l, I`), and live entropy (`bits`) strength meter.
 
 #### QR Code Generator & Reader (`qrcode`)
-- **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder, and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
+- **Offline Generator**: Built-in ISO/IEC 18004 QR encoder (`L / M / Q / H` error correction, `128–1024 px`, custom quiet zone and colors with live WCAG contrast ratio check), one-click **From Selection**, Wi-Fi payload builder (including **WPA3 / SAE**), and export/copy as **PNG**, **SVG**, **Data URL**, or **Unicode Art**.
 - **Offline Reader (`jsqr`)**: Decode QR codes locally via clipboard paste (`Ctrl/Cmd+V`), drag-and-drop, file picker, or Data URL with **Invert Preprocessing** for light-on-dark QR codes, bounding polygon preview, and smart content classification (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### JSON Toolkit (`json`)
@@ -81,8 +84,23 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 #### Base64 Codec (`base64`)
 - UTF-8 safe encode/decode with **URL-Safe (`-_`)**, **Omit `=` Padding**, **Line-by-Line** mode, `⇅` swap, byte-length counter, and one-click `data:text/plain;charset=utf-8;base64,...` copy.
 
-#### URL Codec (`url-enc`)
-- Switch between **`encodeURIComponent`** and **`encodeURI`** scopes, toggle form-style `+` space handling, `⇅` swap, and inspect parsed **Query Parameters** with per-value copy.
+#### URL Parser / Builder & Codec (`url-parse`, `url-enc`)
+
+![URL Parser / Builder & Interactive Query Parameters](./media/demos/url-toolkit.png)
+- **URL Parse / Build**: Edit protocol, host, port, path, and hash live with an interactive **Query Parameters** table (A→Z sort, JSON import/export, flag params, nested URL drill-down, SPA hash-route params, and automatic credential redaction when persisted).
+- **URL Encode / Decode**: Switch between **`encodeURIComponent`** and **`encodeURI`** scopes, toggle **RFC 3986** strict mode, form-style `+` space handling, **Multi-layer Decode**, `⇅` swap, and inspect parsed **Query Parameters** with A→Z sorting, per-value copy, and **Copy JSON**.
+
+#### JWT Inspector & Signer (`jwt`)
+
+![JWT Inspector — 3-Color Segments, Claims & Offline HS256 Verification](./media/demos/jwt-inspector.png)
+- **Offline Parse & Verify**: Auto-strips `Bearer ` prefixes, displays 3-color segment highlighting, flags security & claim risks (`alg: none`, missing `exp`, millisecond-level `exp`/`iat`/`nbf` timestamps), links standard claims (`exp`, `iat`, `nbf`, `jti`, `sub`) to Timestamp / UUID / JSON panels, and verifies **HS256 / HS384 / HS512** signatures locally (with Base64 secret support; secrets and raw tokens are never persisted to disk).
+- **Sign / Build Mode**: Craft and sign HS256 / HS384 / HS512 tokens locally with quick expiration presets (`+15m`, `+1h`, `+24h`, `+7d`).
+
+#### Crontab Parser & Next Runs (`crontab`)
+
+![Crontab Parser — 5/6-Field Grid, Human Summary & Favorite Timezone Runs](./media/demos/crontab-parser.png)
+- **5-Field, 6-Field & Macros**: Supports standard 5-field (Linux / K8s), 6-field with seconds (Spring / Quartz), and `@daily` / `@hourly` / `@weekly` macros with bidirectional field boxes and common presets.
+- **Human Summary & DST-Accurate Schedule**: Generates 9-language human-readable explanations, calculates the next `5 / 10 / 20` trigger times accurately across DST transitions in any IANA timezone, and compares them across your `★` Favorite Timezones.
 
 #### Unicode Codec (`unicode`)
 - Encode/decode `\uXXXX`, ES6 `\u{XXXX}`, `U+XXXX`, and HTML `&#xXXXX;` / `&#DDDD;` formats with non-ASCII filter, uppercase toggle, `⇅` swap, and a **Code Point & UTF-8 Hex Inspector**.
@@ -92,7 +110,7 @@ Built for **VS Code (`>= 1.85.0`)** and compatible with **Open VSX** editors (**
 
 #### Global Search, Smart Detect & Built-in Settings
 - **Global Search**: Filter tools and settings simultaneously in both your active display language and English.
-- **Smart Detect**: Optionally inspects editor selection or clipboard when opening the panel to show a fill banner or auto-fill matching timestamps/UUIDs.
+- **Smart Detect**: Optionally inspects editor selection or clipboard when opening the panel to show a fill banner or auto-fill matching timestamps, UUIDs, JWT tokens, or Crontab expressions.
 - **Built-in Settings**: Live two-way sync with VS Code `settings.json`, JSON preview, and one-click reset.
 
 ---
@@ -106,11 +124,13 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 | `inlineToolkit.ui.language` | `string` | `"auto"` | Display language (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Show notification toast after copying or inserting values |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Default open location (`sidebar` or `editor`) |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Reaction when timestamp/UUID is detected (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Reaction when timestamp/UUID/JWT/Crontab is detected (`banner`, `auto`, `off`) |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | Allow reading clipboard for Smart Detect on panel open |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | Enable inline code hover previews |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | Detect 10/13/16/19-digit timestamps on hover |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | Detect UUID v7 embedded timestamps on hover |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Detect JWT tokens on hover to preview claims and expiration |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Detect Crontab expressions on hover to preview schedule and next runs |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Valid UTC year range `[minYear, maxYear]` for timestamp hover |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Language IDs excluded from hover previews |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Starred IANA timezones synced across panel and hover |
@@ -130,16 +150,16 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 
 ## Roadmap
 
-The All Tools Directory plans **8 categories / 36 tools** (**14 available in v0.4.0**):
+The All Tools Directory plans **8 categories / 37 tools** (**17 available in v0.5.0**):
 
 - **Time**: Timestamp *(Available)*, Timezone *(Available)*, Time Info, Time Diff, Time Calc
 - **Generators**: UUID Gen/Parse *(Available)*, Password Gen *(Available)*, Random String, Barcode, QR Generator *(Available)*, QR Reader *(Available)*
-- **Encode / Decode**: JSON Toolkit *(Available)*, Base64 *(Available)*, URL Codec *(Available)*, Unicode *(Available)*, HTML Entities, ASCII
+- **Encode / Decode**: JSON Toolkit *(Available)*, Base64 *(Available)*, URL Codec *(Available)*, JWT *(Available)*, Unicode *(Available)*, HTML Entities, ASCII
 - **Hash**: MD5 *(Available)*, SHA1 *(Available)*, SHA256 *(Available)*, SHA512 *(Available)*
 - **Crypto**: AES, DES, 3DES, RC4, Rabbit
-- **URL**: URL Parser
+- **URL**: URL Parser *(Available)*
 - **Math**: Base Converter, Trigonometry, Perm & Comb, Random Number, Prime Check
-- **Other**: Crontab, Unit Converter, Serialization, Exchange Rate *(opt-in network access, disabled by default)*
+- **Other**: Crontab *(Available)*, Unit Converter, Serialization, Exchange Rate *(opt-in network access, disabled by default)*
 
 ---
 
@@ -150,7 +170,7 @@ Search for **`Inline Toolkit`** in the Extensions view (`Ctrl+Shift+X` / `Cmd+Sh
 
 ### From a Local `.vsix` Package
 1. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.4.0.vsix`.
+2. Run **`Extensions: Install from VSIX...`** and select `inline-toolkit-0.5.0.vsix`.
 
 ---
 
@@ -183,6 +203,7 @@ To test locally in VS Code after building, launch an Extension Development Host 
 
 - **Zero network requests**: Inline Toolkit makes no external HTTP/WebSocket calls and bundles all assets locally.
 - **Clipboard access**: Only reads the system clipboard when opening the panel **and** `inlineToolkit.smartDetect.readClipboard` is enabled (`true` by default; disable anytime in Settings).
+- **Memory-only sensitive state**: HMAC keys and JWT secrets remain strictly in Webview memory; active JWT tokens, URL credentials, and oversized (`>32 KB`) working buffers stay in Extension Host RAM for the current session only and are never written to disk (`globalState` / `webview.setState`).
 
 ---
 

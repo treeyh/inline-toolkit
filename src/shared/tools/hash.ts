@@ -264,8 +264,9 @@ export function sha256Bytes(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
-// ---- Pure TS SHA-512 (FIPS 180-4, BigInt) ----
+// ---- Pure TS SHA-512 / SHA-384 (FIPS 180-4, zero-allocation 32-bit hi/lo words) ----
 const MASK64 = 0xffffffffffffffffn;
+const TWO32 = 0x100000000;
 
 function bigIntCbrt(n: bigint): bigint {
   if (n < 2n) {
@@ -288,10 +289,12 @@ function bigIntCbrt(n: bigint): bigint {
   return x;
 }
 
-const SHA512_K: readonly bigint[] = (() => {
-  const primes: number[] = [];
+const SHA512_K_HI = new Uint32Array(80);
+const SHA512_K_LO = new Uint32Array(80);
+(() => {
+  let count = 0;
   let candidate = 2;
-  while (primes.length < 80) {
+  while (count < 80) {
     let isPrime = true;
     for (let d = 2; d * d <= candidate; d++) {
       if (candidate % d === 0) {
@@ -300,83 +303,203 @@ const SHA512_K: readonly bigint[] = (() => {
       }
     }
     if (isPrime) {
-      primes.push(candidate);
+      const k = bigIntCbrt(BigInt(candidate) << 192n) & MASK64;
+      SHA512_K_HI[count] = Number((k >> 32n) & 0xffffffffn);
+      SHA512_K_LO[count] = Number(k & 0xffffffffn);
+      count += 1;
     }
-    candidate++;
+    candidate += 1;
   }
-  return primes.map((p) => bigIntCbrt(BigInt(p) << 192n) & MASK64);
 })();
 
-function rotr64(x: bigint, n: bigint): bigint {
-  return ((x >> n) | ((x << (64n - n)) & MASK64)) & MASK64;
-}
-
-export function sha512Bytes(bytes: Uint8Array): Uint8Array {
+function sha512FamilyBytes(
+  bytes: Uint8Array,
+  initialHi: readonly number[],
+  initialLo: readonly number[],
+  outLength: 48 | 64
+): Uint8Array {
   const len = bytes.length;
   const paddedLen = Math.ceil((len + 17) / 128) * 128;
   const padded = new Uint8Array(paddedLen);
   padded.set(bytes);
   padded[len] = 0x80;
   const dv = new DataView(padded.buffer);
-  dv.setBigUint64(paddedLen - 8, BigInt(len) * 8n, false);
+  dv.setUint32(paddedLen - 8, Math.floor(len / 0x20000000) >>> 0, false);
+  dv.setUint32(paddedLen - 4, (len * 8) >>> 0, false);
 
-  const H: bigint[] = [
-    0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
-    0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n,
-  ];
-  const W = new Array<bigint>(80);
+  const Hh = Uint32Array.from(initialHi);
+  const Hl = Uint32Array.from(initialLo);
+  const Wh = new Uint32Array(80);
+  const Wl = new Uint32Array(80);
 
   for (let offset = 0; offset < paddedLen; offset += 128) {
     for (let j = 0; j < 16; j++) {
-      W[j] = dv.getBigUint64(offset + j * 8, false);
+      Wh[j] = dv.getUint32(offset + j * 8, false);
+      Wl[j] = dv.getUint32(offset + j * 8 + 4, false);
     }
     for (let i = 16; i < 80; i++) {
-      const w15 = W[i - 15]!;
-      const w2 = W[i - 2]!;
-      const s0 = rotr64(w15, 1n) ^ rotr64(w15, 8n) ^ (w15 >> 7n);
-      const s1 = rotr64(w2, 19n) ^ rotr64(w2, 61n) ^ (w2 >> 6n);
-      W[i] = (W[i - 16]! + s0 + W[i - 7]! + s1) & MASK64;
+      const w15h = Wh[i - 15]!;
+      const w15l = Wl[i - 15]!;
+      // s0 = rotr(1) ^ rotr(8) ^ shr(7)
+      const s0h =
+        ((w15h >>> 1) | (w15l << 31)) ^
+        ((w15h >>> 8) | (w15l << 24)) ^
+        (w15h >>> 7);
+      const s0l =
+        ((w15l >>> 1) | (w15h << 31)) ^
+        ((w15l >>> 8) | (w15h << 24)) ^
+        ((w15l >>> 7) | (w15h << 25));
+
+      const w2h = Wh[i - 2]!;
+      const w2l = Wl[i - 2]!;
+      // s1 = rotr(19) ^ rotr(61) ^ shr(6)  [rotr(61) == rotr(32+29)]
+      const s1h =
+        ((w2h >>> 19) | (w2l << 13)) ^
+        ((w2l >>> 29) | (w2h << 3)) ^
+        (w2h >>> 6);
+      const s1l =
+        ((w2l >>> 19) | (w2h << 13)) ^
+        ((w2h >>> 29) | (w2l << 3)) ^
+        ((w2l >>> 6) | (w2h << 26));
+
+      const loSum = Wl[i - 16]! + (s0l >>> 0) + Wl[i - 7]! + (s1l >>> 0);
+      Wl[i] = loSum >>> 0;
+      Wh[i] = (Wh[i - 16]! + (s0h >>> 0) + Wh[i - 7]! + (s1h >>> 0) + Math.floor(loSum / TWO32)) >>> 0;
     }
-    let a = H[0]!;
-    let b = H[1]!;
-    let c = H[2]!;
-    let d = H[3]!;
-    let e = H[4]!;
-    let f = H[5]!;
-    let g = H[6]!;
-    let h = H[7]!;
+
+    let ah = Hh[0]!;
+    let al = Hl[0]!;
+    let bh = Hh[1]!;
+    let bl = Hl[1]!;
+    let ch = Hh[2]!;
+    let cl = Hl[2]!;
+    let dh = Hh[3]!;
+    let dl = Hl[3]!;
+    let eh = Hh[4]!;
+    let el = Hl[4]!;
+    let fh = Hh[5]!;
+    let fl = Hl[5]!;
+    let gh = Hh[6]!;
+    let gl = Hl[6]!;
+    let hh = Hh[7]!;
+    let hl = Hl[7]!;
+
     for (let i = 0; i < 80; i++) {
-      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
-      const ch = (e & f) ^ ((~e & MASK64) & g);
-      const temp1 = (h + S1 + ch + SHA512_K[i]! + W[i]!) & MASK64;
-      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (S0 + maj) & MASK64;
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temp1) & MASK64;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) & MASK64;
+      // S1 = rotr(14) ^ rotr(18) ^ rotr(41) [41 = 32 + 9]
+      const S1h =
+        (((eh >>> 14) | (el << 18)) ^
+          ((eh >>> 18) | (el << 14)) ^
+          ((el >>> 9) | (eh << 23))) >>> 0;
+      const S1l =
+        (((el >>> 14) | (eh << 18)) ^
+          ((el >>> 18) | (eh << 14)) ^
+          ((eh >>> 9) | (el << 23))) >>> 0;
+      const chh = ((eh & fh) ^ (~eh & gh)) >>> 0;
+      const chl = ((el & fl) ^ (~el & gl)) >>> 0;
+
+      const t1lSum = hl + S1l + chl + SHA512_K_LO[i]! + Wl[i]!;
+      const t1l = t1lSum >>> 0;
+      const t1h = (hh + S1h + chh + SHA512_K_HI[i]! + Wh[i]! + Math.floor(t1lSum / TWO32)) >>> 0;
+
+      // S0 = rotr(28) ^ rotr(34) ^ rotr(39) [34 = 32 + 2, 39 = 32 + 7]
+      const S0h =
+        (((ah >>> 28) | (al << 4)) ^
+          ((al >>> 2) | (ah << 30)) ^
+          ((al >>> 7) | (ah << 25))) >>> 0;
+      const S0l =
+        (((al >>> 28) | (ah << 4)) ^
+          ((ah >>> 2) | (al << 30)) ^
+          ((ah >>> 7) | (al << 25))) >>> 0;
+      const majh = ((ah & bh) ^ (ah & ch) ^ (bh & ch)) >>> 0;
+      const majl = ((al & bl) ^ (al & cl) ^ (bl & cl)) >>> 0;
+
+      const t2lSum = S0l + majl;
+      const t2l = t2lSum >>> 0;
+      const t2h = (S0h + majh + Math.floor(t2lSum / TWO32)) >>> 0;
+
+      hh = gh;
+      hl = gl;
+      gh = fh;
+      gl = fl;
+      fh = eh;
+      fl = el;
+
+      const elSum = dl + t1l;
+      el = elSum >>> 0;
+      eh = (dh + t1h + Math.floor(elSum / TWO32)) >>> 0;
+
+      dh = ch;
+      dl = cl;
+      ch = bh;
+      cl = bl;
+      bh = ah;
+      bl = al;
+
+      const alSum = t1l + t2l;
+      al = alSum >>> 0;
+      ah = (t1h + t2h + Math.floor(alSum / TWO32)) >>> 0;
     }
-    H[0] = (H[0]! + a) & MASK64;
-    H[1] = (H[1]! + b) & MASK64;
-    H[2] = (H[2]! + c) & MASK64;
-    H[3] = (H[3]! + d) & MASK64;
-    H[4] = (H[4]! + e) & MASK64;
-    H[5] = (H[5]! + f) & MASK64;
-    H[6] = (H[6]! + g) & MASK64;
-    H[7] = (H[7]! + h) & MASK64;
+
+    const r0 = Hl[0]! + al;
+    Hl[0] = r0 >>> 0;
+    Hh[0] = (Hh[0]! + ah + Math.floor(r0 / TWO32)) >>> 0;
+    const r1 = Hl[1]! + bl;
+    Hl[1] = r1 >>> 0;
+    Hh[1] = (Hh[1]! + bh + Math.floor(r1 / TWO32)) >>> 0;
+    const r2 = Hl[2]! + cl;
+    Hl[2] = r2 >>> 0;
+    Hh[2] = (Hh[2]! + ch + Math.floor(r2 / TWO32)) >>> 0;
+    const r3 = Hl[3]! + dl;
+    Hl[3] = r3 >>> 0;
+    Hh[3] = (Hh[3]! + dh + Math.floor(r3 / TWO32)) >>> 0;
+    const r4 = Hl[4]! + el;
+    Hl[4] = r4 >>> 0;
+    Hh[4] = (Hh[4]! + eh + Math.floor(r4 / TWO32)) >>> 0;
+    const r5 = Hl[5]! + fl;
+    Hl[5] = r5 >>> 0;
+    Hh[5] = (Hh[5]! + fh + Math.floor(r5 / TWO32)) >>> 0;
+    const r6 = Hl[6]! + gl;
+    Hl[6] = r6 >>> 0;
+    Hh[6] = (Hh[6]! + gh + Math.floor(r6 / TWO32)) >>> 0;
+    const r7 = Hl[7]! + hl;
+    Hl[7] = r7 >>> 0;
+    Hh[7] = (Hh[7]! + hh + Math.floor(r7 / TWO32)) >>> 0;
   }
 
-  const out = new Uint8Array(64);
+  const out = new Uint8Array(outLength);
   const outDv = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) {
-    outDv.setBigUint64(i * 8, H[i]!, false);
+  const wordCount = outLength / 8;
+  for (let i = 0; i < wordCount; i++) {
+    outDv.setUint32(i * 8, Hh[i]!, false);
+    outDv.setUint32(i * 8 + 4, Hl[i]!, false);
   }
   return out;
+}
+
+const SHA384_IV_HI: readonly number[] = [
+  0xcbbb9d5d, 0x629a292a, 0x9159015a, 0x152fecd8,
+  0x67332667, 0x8eb44a87, 0xdb0c2e0d, 0x47b5481d,
+];
+const SHA384_IV_LO: readonly number[] = [
+  0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
+  0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4,
+];
+
+const SHA512_IV_HI: readonly number[] = [
+  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+  0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+];
+const SHA512_IV_LO: readonly number[] = [
+  0xf3bcc908, 0x84caa73b, 0xfe94f82b, 0x5f1d36f1,
+  0xade682d1, 0x2b3e6c1f, 0xfb41bd6b, 0x137e2179,
+];
+
+export function sha384Bytes(bytes: Uint8Array): Uint8Array {
+  return sha512FamilyBytes(bytes, SHA384_IV_HI, SHA384_IV_LO, 48);
+}
+
+export function sha512Bytes(bytes: Uint8Array): Uint8Array {
+  return sha512FamilyBytes(bytes, SHA512_IV_HI, SHA512_IV_LO, 64);
 }
 
 // ---- RFC 2104 HMAC ----
@@ -415,16 +538,25 @@ export const HASH_SPEC: Record<HashAlgorithm, HashAlgorithmSpec> = {
   sha512: { id: 'sha512', label: 'SHA-512', bits: 512, blockSize: 128, digest: sha512Bytes },
 };
 
+export function computeHashFromBytes(
+  msgBytes: Uint8Array,
+  algo: HashAlgorithm,
+  hmacKeyBytes?: Uint8Array
+): Uint8Array {
+  const spec = HASH_SPEC[algo];
+  return hmacKeyBytes && hmacKeyBytes.length > 0
+    ? hmacBytes(spec.digest, spec.blockSize, hmacKeyBytes, msgBytes)
+    : spec.digest(msgBytes);
+}
+
 export function computeHashBytes(
   input: string,
   algo: HashAlgorithm,
   hmacKey = ''
 ): Uint8Array {
-  const spec = HASH_SPEC[algo];
   const msgBytes = utf8Encoder.encode(input);
-  return hmacKey.length > 0
-    ? hmacBytes(spec.digest, spec.blockSize, utf8Encoder.encode(hmacKey), msgBytes)
-    : spec.digest(msgBytes);
+  const keyBytes = hmacKey.length > 0 ? utf8Encoder.encode(hmacKey) : undefined;
+  return computeHashFromBytes(msgBytes, algo, keyBytes);
 }
 
 export function formatHashBytes(
@@ -445,9 +577,15 @@ export function computeAllHashes<T extends HashAlgorithm>(
   algos: readonly T[],
   options: HashOptions
 ): Record<T, string> {
+  const msgBytes = utf8Encoder.encode(input);
+  const keyBytes = options.hmacKey ? utf8Encoder.encode(options.hmacKey) : undefined;
   const result = {} as Record<T, string>;
   for (const algo of algos) {
-    result[algo] = computeHash(input, algo, options);
+    result[algo] = formatHashBytes(
+      computeHashFromBytes(msgBytes, algo, keyBytes),
+      options.format,
+      options.uppercase
+    );
   }
   return result;
 }

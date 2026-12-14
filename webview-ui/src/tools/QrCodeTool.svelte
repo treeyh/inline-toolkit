@@ -38,7 +38,7 @@
     onSaveFile: (payload: SaveFilePayload) => void;
     onRequestSelection: () => void;
     onOpenExternalUrl: (url: string) => void;
-    onJumpToTool: (kind: 'timestamp' | 'uuid' | 'json', value: string) => void;
+    onJumpToTool: (kind: 'timestamp' | 'uuid' | 'json' | 'url', value: string) => void;
   }
 
   const ECL_OPTIONS: readonly QrErrorCorrection[] = ['L', 'M', 'Q', 'H'];
@@ -354,7 +354,7 @@
     const dataUrl =
       kind === 'url'
         ? makeDemoQrDataUrl(
-            'https://inline-toolkit.dev/orders/ord_88920?ts=1764310700',
+            'https://github.com/treeyh/inline-toolkit/?ts=1764310700',
             '#000000',
             '#ffffff'
           )
@@ -457,7 +457,7 @@
       <!-- Left Column: Input & Parameters -->
       <div class="space-y-2.5 min-w-0">
         <div class="vsc-card p-2.5 space-y-2">
-          <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <label for="qr-input" class="text-xs font-medium truncate text-vsc-fg">
               {i18n.t('qr.inputLabel')}
             </label>
@@ -508,14 +508,16 @@
                 <input
                   type="text"
                   bind:value={wifiPass}
+                  disabled={wifiEnc === 'nopass'}
                   placeholder={i18n.t('qr.wifiPassPh')}
-                  class="flex-1 min-w-0 px-2 py-1 text-xs font-mono vsc-input"
+                  class="flex-1 min-w-0 px-2 py-1 text-xs font-mono vsc-input disabled:opacity-45 disabled:cursor-not-allowed"
                 />
                 <select
                   bind:value={wifiEnc}
                   class="vsc-input px-1.5 py-1 text-[11px] cursor-pointer shrink-0"
                 >
                   <option value="WPA">WPA/WPA2</option>
+                  <option value="SAE">WPA3 (SAE)</option>
                   <option value="WEP">WEP</option>
                   <option value="nopass">{i18n.t('qr.wifiNoPass')}</option>
                 </select>
@@ -640,11 +642,11 @@
           </div>
 
           {#if contrastInfo.inverted}
-            <div class="text-[11px] px-2 py-1.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-400 leading-snug">
+            <div class="text-[11px] px-2 py-1.5 rounded vsc-banner-warn leading-snug">
               {i18n.t('qr.contrastInverted')}
             </div>
           {:else if contrastInfo.ratio < 3.0}
-            <div class="text-[11px] px-2 py-1.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-400 leading-snug">
+            <div class="text-[11px] px-2 py-1.5 rounded vsc-banner-warn leading-snug">
               {i18n.t('qr.contrastLow', { ratio: contrastInfo.ratio })}
             </div>
           {/if}
@@ -768,15 +770,19 @@
               e.preventDefault();
               dropActive = true;
             }}
-            ondragleave={() => (dropActive = false)}
+            ondragleave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                dropActive = false;
+              }
+            }}
             ondrop={handleDrop}
             class="rounded-md border-2 border-dashed p-3.5 text-center space-y-1.5 cursor-pointer transition-colors bg-vsc-sidebar"
             class:border-vsc-focus={dropActive}
             class:border-vsc-border={!dropActive}
           >
-            <div class="text-lg leading-none opacity-85">📷</div>
-            <div class="text-xs font-medium text-vsc-fg">{i18n.t('qr.dropTitle')}</div>
-            <div class="text-[10px] text-vsc-muted">{i18n.t('qr.dropSub')}</div>
+            <div class="text-lg leading-none opacity-85 pointer-events-none">📷</div>
+            <div class="text-xs font-medium text-vsc-fg pointer-events-none">{i18n.t('qr.dropTitle')}</div>
+            <div class="text-[10px] text-vsc-muted pointer-events-none">{i18n.t('qr.dropSub')}</div>
             <input
               bind:this={fileInputEl}
               type="file"
@@ -874,7 +880,7 @@
             {#if readResult}
               <span
                 class="text-[10px] px-1.5 py-0.5 rounded shrink-0 bg-vsc-sidebar"
-                class:text-emerald-400={readResult.ok}
+                class:text-vsc-success={readResult.ok}
                 class:text-vsc-error={!readResult.ok}
               >
                 {readResult.ok
@@ -902,7 +908,7 @@
         {:else}
           <div class="vsc-card p-2.5 space-y-2 border border-vsc-focus">
             <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span class="font-semibold text-emerald-400">
+              <span class="font-semibold text-vsc-success">
                 ✓ {i18n.t(readResult.inverted ? 'qr.readSuccessInv' : 'qr.readSuccess')}
               </span>
               <div class="flex items-center gap-1.5">
@@ -971,6 +977,13 @@
                 {i18n.t('qr.sendToGen')}
               </button>
               {#if readClassified?.kind === 'url'}
+                <button
+                  type="button"
+                  onclick={() => readResult?.ok && onJumpToTool('url', readResult.text.trim())}
+                  class="px-2 py-1 text-[11px] vsc-btn-primary cursor-pointer whitespace-nowrap"
+                >
+                  {i18n.t('qr.parseUrl')}
+                </button>
                 <button
                   type="button"
                   onclick={() => readResult?.ok && onOpenExternalUrl(readResult.text.trim())}

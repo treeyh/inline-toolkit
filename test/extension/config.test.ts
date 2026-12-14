@@ -86,4 +86,18 @@ describe('config reading, deduplication, and scoped updates', () => {
     expect(getSettings().hover.enabled).toBe(true);
     expect(getSettings().ui.language).toBe('auto');
   });
+
+  it('defaults hover.detectJwt and hover.detectCrontab to true and respects config overrides', async () => {
+    expect(getSettings().hover.detectJwt).toBe(true);
+    expect(getSettings().hover.detectCrontab).toBe(true);
+
+    await updateFlatSetting('hover.detectJwt', false);
+    await updateFlatSetting('hover.detectCrontab', false);
+    expect(getSettings().hover.detectJwt).toBe(false);
+    expect(getSettings().hover.detectCrontab).toBe(false);
+
+    await resetAllSettings();
+    expect(getSettings().hover.detectJwt).toBe(true);
+    expect(getSettings().hover.detectCrontab).toBe(true);
+  });
 });

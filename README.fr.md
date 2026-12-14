@@ -13,20 +13,23 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 ## Pourquoi Inline Toolkit ?
 
 - **100 % hors ligne et respect de la vie privée** — Zéro requête réseau, zéro télémétrie, CSP Webview stricte (`default-src 'none'`). Tous les calculs sont locaux.
-- **Flux natif dans l’éditeur** — Survolez les horodatages ou les UUID v7 directement dans votre code pour prévisualiser, copier, remplacer par ISO 8601 sur place ou ouvrir dans le panneau ; insérez des valeurs sur plusieurs curseurs en un raccourci.
+- **Flux natif dans l’éditeur** — Survolez les horodatages, UUID v7, jetons JWT ou expressions Crontab directement dans votre code pour prévisualiser, copier, remplacer par ISO 8601 sur place ou ouvrir dans le panneau ; insérez des valeurs sur plusieurs curseurs en un raccourci.
 - **Double panneau latéral et large** — Pensé d’abord pour la barre latérale (`280px–360px`), avec agrandissement en un clic vers un onglet éditeur large sur deux colonnes et héritage automatique des thèmes Clair / Sombre / Contraste élevé.
 - **Ultra-léger et rapide** — Extension Host compilé en un seul fichier (`esbuild`) + Webview Svelte 5 Runes avec découpage paresseux par outil et par langue.
 - **9 langues intégrées** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`) et Українська (`uk`).
 
 ---
 
-## Fonctionnalités (v0.4.0)
+## Fonctionnalités (v0.5.0)
 
 ### 1. Aperçu au survol du code (Inline Hover)
 
 ![Aperçu au survol et remplacement ISO 8601](./media/demos/hover-preview.gif)
 - **Horodatages (`10 / 13 / 16 / 19` chiffres)** : survolez les horodatages Unix en secondes, millisecondes, microsecondes ou nanosecondes (filtrés par `inlineToolkit.hover.timestampYearRange`, par défaut `[2000, 2100]`, pour éviter les faux positifs) pour voir l’heure locale, UTC ISO 8601, vos fuseaux favoris et les actions **Copier local**, **Remplacer ISO** et **Ouvrir panneau**.
 - **UUID v7** : survolez les littéraux UUID v7 RFC 9562 pour décoder l’horodatage intégré avec un lien **Inspecter dans le panneau**.
+- **Jetons JWT** : survolez les chaînes JWT pour voir `alg`, `sub`, `exp` et l’état d’expiration avec **Copier Payload** et **Ouvrir panneau**.
+- **Expressions Crontab** : survolez les expressions Cron à 5/6 champs ou macros (`@daily`, `@hourly`) pour voir la description localisée et les 3 prochaines exécutions avec **Copier le sens** et **Ouvrir panneau**.
+- **Support lecture seule Git Diff** : les aperçus au survol fonctionnent aussi dans les vues Git Diff (schéma `git:`), en masquant automatiquement les actions d’écriture comme **Remplacer ISO**.
 
 ### 2. Commandes rapides et insertion multi-curseur
 | Commande | ID de commande | Raccourci par défaut | Description |
@@ -48,13 +51,23 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 - **Fuseaux horaires (`timezone`)** : comparaison sur toute la base IANA, recherche en 9 langues et synchronisation `★` avec les paramètres et le survol.
 - **UUID (`uuid`)** : génération par lots (`1–100`) v4 / v7 (RFC 9562) et analyse/vérification avec extraction d’horodatage v7.
 - **Mot de passe (`password`)** : génération CSPRNG sans biais (`1–4096`), multi-candidats (`1 / 5 / 10 / 20`), symboles personnalisés et calcul d’entropie (`bits`).
-- **Code QR (`qrcode`)** : générateur ISO/IEC 18004 hors ligne (PNG, SVG, Data URL, Art Unicode, Wi-Fi, contrôle WCAG) et lecteur hors ligne (`jsqr`) avec collage (`Ctrl/Cmd+V`), glisser-déposer et inversion de couleurs.
+- **Code QR (`qrcode`)** : générateur ISO/IEC 18004 hors ligne (PNG, SVG, Data URL, Art Unicode, Wi-Fi dont **WPA3 / SAE**, contrôle WCAG) et lecteur hors ligne (`jsqr`) avec collage (`Ctrl/Cmd+V`), glisser-déposer et inversion de couleurs.
 
 ![Outil JSON — menu contextuel avec repli auto et panneau pleine hauteur](./media/demos/json-toolkit.gif)
 
 - **Outil JSON (`json`)** : double entrée (sous-menu contextuel `Inline Toolkit: JSON` avec sélection prioritaire + repli automatique sur le document complet, et panneau latéral/large pleine hauteur) avec 8 opérations hors ligne (formater, minifier, trier les clés, valider, échapper, déséchapper, JSON ↔ Unicode sur une ligne) et alerte grands entiers.
 - **Base64 (`base64`)** : encodage/décodage UTF-8, URL-Safe (`-_`), sans `=`, ligne par ligne et copie `Data URL`.
-- **Codec URL (`url-enc`)** : modes `encodeURIComponent` / `encodeURI`, gestion `+` pour les espaces et aperçu des paramètres Query.
+- **URL Analyseur & Codec (`url-parse`, `url-enc`)** : édition bidirectionnelle des composants d’URL, tableau de paramètres Query (tri A→Z, import/export JSON, URLs imbriquées, hash SPA, masquage des identifiants) et encodage/décodage `encodeURIComponent` / `encodeURI` / RFC 3986 / multi-couches.
+
+![Analyseur / Constructeur URL et paramètres Query interactifs](./media/demos/url-toolkit.png)
+
+- **JWT (`jwt`)** : inspection et signature locales (`HS256 / HS384 / HS512`, retrait automatique de `Bearer `, alertes `alg: none` / `exp` / horodatages en millisecondes, liens vers Horodatage/UUID/JSON, secret en mémoire uniquement).
+
+![Inspecteur JWT — segments 3 couleurs, claims et vérification HS256 hors ligne](./media/demos/jwt-inspector.png)
+
+- **Crontab (`crontab`)** : expressions 5 champs (Linux/K8s), 6 champs (Spring/Quartz) et macros (`@daily`, etc.), description en 9 langues, prochaines `5 / 10 / 20` exécutions compatibles DST sur tout fuseau IANA et comparaison avec les fuseaux favoris `★`.
+
+![Analyseur Crontab — grille 5/6 champs, résumé et fuseaux favoris](./media/demos/crontab-parser.png)
 - **Unicode (`unicode`)** : conversion `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entités HTML `&#xXXXX;` / `&#DDDD;` et inspecteur de points de code / UTF-8.
 - **Hachage et HMAC (`md5`, `sha`)** : calcul local MD5 (32 / 16 car.), SHA-1 / SHA-256 / SHA-512, sortie Hex / Base64, HMAC optionnel et comparaison en direct.
 
@@ -69,11 +82,13 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 | `inlineToolkit.ui.language` | `string` | `"auto"` | Langue d’affichage (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Afficher une notification après la copie ou l’insertion d’une valeur |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Emplacement d’ouverture par défaut (`sidebar` ou `editor`) |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Comportement à la détection d’un horodatage/UUID (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Comportement à la détection d’un horodatage/UUID/JWT/Crontab (`banner`, `auto`, `off`) |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | Autoriser la lecture du presse-papiers à l’ouverture du panneau |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | Activer les aperçus au survol dans le code |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | Détecter les horodatages 10/13/16/19 chiffres au survol |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | Détecter l’horodatage intégré des UUID v7 au survol |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Détecter les jetons JWT au survol (claims et expiration) |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Détecter les expressions Crontab au survol (planning et prochaines exécutions) |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Plage d’années UTC valide `[minYear, maxYear]` pour le survol d’horodatage |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Identifiants de langage exclus des aperçus au survol |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Fuseaux IANA favoris synchronisés entre le panneau et le survol |
@@ -95,23 +110,24 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 
 - **Zéro requête réseau** : Inline Toolkit n’effectue aucun appel HTTP/WebSocket externe et embarque toutes ses ressources localement.
 - **Accès au presse-papiers** : lit le presse-papiers uniquement à l’ouverture du panneau **et** si `inlineToolkit.smartDetect.readClipboard` est activé (`true` par défaut ; désactivable à tout moment dans les Paramètres).
+- **État sensible uniquement en mémoire** : les clés HMAC et secrets JWT restent en mémoire Webview ; les jetons JWT actifs, identifiants URL et tampons volumineux (`>32 Ko`) restent uniquement en RAM de session et ne sont jamais écrits sur disque.
 
 ---
 
 ## Feuille de route
 
-Le répertoire prévoit **8 catégories / 36 outils** (**14 disponibles en v0.4.0**) :
+Le répertoire prévoit **8 catégories / 37 outils** (**17 disponibles en v0.5.0**) :
 - **Temps** : Horodatage *(Disponible)*, Fuseaux *(Disponible)*, Infos temps, Diff. temps, Calcul temps
 - **Générateurs** : UUID *(Disponible)*, Mot de passe *(Disponible)*, Chaîne aléatoire, Code-barres, Générateur QR *(Disponible)*, Lecteur QR *(Disponible)*
-- **Encodage / Décodage** : Outil JSON *(Disponible)*, Base64 *(Disponible)*, Codec URL *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
+- **Encodage / Décodage** : Outil JSON *(Disponible)*, Base64 *(Disponible)*, Codec URL *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
 - **Hachage** : MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
-- **Crypto** : AES, DES, 3DES, RC4, Rabbit · **URL** : Analyseur URL · **Maths** : Conversion base, Trigonométrie, Perm. & Comb., Nombre aléatoire, Primalité · **Autre** : Crontab, Convertisseur d’unités, Sérialisation, Taux de change
+- **Crypto** : AES, DES, 3DES, RC4, Rabbit · **URL** : Analyseur URL *(Disponible)* · **Maths** : Conversion base, Trigonométrie, Perm. & Comb., Nombre aléatoire, Primalité · **Autre** : Crontab *(Disponible)*, Convertisseur d’unités, Sérialisation, Taux de change
 
 ---
 
 ## Installation et développement
 
-Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.4.0.vsix` via **`Extensions: Install from VSIX...`**.
+Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.5.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

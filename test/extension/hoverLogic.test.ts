@@ -5,9 +5,13 @@ import {
   findHoverMatchInLine,
 } from '../../src/providers/hoverLogic.js';
 
+import { buildDemoJwtToken } from '../../src/shared/tools/jwt.js';
+
 const defaultOpts = {
   detectTimestamp: true,
   detectUuidV7: true,
+  detectJwt: true,
+  detectCrontab: true,
   yearRange: [2000, 2100] as [number, number],
 };
 
@@ -115,5 +119,119 @@ describe('hoverLogic token detection and replacement', () => {
     expect(query).not.toContain('(');
     expect(query).not.toContain(')');
     expect(JSON.parse(decodeURIComponent(query))).toEqual(payload);
+  });
+
+  it('detects JWT tokens on hover, avoids false positives, and respects detectJwt toggle', () => {
+    const jwt = buildDemoJwtToken(0, 1_764_310_700);
+    const line = `  const auth = "Bearer ${jwt}";`;
+    const match = findHoverMatchInLine(line, 35, defaultOpts);
+    expect(match?.kind).toBe('jwt');
+    if (match?.kind === 'jwt') {
+      expect(match.raw).toBe(jwt);
+      expect(match.parsed.header.alg).toBe('HS256');
+      expect(match.parsed.payload.sub).toBe('user_9527');
+    }
+
+    expect(findHoverMatchInLine(line, 35, { ...defaultOpts, detectJwt: false })).toBeNull();
+    // Random dotted identifiers or base64 without alg/typ header must not trigger JWT hover
+    expect(findHoverMatchInLine('const x = "foo.bar.baz";', 15, defaultOpts)).toBeNull();
+    const nonJwt = `${Buffer.from('{"hello":1}').toString('base64url')}.${Buffer.from('{"world":2}').toString('base64url')}.sig`;
+    expect(findHoverMatchInLine(`const s = "${nonJwt}";`, 18, defaultOpts)).toBeNull();
+  });
+
+  it('detects 5/6-field Crontab & macros on hover, avoids false positives, and respects detectCrontab toggle', () => {
+    const line5 = `  const syncCron = '0 */6 * * 1-5';`;
+    const m5 = findHoverMatchInLine(line5, 24, defaultOpts);
+    expect(m5?.kind).toBe('crontab');
+    if (m5?.kind === 'crontab') {
+      expect(m5.raw).toBe('0 */6 * * 1-5');
+      expect(m5.mode).toBe(5);
+    }
+
+    const line6 = `  @Scheduled(cron = "0 15 10 * * MON-FRI")`;
+    const m6 = findHoverMatchInLine(line6, 26, defaultOpts);
+    expect(m6?.kind).toBe('crontab');
+    if (m6?.kind === 'crontab') {
+      expect(m6.raw).toBe('0 15 10 * * MON-FRI');
+      expect(m6.mode).toBe(6);
+    }
+
+    const lineYaml = `    - cron: 0 */6 * * 1-5`;
+    const mYaml = findHoverMatchInLine(lineYaml, 16, defaultOpts);
+    expect(mYaml?.kind).toBe('crontab');
+    if (mYaml?.kind === 'crontab') {
+      expect(mYaml.raw).toBe('0 */6 * * 1-5');
+      expect(mYaml.mode).toBe(5);
+    }
+
+    const lineMacro = `  const job = "@daily";`;
+    const mMacro = findHoverMatchInLine(lineMacro, 17, defaultOpts);
+    expect(mMacro?.kind).toBe('crontab');
+    if (mMacro?.kind === 'crontab') {
+      expect(mMacro.raw).toBe('@daily');
+      expect(mMacro.mode).toBe(5);
+    }
+
+    expect(findHoverMatchInLine(line5, 24, { ...defaultOpts, detectCrontab: false })).toBeNull();
+    // False positive checks: emails, plain number strings, SQL, comments
+    expect(findHoverMatchInLine('const email = "ops@daily.com";', 20, defaultOpts)).toBeNull();
+    expect(findHoverMatchInLine('const nums = "1 2 3 4 5";', 18, defaultOpts)).toBeNull();
+    expect(findHoverMatchInLine('const sql = "SELECT * FROM users";', 20, defaultOpts)).toBeNull();
+  });
+
+  it('handles YAML inline comments, standalone 6-field cron, apostrophes/mixed quotes, JSDoc dividers, empty-payload JWT, and ReDoS lines', () => {
+    // YAML unquoted cron with inline # comment
+    const yamlComment = '    - cron: 0 */6 * * 1-5 # every 6 hours';
+    const mYamlC = findHoverMatchInLine(yamlComment, 16, defaultOpts);
+    expect(mYamlC?.kind).toBe('crontab');
+    if (mYamlC?.kind === 'crontab') {
+      expect(mYamlC.raw).toBe('0 */6 * * 1-5');
+    }
+
+    const yamlMacroComment = '  schedule: @daily # nightly';
+    const mYamlM = findHoverMatchInLine(yamlMacroComment, 14, defaultOpts);
+    expect(mYamlM?.kind).toBe('crontab');
+    if (mYamlM?.kind === 'crontab') {
+      expect(mYamlM.raw).toBe('@daily');
+    }
+
+    // Standalone 6-field cron must NOT be truncated to 5 fields
+    const standalone6 = '0 0 */6 * * 1-5 /usr/bin/run';
+    const mS6 = findHoverMatchInLine(standalone6, 5, defaultOpts);
+    expect(mS6?.kind).toBe('crontab');
+    if (mS6?.kind === 'crontab') {
+      expect(mS6.mode).toBe(6);
+      expect(mS6.raw).toBe('0 0 */6 * * 1-5');
+    }
+
+    // JSDoc / divider lines of asterisks must NOT false-positive
+    expect(findHoverMatchInLine(' * * * * *', 4, defaultOpts)).toBeNull();
+    expect(findHoverMatchInLine(' * * * * * Important section', 4, defaultOpts)).toBeNull();
+
+    // Preceding apostrophe or mixed quotes on the same line
+    const apostropheLine = "# It's a job: '0 */6 * * 1-5'";
+    const mApo = findHoverMatchInLine(apostropheLine, 20, defaultOpts);
+    expect(mApo?.kind).toBe('crontab');
+    if (mApo?.kind === 'crontab') {
+      expect(mApo.raw).toBe('0 */6 * * 1-5');
+    }
+
+    const mixedLine = 'const label = "Bob\'s job", cron = "0 */6 * * 1-5";';
+    const mMix = findHoverMatchInLine(mixedLine, 40, defaultOpts);
+    expect(mMix?.kind).toBe('crontab');
+    if (mMix?.kind === 'crontab') {
+      expect(mMix.raw).toBe('0 */6 * * 1-5');
+    }
+
+    // Short empty-payload JWT (e30)
+    const emptyPayloadJwt = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.e30.abcdef`;
+    const mShortJwt = findHoverMatchInLine(`const t = "${emptyPayloadJwt}";`, 20, defaultOpts);
+    expect(mShortJwt?.kind).toBe('jwt');
+
+    // ReDoS protection on large single-line minified text with many `schedule:` tokens
+    const redosLine = ' schedule: a'.repeat(4000) + ' # end';
+    const t0 = Date.now();
+    expect(findHoverMatchInLine(redosLine, 10, defaultOpts)).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(50);
   });
 });

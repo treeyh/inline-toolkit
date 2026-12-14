@@ -12,9 +12,9 @@
   "config.ui.language": "Langue d’affichage de l’interface Inline Toolkit et des aperçus au survol.",
   "config.ui.showCopyToast": "Afficher une notification après la copie ou l’insertion d’une valeur.",
   "config.panel.defaultLocation": "Emplacement par défaut à l’ouverture d’Inline Toolkit via raccourci ou commande.",
-  "config.smartDetect.mode": "Comportement d’Inline Toolkit lorsqu’un horodatage ou un UUID est détecté dans la sélection ou le presse-papiers.",
+  "config.smartDetect.mode": "Comportement d’Inline Toolkit lorsqu’un horodatage, UUID, JWT ou une expression Crontab est détecté dans la sélection ou le presse-papiers.",
   "config.smartDetect.readClipboard": "Autoriser la lecture du presse-papiers système pour la détection intelligente à l’ouverture du panneau.",
-  "config.hover.enabled": "Activer les aperçus au survol du code pour les horodatages et UUID v7.",
+  "config.hover.enabled": "Activer les aperçus au survol du code pour les horodatages, UUID v7, jetons JWT et expressions Crontab.",
   "config.hover.detectTimestamp": "Activer la détection des horodatages au survol du code (10/13/16/19 chiffres).",
   "config.hover.detectUuidV7": "Activer la détection des UUID v7 au survol du code pour afficher l’horodatage intégré.",
   "config.hover.timestampYearRange": "Plage d’années UTC valide [minYear, maxYear] pour la détection d’horodatages au survol afin d’éviter les faux positifs.",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode échappé vers JSON",
   "command.json.sortByKey": "Inline Toolkit: Trier le JSON par clés",
   "command.json.validate": "Inline Toolkit: Valider le JSON",
-  "command.json.openInPanel": "Inline Toolkit: Ouvrir dans le panneau JSON"
+  "command.json.openInPanel": "Inline Toolkit: Ouvrir dans le panneau JSON",
+  "config.hover.detectJwt": "Activer la détection des jetons JWT au survol pour prévisualiser les claims et l’expiration.",
+  "config.hover.detectCrontab": "Activer la détection des expressions Crontab au survol pour afficher l’interprétation et les prochaines exécutions."
 }

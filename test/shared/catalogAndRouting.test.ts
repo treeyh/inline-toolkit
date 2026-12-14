@@ -8,7 +8,7 @@ import { resolveToolRoute } from '../../src/shared/protocol.js';
 const LOCALES_DIR = resolve(__dirname, '../../webview-ui/src/locales');
 
 describe('catalog, routing, and 9-locale parity for newly added tools', () => {
-  it('exposes qrcode, base64, url-enc, unicode, md5, sha1, sha256, and sha512 as available MVP tools', () => {
+  it('exposes qrcode, json, base64, url-enc, url-parse, jwt, unicode, md5, sha1, sha256, sha512, and crontab as available MVP tools', () => {
     const visibleIds = VISIBLE_TOOL_CATEGORIES.flatMap((c) => c.items.map((i) => i.id));
     for (const expectedId of [
       'qrcode-gen',
@@ -16,18 +16,21 @@ describe('catalog, routing, and 9-locale parity for newly added tools', () => {
       'json',
       'base64',
       'url-enc',
+      'url-parse',
+      'jwt',
       'unicode',
       'md5',
       'sha1',
       'sha256',
       'sha512',
+      'crontab',
     ]) {
       expect(visibleIds).toContain(expectedId);
     }
     expect(VISIBLE_TOOL_COUNT).toBe(visibleIds.length);
   });
 
-  it('routes qrcode and sha sub-tool catalog IDs into their unified panels', () => {
+  it('routes qrcode, url, sha, jwt, and crontab catalog IDs into their panels', () => {
     expect(resolveToolRoute('qrcode')).toEqual({ toolId: 'qrcode' });
     expect(resolveToolRoute('qrcode-gen')).toEqual({ toolId: 'qrcode', qrMode: 'gen' });
     expect(resolveToolRoute('qrcode-read')).toEqual({ toolId: 'qrcode', qrMode: 'read' });
@@ -39,6 +42,9 @@ describe('catalog, routing, and 9-locale parity for newly added tools', () => {
     expect(resolveToolRoute('json')).toEqual({ toolId: 'json' });
     expect(resolveToolRoute('base64')).toEqual({ toolId: 'base64' });
     expect(resolveToolRoute('url-enc')).toEqual({ toolId: 'url-enc' });
+    expect(resolveToolRoute('url-parse')).toEqual({ toolId: 'url-enc', urlTab: 'parse' });
+    expect(resolveToolRoute('jwt')).toEqual({ toolId: 'jwt' });
+    expect(resolveToolRoute('crontab')).toEqual({ toolId: 'crontab' });
     expect(resolveToolRoute('unicode')).toEqual({ toolId: 'unicode' });
     expect(resolveToolRoute('unknown-tool')).toBeNull();
   });

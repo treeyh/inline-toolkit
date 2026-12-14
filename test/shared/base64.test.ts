@@ -77,5 +77,24 @@ describe('base64 utilities', () => {
     // bytesToBase64 across full byte range 0x00..0xFF
     const allBytes = Uint8Array.from({ length: 256 }, (_, i) => i);
     expect(bytesToBase64(allBytes)).toBe(Buffer.from(allBytes).toString('base64'));
+
+    // Zero-allocation getUtf8ByteLength must match TextEncoder across ASCII, 2/3/4-byte UTF-8, and lone surrogates
+    const encoder = new TextEncoder();
+    const samples = [
+      '',
+      'hello ASCII 123',
+      'café résumé Українська',
+      '你好世界 日本語 한국어',
+      '🚀🎉👨‍👩‍👧‍👦',
+      '\uD800',
+      '\uDC00',
+      'a\uD800b\uDC00c\uD83D\uDE80',
+      '\uD800\uD800\uDE80',
+    ];
+    for (const s of samples) {
+      expect(getUtf8ByteLength(s), `utf8 byte length for ${JSON.stringify(s)}`).toBe(
+        encoder.encode(s).length
+      );
+    }
   });
 });

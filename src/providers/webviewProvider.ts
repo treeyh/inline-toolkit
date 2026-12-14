@@ -10,6 +10,7 @@ import {
   applySettingsDiffToDraft,
   isValidHttpUrl,
   sanitizeDraftForPersistence,
+  sanitizeDraftForSession,
   stripSecretsFromDraft,
   type ExtensionToWebviewMessage,
   type PanelAction,
@@ -42,7 +43,8 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
   private pendingAction: PanelAction | null = null;
   private pendingSmartDetect: SmartDetectPayload | null = null;
   private dismissedClipboardValue: string | null = null;
-  private draftState: PanelDraftState;
+  private persistedDraftState: PanelDraftState;
+  private sessionDraftState: PanelDraftState;
   private pendingWideTransferDraft: PanelDraftState | null = null;
   private pendingSidebarTransferDraft: PanelDraftState | null = null;
   private lastSettings: InlineToolkitSettings;
@@ -53,9 +55,10 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
     private readonly editorTracker: EditorTracker
   ) {
     const storedDraft = this.context.globalState.get<PanelDraftState>(DRAFT_STORAGE_KEY);
-    this.draftState = storedDraft
+    this.persistedDraftState = storedDraft
       ? sanitizeDraftForPersistence(storedDraft)
       : { activeTool: 'timestamp' };
+    this.sessionDraftState = sanitizeDraftForSession(this.persistedDraftState);
     this.lastSettings = getSettings();
 
     this.disposables.push(
@@ -64,10 +67,18 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           const prevSettings = this.lastSettings;
           const settings = getSettings();
           this.lastSettings = settings;
-          const synced = applySettingsDiffToDraft(this.draftState, prevSettings, settings);
-          if (synced.changed) {
-            this.draftState = synced.draft;
-            void this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
+          const syncedSession = applySettingsDiffToDraft(this.sessionDraftState, prevSettings, settings);
+          if (syncedSession.changed) {
+            this.sessionDraftState = syncedSession.draft;
+          }
+          const syncedPersisted = applySettingsDiffToDraft(
+            this.persistedDraftState,
+            prevSettings,
+            settings
+          );
+          if (syncedPersisted.changed) {
+            this.persistedDraftState = syncedPersisted.draft;
+            void this.context.globalState.update(DRAFT_STORAGE_KEY, this.persistedDraftState);
           }
           this.broadcast({ type: 'settingsUpdated', settings });
         }
@@ -243,15 +254,15 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           this.wideReadySeq += 1;
           this.pendingWideTransferDraft = null;
           this.disposeList(this.wideDisposables);
-          this.notifySidebarWideState(false);
           if (this.sidebarView && this.sidebarReady) {
-            const syncDraft = this.pendingSidebarTransferDraft ?? this.draftState;
+            const syncDraft = this.pendingSidebarTransferDraft ?? this.sessionDraftState;
             this.pendingSidebarTransferDraft = null;
             this.sidebarView.webview.postMessage({
               type: 'draftSync',
               draft: syncDraft,
             } satisfies ExtensionToWebviewMessage);
           }
+          this.notifySidebarWideState(false);
         }
       },
       undefined,
@@ -367,7 +378,7 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           break;
         }
 
-        const initDraft = transferDraft ?? this.draftState;
+        const initDraft = transferDraft ?? this.sessionDraftState;
 
         webview.postMessage({
           type: 'init',
@@ -426,17 +437,19 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
           break;
         }
         this.pendingSidebarTransferDraft = null;
-        this.draftState = sanitizeDraftForPersistence(message.draft);
-        await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
+        this.sessionDraftState = sanitizeDraftForSession(message.draft);
+        this.persistedDraftState = sanitizeDraftForPersistence(message.draft);
+        await this.context.globalState.update(DRAFT_STORAGE_KEY, this.persistedDraftState);
         break;
       }
 
       case 'expandToWide': {
         if (!this.widePanel && message.draft) {
           this.pendingSidebarTransferDraft = null;
-          this.draftState = sanitizeDraftForPersistence(message.draft);
+          this.sessionDraftState = sanitizeDraftForSession(message.draft);
+          this.persistedDraftState = sanitizeDraftForPersistence(message.draft);
           this.pendingWideTransferDraft = stripSecretsFromDraft(message.draft);
-          await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
+          await this.context.globalState.update(DRAFT_STORAGE_KEY, this.persistedDraftState);
         }
         await this.openWidePanel();
         break;
@@ -445,9 +458,10 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
       case 'collapseToSidebar': {
         // Only accept draft from the active wide editor panel, never overwrite with stale sidebar draft
         if (viewMode === 'editor' && message.draft) {
-          this.draftState = sanitizeDraftForPersistence(message.draft);
+          this.sessionDraftState = sanitizeDraftForSession(message.draft);
+          this.persistedDraftState = sanitizeDraftForPersistence(message.draft);
           this.pendingSidebarTransferDraft = stripSecretsFromDraft(message.draft);
-          await this.context.globalState.update(DRAFT_STORAGE_KEY, this.draftState);
+          await this.context.globalState.update(DRAFT_STORAGE_KEY, this.persistedDraftState);
         }
         await this.collapseToSidebar();
         break;
@@ -512,6 +526,45 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         break;
       }
 
+      case 'requestEditorContentForUrl': {
+        const candidate = this.getSelectedOrSingleLineEditorText(4096);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openUrl', value: candidate, tab: message.tab },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'requestEditorContentForJwt': {
+        const candidate = this.getSelectedOrSingleLineEditorText(8192);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openJwt', value: candidate },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
+      case 'requestEditorContentForCrontab': {
+        const candidate = this.getSelectedOrSingleLineEditorText(256);
+        if (candidate) {
+          webview.postMessage({
+            type: 'action',
+            action: { type: 'openCrontab', value: candidate },
+          } satisfies ExtensionToWebviewMessage);
+        } else {
+          vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noSelection'));
+        }
+        break;
+      }
+
       case 'openExternalUrl': {
         if (isValidHttpUrl(message.url)) {
           await vscode.env.openExternal(vscode.Uri.parse(message.url));
@@ -519,6 +572,24 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
         break;
       }
     }
+  }
+
+  private getSelectedOrSingleLineEditorText(maxLen: number): string | null {
+    const selected = this.editorTracker.getSelectedText();
+    if (selected) {
+      return selected;
+    }
+    const full = this.editorTracker.getSelectedOrFullText();
+    const trimmed = full?.trim() ?? '';
+    if (
+      trimmed.length > 0 &&
+      trimmed.length <= maxLen &&
+      !trimmed.includes('\n') &&
+      !trimmed.includes('\r')
+    ) {
+      return trimmed;
+    }
+    return null;
   }
 
   private getHtmlForWebview(webview: vscode.Webview): string {

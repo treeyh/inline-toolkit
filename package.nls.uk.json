@@ -12,9 +12,9 @@
   "config.ui.language": "Мова інтерфейсу Inline Toolkit і підказок при наведенні.",
   "config.ui.showCopyToast": "Показувати сповіщення після копіювання або вставки значень.",
   "config.panel.defaultLocation": "Розташування за замовчуванням при відкритті Inline Toolkit гарячою клавішею або командою.",
-  "config.smartDetect.mode": "Реакція Inline Toolkit при виявленні мітки часу або UUID у виділенні чи буфері обміну.",
+  "config.smartDetect.mode": "Як Inline Toolkit реагує при виявленні часової мітки, UUID, JWT або виразу Crontab у виділенні чи буфері обміну.",
   "config.smartDetect.readClipboard": "Дозволити читання системного буфера обміну для розумного розпізнавання при відкритті панелі.",
-  "config.hover.enabled": "Увімкнути попередній перегляд у коді при наведенні для міток часу та UUID v7.",
+  "config.hover.enabled": "Увімкнути попередній перегляд при наведенні для часових міток, UUID v7, токенів JWT і виразів Crontab.",
   "config.hover.detectTimestamp": "Увімкнути розпізнавання міток часу при наведенні в коді (10/13/16/19 цифр).",
   "config.hover.detectUuidV7": "Увімкнути розпізнавання UUID v7 при наведенні в коді для перегляду вбудованої мітки часу.",
   "config.hover.timestampYearRange": "Допустимий діапазон років UTC [minYear, maxYear] для розпізнавання міток часу при наведенні, щоб уникнути хибних спрацювань.",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode-екранування у JSON",
   "command.json.sortByKey": "Inline Toolkit: Сортувати JSON за ключами",
   "command.json.validate": "Inline Toolkit: Перевірити JSON",
-  "command.json.openInPanel": "Inline Toolkit: Відкрити у панелі JSON"
+  "command.json.openInPanel": "Inline Toolkit: Відкрити у панелі JSON",
+  "config.hover.detectJwt": "Увімкнути виявлення JWT-токенів при наведенні для перегляду claims і терміну дії.",
+  "config.hover.detectCrontab": "Увімкнути виявлення виразів Crontab при наведенні для перегляду опису й найближчих запусків."
 }

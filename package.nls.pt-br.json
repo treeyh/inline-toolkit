@@ -12,9 +12,9 @@
   "config.ui.language": "Idioma de exibição da interface do Inline Toolkit e das prévias ao passar o mouse.",
   "config.ui.showCopyToast": "Exibir notificação após copiar ou inserir valores.",
   "config.panel.defaultLocation": "Local padrão ao abrir o Inline Toolkit por atalho ou comando.",
-  "config.smartDetect.mode": "Como o Inline Toolkit reage quando um timestamp ou UUID é detectado na seleção ou área de transferência.",
+  "config.smartDetect.mode": "Como o Inline Toolkit reage ao detectar um timestamp, UUID, JWT ou expressão Crontab na seleção ou área de transferência.",
   "config.smartDetect.readClipboard": "Permitir leitura da área de transferência do sistema para detecção inteligente ao abrir o painel.",
-  "config.hover.enabled": "Ativar prévias ao passar o mouse no código para timestamps e UUID v7.",
+  "config.hover.enabled": "Ativar pré-visualizações ao passar o mouse sobre timestamps, UUID v7, tokens JWT e expressões Crontab.",
   "config.hover.detectTimestamp": "Ativar detecção de timestamps ao passar o mouse no código (10/13/16/19 dígitos).",
   "config.hover.detectUuidV7": "Ativar detecção de UUID v7 ao passar o mouse no código para exibir o timestamp embutido.",
   "config.hover.timestampYearRange": "Intervalo de anos UTC válido [minYear, maxYear] para detecção de timestamps no hover a fim de evitar falsos positivos.",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode escapado para JSON",
   "command.json.sortByKey": "Inline Toolkit: Ordenar JSON por chaves",
   "command.json.validate": "Inline Toolkit: Validar JSON",
-  "command.json.openInPanel": "Inline Toolkit: Abrir no painel JSON"
+  "command.json.openInPanel": "Inline Toolkit: Abrir no painel JSON",
+  "config.hover.detectJwt": "Ativar detecção de tokens JWT ao passar o mouse para visualizar claims e expiração.",
+  "config.hover.detectCrontab": "Ativar detecção de expressões Crontab ao passar o mouse para visualizar descrição e próximas execuções."
 }

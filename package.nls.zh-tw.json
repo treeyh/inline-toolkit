@@ -12,9 +12,9 @@
   "config.ui.language": "Inline Toolkit 介面與懸停浮窗的顯示語言。",
   "config.ui.showCopyToast": "複製或插入後是否顯示右下角通知。",
   "config.panel.defaultLocation": "透過快捷鍵或命令開啟面板時的預設顯示位置。",
-  "config.smartDetect.mode": "從選取區域或剪貼簿識別到時間戳/UUID 時的處理模式。",
+  "config.smartDetect.mode": "從選取區或剪貼簿偵測到時間戳、UUID、JWT 或 Crontab 運算式時的回應方式。",
   "config.smartDetect.readClipboard": "開啟面板時是否允許讀取系統剪貼簿進行智慧識別。",
-  "config.hover.enabled": "啟用程式碼懸停透視（時間戳與 UUID v7）。",
+  "config.hover.enabled": "啟用程式碼懸停預覽（時間戳、UUID v7、JWT 權杖與 Crontab 運算式）。",
   "config.hover.detectTimestamp": "在程式碼懸停時識別 10/13/16/19 位時間戳。",
   "config.hover.detectUuidV7": "在程式碼懸停時識別 UUID v7 並反解內嵌建立時間。",
   "config.hover.timestampYearRange": "時間戳懸停識別的有效 UTC 年份區間 [最小年份, 最大年份]（防止訂單號/手機號誤判）。",
@@ -40,5 +40,7 @@
   "command.json.fromUnicode": "Inline Toolkit: Unicode 跳脫轉 JSON",
   "command.json.sortByKey": "Inline Toolkit: 依 Key 排序 JSON",
   "command.json.validate": "Inline Toolkit: 驗證 JSON",
-  "command.json.openInPanel": "Inline Toolkit: 在 JSON 面板中開啟"
+  "command.json.openInPanel": "Inline Toolkit: 在 JSON 面板中開啟",
+  "config.hover.detectJwt": "啟用程式碼懸停偵測 JWT 權杖，預覽 Claims 聲明與過期狀態。",
+  "config.hover.detectCrontab": "啟用程式碼懸停偵測 Crontab 運算式，預覽語意說明與未來觸發時間。"
 }

@@ -194,4 +194,60 @@ describe('EditorTracker viewColumn preservation and read-only feedback', () => {
 
     tracker.dispose();
   });
+
+  it('reveals a hidden background editor in its cached viewColumn before applying replaceInEditor', async () => {
+    const staleEdit = vi.fn(async () => false);
+    const editor = {
+      document: {
+        uri: { scheme: 'file', toString: () => 'file:///workspace/config.json' },
+        isClosed: false,
+      },
+      viewColumn: 2 as number | undefined,
+      selections: [{ start: 0, end: 0 }],
+      selection: { start: 0, end: 0 },
+      edit: staleEdit,
+    };
+
+    state.activeTextEditor = editor;
+    state.visibleTextEditors = [editor];
+    const tracker = new EditorTracker();
+
+    // Wide panel opens in column 2 -> config.json becomes hidden in background
+    state.activeTextEditor = undefined;
+    state.visibleTextEditors = [];
+    editor.viewColumn = undefined;
+
+    const ok = await tracker.replaceInEditor(
+      editor as never,
+      { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } } as never,
+      '{"ok":true}'
+    );
+    expect(ok).toBe(true);
+    expect(staleEdit).not.toHaveBeenCalled();
+    expect(state.showTextDocumentCalls).toHaveLength(1);
+    expect(state.showTextDocumentCalls[0]?.options.viewColumn).toBe(2);
+
+    // Closed document or throwing edit safely returns false
+    editor.document.isClosed = true;
+    expect(
+      await tracker.replaceInEditor(
+        editor as never,
+        { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } as never,
+        '{}'
+      )
+    ).toBe(false);
+
+    editor.document.isClosed = false;
+    state.visibleTextEditors = [editor];
+    staleEdit.mockRejectedValueOnce(new Error('TextEditor#edit failed'));
+    expect(
+      await tracker.replaceInEditor(
+        editor as never,
+        { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } as never,
+        '{}'
+      )
+    ).toBe(false);
+
+    tracker.dispose();
+  });
 });

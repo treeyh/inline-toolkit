@@ -136,6 +136,36 @@ export class EditorTracker implements vscode.Disposable {
     return ok;
   }
 
+  public async replaceInEditor(
+    editor: vscode.TextEditor,
+    range: vscode.Range,
+    content: string
+  ): Promise<boolean> {
+    if (editor.document.isClosed) {
+      return false;
+    }
+
+    let targetEditor = editor;
+    if (!vscode.window.visibleTextEditors.includes(editor)) {
+      try {
+        targetEditor = await vscode.window.showTextDocument(editor.document, {
+          viewColumn: editor.viewColumn ?? this.lastViewColumn ?? vscode.ViewColumn.One,
+          preserveFocus: false,
+        });
+      } catch {
+        return false;
+      }
+    }
+
+    try {
+      return await targetEditor.edit((editBuilder) => {
+        editBuilder.replace(range, content);
+      });
+    } catch {
+      return false;
+    }
+  }
+
   public async replaceRangeVerified(
     uriStr: string,
     startLine: number,

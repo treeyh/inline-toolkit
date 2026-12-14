@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { getUtf8ByteLength } from '@shared/tools/base64';
   import {
-    computeHashBytes,
+    computeHashFromBytes,
     formatHashBytes,
     getMd5Short16,
     HASH_SPEC,
@@ -12,6 +11,8 @@
     type ShaAlgorithm,
   } from '@shared/tools/hash';
   import { i18n } from '../lib/i18n.svelte';
+
+  const utf8Encoder = new TextEncoder();
 
   interface HashPanelDraft {
     algo?: ShaAlgorithm;
@@ -45,22 +46,24 @@
   const outputFormat = $derived(draft.format);
   const uppercase = $derived(draft.uppercase);
   const isHmac = $derived(hmacKey.length > 0);
-  const inputBytes = $derived(getUtf8ByteLength(inputText));
+  const inputMsgBytes = $derived(utf8Encoder.encode(inputText));
+  const hmacKeyBytes = $derived(hmacKey.length > 0 ? utf8Encoder.encode(hmacKey) : undefined);
+  const inputBytes = $derived(inputMsgBytes.length);
 
-  // Separate raw digest computation (depends only on inputText + hmacKey) from formatting so
+  // Separate raw digest computation (depends only on inputMsgBytes + hmacKeyBytes) from formatting so
   // typing in compareInput, switching SHA tabs, or toggling Hex/Base64/Case never re-hashes.
   const shaDigestBytes = $derived(
     isShaMode
       ? {
-          sha1: computeHashBytes(inputText, 'sha1', hmacKey),
-          sha256: computeHashBytes(inputText, 'sha256', hmacKey),
-          sha512: computeHashBytes(inputText, 'sha512', hmacKey),
+          sha1: computeHashFromBytes(inputMsgBytes, 'sha1', hmacKeyBytes),
+          sha256: computeHashFromBytes(inputMsgBytes, 'sha256', hmacKeyBytes),
+          sha512: computeHashFromBytes(inputMsgBytes, 'sha512', hmacKeyBytes),
         }
       : null
   );
 
   const md5DigestBytes = $derived(
-    !isShaMode ? computeHashBytes(inputText, 'md5', hmacKey) : null
+    !isShaMode ? computeHashFromBytes(inputMsgBytes, 'md5', hmacKeyBytes) : null
   );
 
   const shaResults = $derived(
@@ -238,7 +241,7 @@
           {#if compareTrimmed}
             <span
               class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-vsc-sidebar"
-              class:text-emerald-400={compareMatched}
+              class:text-vsc-success={compareMatched}
               class:text-vsc-error={!compareMatched}
             >
               {i18n.t(compareMatched ? 'hash.match' : 'hash.mismatch')}

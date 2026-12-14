@@ -13,14 +13,14 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 ## ¿Por qué Inline Toolkit?
 
 - **100% sin conexión y privacidad ante todo** — Cero solicitudes de red, cero telemetría y CSP estricta en el Webview (`default-src 'none'`). Todos los cálculos se ejecutan localmente.
-- **Flujo nativo en el editor** — Pasa el cursor sobre marcas temporales o cadenas UUID v7 directamente en tu código para previsualizar, copiar, reemplazar por ISO 8601 en el sitio o analizar en el panel; inserta valores en múltiples cursores con una sola acción.
+- **Flujo nativo en el editor** — Pasa el cursor sobre marcas temporales, cadenas UUID v7, tokens JWT o expresiones Crontab directamente en tu código para previsualizar, copiar, reemplazar por ISO 8601 en el sitio o analizar en el panel; inserta valores en múltiples cursores con una sola acción.
 - **Panel lateral y pestaña ancha** — Optimizado primero para barra lateral estrecha (`280px–360px`), con expansión en un clic a pestaña ancha de dos columnas y adaptación automática a temas Claro / Oscuro / Alto contraste.
 - **Ultraligero y rápido** — Extension Host empaquetado en un solo archivo (`esbuild`) + Webview con Svelte 5 Runes y carga diferida (`import()`) por herramienta y por idioma.
 - **9 idiomas integrados** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`) y Українська (`uk`).
 
 ---
 
-## Funciones (v0.4.0)
+## Funciones (v0.5.0)
 
 ### 1. Vista previa Hover en el código
 
@@ -31,6 +31,9 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
   - Todas las zonas horarias favoritas con estrella
   - Acciones rápidas: **Copiar local**, **Reemplazar ISO** (respeta comillas existentes y verifica que el documento no haya cambiado antes de editar) y **Abrir panel**
 - **UUID v7**: Pasa el cursor sobre literales UUID v7 (RFC 9562) para decodificar la fecha de creación incrustada (hora local, UTC ISO 8601 y marca en ms) con acceso directo **Analizar en panel**.
+- **Tokens JWT**: Pasa el cursor sobre tokens JWT (`header.payload.signature`) para ver el algoritmo (`alg`), `sub`, `exp` y su estado de vigencia/caducidad, con acciones rápidas **Copiar Payload** y **Abrir panel**.
+- **Expresiones Crontab**: Pasa el cursor sobre expresiones Cron de 5 campos (Linux/K8s), 6 campos (Spring/Quartz) o macros (`@daily`, `@hourly`) para ver la descripción legible y las próximas 3 ejecuciones, con **Copiar descripción** y **Abrir panel**.
+- **Soporte de solo lectura en Git Diff**: Las vistas previas Hover también funcionan en paneles Git Diff (esquema `git:`), omitiendo automáticamente acciones de escritura como **Reemplazar ISO**.
 
 ### 2. Comandos rápidos e inserción multicursor
 | Comando | ID de comando | Atajo predeterminado | Descripción |
@@ -69,7 +72,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Caracteres y entropía**: Mayúsculas, minúsculas, dígitos, conjunto editable de símbolos especiales, filtro opcional de caracteres ambiguos (`0, O, 1, l, I`) y medidor de entropía (`bits`) en tiempo real.
 
 #### Generador y lector QR (`qrcode`)
-- **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
+- **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi (incl. **WPA3 / SAE**) y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
 - **Lectura sin conexión (`jsqr`)**: Decodifica códigos QR localmente pegando capturas (`Ctrl/Cmd+V`), arrastrando imágenes, eligiendo archivos o pegando Data URL, con preprocesamiento invertido, polígono de detección y clasificación inteligente (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
 #### Herramienta JSON (`json`)
@@ -81,8 +84,23 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 #### Base64 (`base64`)
 - Codificación/decodificación UTF-8 con **URL-Safe (`-_`)**, **sin relleno `=`**, **modo línea por línea**, intercambio `⇅` y exportación rápida a `Data URL`.
 
-#### URL Codec (`url-enc`)
-- Alterna entre **`encodeURIComponent`** y **`encodeURI`**, modo `+` para espacios, intercambio `⇅` y vista previa interactiva de **parámetros Query**.
+#### Analizador / Constructor y Codec URL (`url-parse`, `url-enc`)
+
+![Analizador / Constructor URL y tabla interactiva de parámetros Query](./media/demos/url-toolkit.png)
+- **Analizar / Construir URL**: Edición bidireccional en vivo de protocolo, host, puerto, ruta y hash con tabla interactiva de **parámetros Query** (ordenación A→Z, importación/exportación JSON, flags, análisis de URLs anidadas, parámetros de ruta hash SPA y anonimización automática de credenciales al persistir).
+- **Codificar / Decodificar URL**: Alterna entre **`encodeURIComponent`** y **`encodeURI`**, modo estricto **RFC 3986**, modo `+` para espacios, **decodificación multicapa**, intercambio `⇅` y vista previa de **parámetros Query** con orden A→Z, copia por valor y **Copiar JSON**.
+
+#### Inspector y Firmador JWT (`jwt`)
+
+![Inspector JWT — segmentos en 3 colores, claims y verificación HS256 offline](./media/demos/jwt-inspector.png)
+- **Análisis y verificación sin conexión**: Elimina automáticamente el prefijo `Bearer `, resalta las 3 partes por color, alerta sobre riesgos (`alg: none`, ausencia de `exp`, timestamps en milisegundos en `exp`/`iat`/`nbf`), enlaza claims estándar (`exp`, `iat`, `nbf`, `jti`, `sub`) hacia Marca temporal / UUID / JSON y verifica firmas **HS256 / HS384 / HS512** localmente (con soporte Base64; ni los secretos ni los tokens se guardan en disco).
+- **Modo Firmar / Construir**: Crea y firma tokens HS256 / HS384 / HS512 offline con atajos rápidos de expiración (`+15m`, `+1h`, `+24h`, `+7d`).
+
+#### Analizador Crontab y Próximas Ejecuciones (`crontab`)
+
+![Analizador Crontab — cuadrícula 5/6 campos, resumen legible y zonas favoritas](./media/demos/crontab-parser.png)
+- **5 campos, 6 campos y macros**: Compatible con expresiones de 5 campos (Linux / K8s), 6 campos con segundos (Spring / Quartz) y macros (`@daily`, `@hourly`, `@weekly`) con campos editables bidireccionales y plantillas frecuentes.
+- **Resumen legible y cálculo exacto con DST**: Descripción natural en 9 idiomas, cálculo preciso de las próximas `5 / 10 / 20` ejecuciones respetando cambios de horario de verano (DST) en cualquier zona IANA y comparación en tus zonas `★` favoritas.
 
 #### Unicode (`unicode`)
 - Convierte `\uXXXX`, ES6 `\u{XXXX}`, `U+XXXX` y entidades HTML `&#xXXXX;` / `&#DDDD;` con filtro no-ASCII, mayúsculas, intercambio `⇅` e **inspector de puntos de código y hex UTF-8**.
@@ -92,7 +110,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 #### Búsqueda global, detección inteligente y ajustes integrados
 - **Búsqueda global**: Filtra herramientas y ajustes simultáneamente en tu idioma activo y en inglés.
-- **Detección inteligente**: Analiza opcionalmente la selección del editor o el portapapeles al abrir el panel para mostrar una barra de relleno o rellenar automáticamente marcas temporales/UUID.
+- **Detección inteligente**: Analiza opcionalmente la selección del editor o el portapapeles al abrir el panel para mostrar una barra de relleno o rellenar automáticamente marcas temporales, UUID, tokens JWT o expresiones Crontab.
 - **Ajustes integrados**: Sincronización bidireccional en vivo con `settings.json`, vista previa JSON y restablecimiento en un clic.
 
 ---
@@ -106,11 +124,13 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 | `inlineToolkit.ui.language` | `string` | `"auto"` | Idioma de interfaz y vistas Hover (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | Mostrar notificación tras copiar o insertar valores |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | Ubicación predeterminada al abrir el panel (`sidebar` o `editor`) |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Comportamiento al detectar marca temporal/UUID (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | Comportamiento al detectar marca temporal/UUID/JWT/Crontab (`banner`, `auto`, `off`) |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | Permitir leer el portapapeles para la detección inteligente al abrir el panel |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | Activar vista previa Hover en el código |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | Detectar marcas temporales de 10/13/16/19 dígitos al pasar el cursor |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | Detectar UUID v7 y mostrar su marca temporal incrustada |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Detectar tokens JWT al pasar el cursor para ver claims y caducidad |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Detectar expresiones Crontab al pasar el cursor para ver horario y próximas ejecuciones |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Rango de años UTC válido `[añoMín, añoMáx]` para evitar falsos positivos |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | IDs de lenguaje excluidos de la vista previa Hover |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Zonas IANA favoritas sincronizadas entre panel y Hover |
@@ -130,16 +150,16 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 
 ## Hoja de ruta
 
-El directorio completo incluye **8 categorías / 36 herramientas** planificadas (**14 disponibles en v0.4.0**):
+El directorio completo incluye **8 categorías / 37 herramientas** planificadas (**17 disponibles en v0.5.0**):
 
 - **Tiempo**: Marca temporal *(Disponible)*, Zonas horarias *(Disponible)*, Info temporal, Diferencia, Cálculo
 - **Generadores**: Generar UUID *(Disponible)*, Contraseña *(Disponible)*, Cadena azar, Cód. barras, Generar QR *(Disponible)*, Leer QR *(Disponible)*
-- **Codificación**: Herramienta JSON *(Disponible)*, Base64 *(Disponible)*, URL Codec *(Disponible)*, Unicode *(Disponible)*, Entidad HTML, ASCII
+- **Codificación**: Herramienta JSON *(Disponible)*, Base64 *(Disponible)*, URL Codec *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entidad HTML, ASCII
 - **Hash**: MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
 - **Cifrado**: AES, DES, 3DES, RC4, Rabbit
-- **URL**: Analizar URL
+- **URL**: Analizar URL *(Disponible)*
 - **Matemáticas**: Conversor base, Trigonometría, Permutación, Núm. azar, Primos
-- **Otros**: Crontab, Unidades, Serializar, Divisas *(acceso de red opcional, desactivado por defecto)*
+- **Otros**: Crontab *(Disponible)*, Unidades, Serializar, Divisas *(acceso de red opcional, desactivado por defecto)*
 
 ---
 
@@ -150,7 +170,7 @@ Busca **`Inline Toolkit`** en la vista de Extensiones (`Ctrl+Shift+X` / `Cmd+Shi
 
 ### Desde un paquete `.vsix` local
 1. Abre la paleta de comandos (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.4.0.vsix`.
+2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.5.0.vsix`.
 
 ---
 
@@ -183,6 +203,7 @@ Tras compilar, ejecuta `code --extensionDevelopmentPath=.` desde la raíz del pr
 
 - **Cero solicitudes de red**: Inline Toolkit no realiza llamadas HTTP/WebSocket externas y empaqueta todos sus recursos localmente.
 - **Acceso al portapapeles**: Solo lee el portapapeles del sistema al abrir el panel **y** cuando `inlineToolkit.smartDetect.readClipboard` está activado (`true` por defecto; desactívalo en cualquier momento en Ajustes).
+- **Estado sensible solo en memoria**: Las claves HMAC y secretos JWT permanecen exclusivamente en memoria del Webview; los tokens JWT activos, credenciales URL y textos grandes (`>32 KB`) solo se conservan en RAM del Extension Host durante la sesión actual y nunca se escriben en disco.
 
 ---
 

@@ -13,14 +13,14 @@
 ## 核心特色
 
 - **100% 离线与隐私安全** — 零网络请求、零遥测上报、严格 Webview CSP（`default-src 'none'`），全部计算均在本地完成。
-- **编辑器原生内联体验** — 鼠标悬停在代码中的时间戳或 UUID v7 上即可直接预览、复制、就地替换为 ISO 8601 或在面板中展开；支持多光标一键批量插入。
+- **编辑器原生内联体验** — 鼠标悬停在代码中的时间戳、UUID v7、JWT 令牌或 Crontab 表达式上即可直接预览、复制、就地替换为 ISO 8601 或在面板中展开；支持多光标一键批量插入。
 - **侧边栏 / 宽屏双模面板** — 针对窄侧边栏（`280px–360px`）深度优化，底部一键展开为编辑区双列宽屏 Tab，原生继承浅色 / 深色 / 高对比度主题。
 - **极速轻量与按需分包** — Extension Host 由 `esbuild` 单文件打包，Webview 基于 Svelte 5 Runes + Tailwind CSS v4 构建，各工具页与多语言包均动态 `import()` 独立分包。
 - **内置 9 国语言** — English (`en`)、简体中文 (`zh-cn`)、繁體中文 (`zh-tw`)、Español (`es`)、日本語 (`ja`)、한국어 (`ko`)、Français (`fr`)、Português (Brasil) (`pt-br`)、Українська (`uk`)。
 
 ---
 
-## 功能清单（v0.4.0）
+## 功能清单（v0.5.0）
 
 ### 1. 代码悬停透视（Inline Hover）
 
@@ -31,6 +31,9 @@
   - 全部星标收藏时区时间
   - 快捷操作：**复制本地时间**、**替换为 ISO**（自动识别是否已有引号，并在写入前校验文档内容未变更）、**在面板打开**
 - **UUID v7 识别**：悬停在 RFC 9562 UUID v7 字符串上，自动反解内嵌创建时间（本地时间、UTC ISO 8601、毫秒时间戳），支持一键 **在面板解析**。
+- **JWT 令牌识别**：悬停在 JWT 字符串（`header.payload.signature`）上，即时展示算法（`alg`）、`sub`、`exp` 及有效/过期状态，支持一键 **复制 Payload** 与 **在面板打开**。
+- **Crontab 表达式识别**：悬停在 5 段（Linux/K8s）、6 段（Spring/Quartz）或 `@daily` / `@hourly` 等宏定义 Cron 表达式上，实时显示多语言语义解释与最近 3 次触发时间，支持 **复制语义说明** 与 **在面板打开**。
+- **Git Diff 只读视图支持**：支持在 Git Diff 对比视图（`git:` 方案）中悬停预览时间戳、UUID v7、JWT 与 Crontab，并自动隐藏 **替换为 ISO** 等写入操作。
 
 ### 2. 快捷命令与多光标插入
 | 命令名称 | 命令 ID | 默认快捷键 | 说明 |
@@ -69,7 +72,7 @@
 - **字符集与熵值评估**：支持大小写、数字、自定义特殊符号池、排除易混淆字符（`0, O, 1, l, I`），实时计算信息熵（bits）与强度进度条。
 
 #### 二维码生成与识别（`qrcode`）
-- **本地离线生成**：内置 ISO/IEC 18004 二维码编码器（支持 `L / M / Q / H` 容错、`128–1024 px`、静区边距、自定义颜色及实时 WCAG 对比度检测），支持 **读取编辑器选区**、Wi-Fi 模板构建器，以及 **保存/复制 PNG、SVG、Data URL、Unicode 字符画**。
+- **本地离线生成**：内置 ISO/IEC 18004 二维码编码器（支持 `L / M / Q / H` 容错、`128–1024 px`、静区边距、自定义颜色及实时 WCAG 对比度检测），支持 **读取编辑器选区**、Wi-Fi 模板构建器（含 **WPA3 / SAE**），以及 **保存/复制 PNG、SVG、Data URL、Unicode 字符画**。
 - **本地离线识别（`jsqr`）**：支持直接粘贴截图（`Ctrl/Cmd+V`）、拖拽图片、本地选择图片与 Data URL 解析；提供深色反色预处理开关、定位框高亮以及智能内容分类（URL、Wi-Fi、UUID、时间戳、JSON、邮箱）和快捷联动操作。
 
 #### JSON 工具（`json`）
@@ -81,8 +84,23 @@
 #### Base64 编解码（`base64`）
 - 支持 UTF-8 安全编解码、**URL-Safe（`-_`）**、**省略 `=` 填充**、**逐行处理**、`⇅` 双向互换、字节数统计以及一键复制 `Data URL`。
 
-#### URL 编解码（`url-enc`）
-- 支持 **`encodeURIComponent`** 与 **`encodeURI`** 模式切换、表单风格 `+` 空格转换、`⇅` 双向互换以及 **Query 参数解析预览**（支持单值快捷复制）。
+#### URL 解析/构建与编解码（`url-parse`、`url-enc`）
+
+![URL 解析构建与交互式 Query 参数表](./media/demos/url-toolkit.png)
+- **URL 解析与构建**：支持协议、主机、端口、路径、锚点实时双向编辑，提供交互式 **Query 参数表**（支持 A→Z 排序、JSON 导入/导出、无值 Flag 参数、嵌套 URL 下钻解析、SPA Hash 路由参数解析，且草稿持久化时自动脱敏 URL 账号密码）。
+- **URL 编解码**：支持 **`encodeURIComponent`** 与 **`encodeURI`** 模式切换、**RFC 3986** 严格编码、表单 `+` 空格转换、**多层递归解码**、`⇅` 双向互换，以及支持 **A→Z 排序**、单值复制与 **复制 JSON** 的 Query 参数预览。
+
+#### JWT 解析与签发（`jwt`）
+
+![JWT 离线解析、三段高亮与本地 HS256 验签](./media/demos/jwt-inspector.png)
+- **本地离线解析与验签**：自动剥离 `Bearer ` 前缀，提供三段彩色高亮预览与安全/声明告警（`alg: none`、缺少 `exp`、`exp`/`iat`/`nbf` 误传毫秒时间戳提示），支持标准声明（`exp`、`iat`、`nbf`、`jti`、`sub`）一键联动跳转至时间戳 / UUID / JSON 面板；本地支持 **HS256 / HS384 / HS512** 验签与 Base64 密钥，密钥与原始 Token 仅驻留内存、不落盘保存。
+- **签发与构建模式**：离线编辑 Header / Payload 并按快捷过期预设（`+15m`、`+1h`、`+24h`、`+7d`）生成 HS256 / HS384 / HS512 签名令牌。
+
+#### Crontab 表达式解析与推演（`crontab`）
+
+![Crontab 5/6 段解析、自然语义说明与收藏时区触发时刻](./media/demos/crontab-parser.png)
+- **5 段 / 6 段与宏定义**：同时支持标准 5 段（Linux / K8s）、带秒 6 段（Spring / Quartz）及 `@daily` / `@hourly` / `@weekly` 等宏，提供分段输入框双向联动与常用模板预设。
+- **多语言语义与 DST 精确推演**：内置 9 国语言语义说明，精准跨越夏令时（DST）计算任意 IANA 时区下未来 `5 / 10 / 20` 次触发时刻，并支持 `★` 收藏时区同步对照。
 
 #### Unicode 编解码（`unicode`）
 - 支持 `\uXXXX`、ES6 `\u{XXXX}`、`U+XXXX`、HTML `&#xXXXX;` / `&#DDDD;` 互转，提供仅编码非 ASCII、大写十六进制开关、`⇅` 双向互换以及 **码点与 UTF-8 十六进制速览表**。
@@ -92,7 +110,7 @@
 
 #### 全局搜索、智能识别与内置设置
 - **全局双语检索**：顶部搜索框同时按当前界面语言和英文检索全部工具与设置项，点击设置项自动跳转并高亮定位。
-- **智能识别（Smart Detect）**：打开面板时按配置检测编辑器选区或剪贴板中的时间戳/UUID，支持顶部提示条或自动切换填入。
+- **智能识别（Smart Detect）**：打开面板时按配置检测编辑器选区或剪贴板中的时间戳、UUID、JWT 或 Crontab 表达式，支持顶部提示条或自动切换填入。
 - **内置设置页**：与 VS Code `settings.json` 实时双向同步，支持 JSON 预览、直达 `settings.json` 与一键重置默认。
 
 ---
@@ -106,11 +124,13 @@
 | `inlineToolkit.ui.language` | `string` | `"auto"` | 界面与 Hover 语言（`auto`、`en`、`zh-cn`、`zh-tw`、`es`、`ja`、`ko`、`fr`、`pt-br`、`uk`） |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 复制或插入后是否显示通知提示 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 快捷键/命令默认打开位置（`sidebar` 侧边栏 / `editor` 宽屏 Tab） |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 检测到选区/剪贴板内容时的行为（`banner` 提示条 / `auto` 自动填入 / `off` 关闭） |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 检测到时间戳/UUID/JWT/Crontab 时的行为（`banner` 提示条 / `auto` 自动填入 / `off` 关闭） |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | 打开面板时是否允许读取系统剪贴板用于智能识别 |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | 代码悬停透视总开关 |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | 悬停识别 10/13/16/19 位时间戳 |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | 悬停识别 UUID v7 并显示内嵌时间 |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 悬停识别 JWT 令牌并预览声明与过期时间 |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 悬停识别 Crontab 表达式并预览语义与未来触发时间 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 时间戳悬停有效 UTC 年份区间 `[minYear, maxYear]`（防误判） |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 排除代码悬停透视的文件语言 ID 列表 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 星标收藏的 IANA 时区（联动面板与代码 Hover） |
@@ -130,16 +150,16 @@
 
 ## 路线图规划
 
-面板「全部工具目录」预规划 **8 大分类共 36 项工具**（**v0.4.0 已上线 14 项**）：
+面板「全部工具目录」预规划 **8 大分类共 37 项工具**（**v0.5.0 已上线 17 项**）：
 
 - **时间**：时间戳转换 *（已上线）*、时区对比 *（已上线）*、时间信息、时间差、时间计算
 - **生成器**：UUID 生成/解析 *（已上线）*、强密码生成 *（已上线）*、随机字符串、条形码、二维码生成 *（已上线）*、二维码识别 *（已上线）*
-- **编码解码**：JSON 工具 *（已上线）*、Base64 *（已上线）*、URL 编解码 *（已上线）*、Unicode *（已上线）*、HTML 实体、ASCII
+- **编码解码**：JSON 工具 *（已上线）*、Base64 *（已上线）*、URL 编解码 *（已上线）*、JWT 解析 *（已上线）*、Unicode *（已上线）*、HTML 实体、ASCII
 - **哈希**：MD5 *（已上线）*、SHA1 *（已上线）*、SHA256 *（已上线）*、SHA512 *（已上线）*
 - **加解密**：AES、DES、3DES、RC4、Rabbit
-- **URL**：URL 解析
+- **URL**：URL 解析 *（已上线）*
 - **数学**：进制转换、三角函数、排列组合、随机数、质数检测
-- **其他**：Crontab、单位换算、序列化、汇率查询 *（未来涉及联网的功能将默认关闭，需用户显式开启）*
+- **其他**：Crontab *（已上线）*、单位换算、序列化、汇率查询 *（未来涉及联网的功能将默认关闭，需用户显式开启）*
 
 ---
 
@@ -150,7 +170,7 @@
 
 ### 从本地 `.vsix` 安装
 1. 打开命令面板（`Ctrl+Shift+P` / `Cmd+Shift+P`）。
-2. 执行 **`Extensions: Install from VSIX...`**，选择本地打包生成的 `inline-toolkit-0.4.0.vsix`。
+2. 执行 **`Extensions: Install from VSIX...`**，选择本地打包生成的 `inline-toolkit-0.5.0.vsix`。
 
 ---
 
@@ -183,6 +203,7 @@ pnpm run package
 
 - **零网络请求**：插件不发起任何外部 HTTP / WebSocket 请求，所有代码、样式与多语言资源全部本地打包。
 - **剪贴板读取**：仅在打开面板且 `inlineToolkit.smartDetect.readClipboard` 开启时读取剪贴板用于智能识别（可随时在设置中关闭）。
+- **敏感状态仅驻留内存**：HMAC 密钥与 JWT 验签/签发密钥严格保留在 Webview 内存；活跃 JWT 令牌、URL 账号密码及超大文本（`>32 KB`）仅在同会话 Extension Host 内存中暂存，绝不写入磁盘（`globalState` / `webview.setState`）。
 
 ---
 

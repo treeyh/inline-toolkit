@@ -13,14 +13,14 @@
 ## 주요 장점
 
 - **100% 오프라인 & 프라이버시 우선** — 네트워크 요청 0건, 텔레메트리 없음, 엄격한 Webview CSP(`default-src 'none'`). 모든 계산이 로컬에서 실행됩니다.
-- **네이티브 에디터 워크플로** — 코드 속 타임스탬프나 UUID v7에 마우스를 올리면 즉시 미리보기, 복사, ISO 8601 제자리 대치, 패널 열기가 가능하며 여러 커서에 한 번에 값을 삽입할 수 있습니다.
+- **네이티브 에디터 워크플로** — 코드 속 타임스탬프, UUID v7, JWT 토큰, Crontab 표현식에 마우스를 올리면 즉시 미리보기, 복사, ISO 8601 제자리 대치, 패널 열기가 가능하며 여러 커서에 한 번에 값을 삽입할 수 있습니다.
 - **사이드바 / 와이드 듀얼 패널** — 좁은 사이드바(`280px–360px`) 우선 레이아웃을 지원하고, 한 번의 클릭으로 2열 와이드 에디터 탭으로 확장되며 라이트 / 다크 / 고대비 테마를 자동 상속합니다.
 - **초경량 & 지연 로딩** — `esbuild` 단일 번들 Extension Host + Svelte 5 Runes / Tailwind CSS v4 Webview로 구성되어 도구별·언어별 청크를 동적 `import()`로 분리 로드합니다.
 - **9개 언어 기본 내장** — English (`en`), 简体中文 (`zh-cn`), 繁體中文 (`zh-tw`), Español (`es`), 日本語 (`ja`), 한국어 (`ko`), Français (`fr`), Português (Brasil) (`pt-br`), Українська (`uk`).
 
 ---
 
-## 주요 기능 (v0.4.0)
+## 주요 기능 (v0.5.0)
 
 ### 1. 코드 호버 미리보기 (Inline Hover)
 
@@ -31,6 +31,9 @@
   - 즐겨찾기(★)로 등록된 모든 시간대 시각
   - 빠른 작업: **로컬 복사**, **ISO로 변경** (기존 따옴표 유지 및 대치 전 문서 변경 여부 검증), **패널 열기**
 - **UUID v7 감지**: RFC 9562 UUID v7 리터럴에 호버하면 내장된 생성 시각(로컬 시각, UTC ISO 8601, 밀리초 타임스탬프)을 디코딩하고 **패널에서 분석** 링크를 제공합니다.
+- **JWT 토큰 감지**: JWT 문자열(`header.payload.signature`)에 호버하면 알고리즘(`alg`), `sub`, `exp` 및 유효/만료 상태를 표시하며 **Payload 복사**와 **패널 열기**를 원클릭으로 지원합니다.
+- **Crontab 표현식 감지**: 5필드(Linux/K8s), 6필드(Spring/Quartz), `@daily` / `@hourly` 매크로 Cron 식에 호버하면 다국어 의미 설명과 다음 3회 실행 시각을 보여주며 **설명 복사**와 **패널 열기**를 제공합니다.
+- **Git Diff 읽기 전용 지원**: Git Diff 뷰(`git:` 스킴)에서도 호버 미리보기를 지원하며, **ISO로 변경** 같은 쓰기 작업은 자동으로 숨깁니다.
 
 ### 2. 빠른 명령 및 다중 커서 삽입
 | 명령 이름 | 명령 ID | 기본 단축키 | 설명 |
@@ -69,7 +72,7 @@
 - **문자 집합 & 엔트로피**: 대문자, 소문자, 숫자, 편집 가능한 특수문자 집합, 혼동 문자(`0, O, 1, l, I`) 제외 옵션, 실시간 엔트로피(`bits`) 및 강도 미터 표시.
 
 #### QR 코드 생성 및 읽기 (`qrcode`)
-- **오프라인 생성**: 내장 ISO/IEC 18004 인코더(`L / M / Q / H` 오류 복원, `128–1024 px`, 여백·색상 및 실시간 WCAG 대비율 검사), 에디터 선택 영역 불러오기, Wi-Fi 템플릿 생성기, **PNG / SVG / Data URL / Unicode 아트** 저장 및 복사 지원.
+- **오프라인 생성**: 내장 ISO/IEC 18004 인코더(`L / M / Q / H` 오류 복원, `128–1024 px`, 여백·색상 및 실시간 WCAG 대비율 검사), 에디터 선택 영역 불러오기, Wi-Fi 템플릿 생성기(**WPA3 / SAE** 포함), **PNG / SVG / Data URL / Unicode 아트** 저장 및 복사 지원.
 - **오프라인 읽기 (`jsqr`)**: 클립보드 붙여넣기(`Ctrl/Cmd+V`), 드래그 앤 드롭, 파일 선택, Data URL 디코딩 지원; 반전 전처리 토글, 인식 영역 표시 및 스마트 콘텐츠 분류(URL, Wi-Fi, UUID, 타임스탬프, JSON, 이메일) 제공.
 
 #### JSON 도구 (`json`)
@@ -81,8 +84,23 @@
 #### Base64 인코딩/디코딩 (`base64`)
 - UTF-8 안전 변환, **URL-Safe(`-_`)**, **`=` 패딩 생략**, **줄 단위 처리**, `⇅` 방향 전환, 원클릭 `Data URL` 복사 지원.
 
-#### URL 인코딩/디코딩 (`url-enc`)
-- **`encodeURIComponent`** / **`encodeURI`** 범위 전환, `+` 공백 옵션, `⇅` 방향 전환 및 **쿼리 파라미터 미리보기** 지원.
+#### URL 파싱·빌더 및 인코딩/디코딩 (`url-parse`, `url-enc`)
+
+![URL 파싱·빌더 및 대화형 Query 파라미터 표](./media/demos/url-toolkit.png)
+- **URL 파싱 / 빌드**: 프로토콜, 호스트, 포트, 경로, 해시를 실시간 양방향 편집하고 대화형 **쿼리 파라미터 표**(A→Z 정렬, JSON 가져오기/내보내기, 플래그 파라미터, 중첩 URL 분석, SPA 해시 라우트 파라미터, 저장 시 인증 정보 자동 마스킹)를 제공합니다.
+- **URL 인코딩 / 디코딩**: **`encodeURIComponent`** / **`encodeURI`** 범위 전환, **RFC 3986** 엄격 모드, `+` 공백 옵션, **다중 디코딩**, `⇅` 방향 전환 및 A→Z 정렬·개별 복사·**JSON 복사**를 지원하는 쿼리 파라미터 미리보기 제공.
+
+#### JWT 분석 및 서명 (`jwt`)
+
+![JWT 분석기 — 3색 구간 강조, 클레임 및 로컬 HS256 검증](./media/demos/jwt-inspector.png)
+- **오프라인 분석 및 검증**: `Bearer ` 접두사 자동 제거, 3색 구간 강조, 보안·클레임 경고(`alg: none`, `exp` 누락, `exp`/`iat`/`nbf` 밀리초 타임스탬프 오기입), 표준 클레임(`exp` / `iat` / `nbf` / `jti` / `sub`)의 타임스탬프·UUID·JSON 패널 원클릭 연동, 로컬 **HS256 / HS384 / HS512** 서명 검증 지원(Base64 시크릿 지원, 시크릿과 원본 토큰은 디스크에 저장되지 않음).
+- **서명 / 생성 모드**: 오프라인에서 Header / Payload를 편집하고 빠른 만료 프리셋(`+15m`, `+1h`, `+24h`, `+7d`)으로 HS256 / HS384 / HS512 토큰을 서명 생성합니다.
+
+#### Crontab 분석 및 다음 실행 계산 (`crontab`)
+
+![Crontab 분석기 — 5/6필드 편집, 자연어 요약 및 즐겨찾기 시간대 비교](./media/demos/crontab-parser.png)
+- **5필드 / 6필드 및 매크로**: 표준 5필드(Linux / K8s), 초 포함 6필드(Spring / Quartz), `@daily` / `@hourly` / `@weekly` 매크로를 지원하며 필드 입력 상자 양방향 동기화와 자주 쓰는 프리셋을 제공합니다.
+- **자연어 요약 및 DST 정확 스케줄**: 9개 언어 자연어 설명을 생성하고, 모든 IANA 시간대에서 서머타임(DST)을 정확히 반영해 다음 `5 / 10 / 20`회 실행 시각을 계산하며 `★` 즐겨찾기 시간대와 비교할 수 있습니다.
 
 #### Unicode 인코딩/디코딩 (`unicode`)
 - `\uXXXX`, ES6 `\u{XXXX}`, `U+XXXX`, HTML `&#xXXXX;` / `&#DDDD;` 상호 변환, 비-ASCII 필터, 대문자 옵션, `⇅` 전환 및 **코드 포인트 / UTF-8 16진수 검사기** 제공.
@@ -92,7 +110,7 @@
 
 #### 전체 검색, 스마트 감지 및 내장 설정
 - **전체 검색**: 현재 표시 언어와 영어로 도구 및 설정 항목을 동시에 검색.
-- **스마트 감지**: 패널을 열 때 선택 영역이나 클립보드의 타임스탬프/UUID를 감지하여 상단 배너로 안내하거나 자동 입력.
+- **스마트 감지**: 패널을 열 때 선택 영역이나 클립보드의 타임스탬프, UUID, JWT 토큰, Crontab 표현식을 감지하여 상단 배너로 안내하거나 자동 입력.
 - **내장 설정**: VS Code `settings.json`과 실시간 양방향 동기화, JSON 미리보기, 원클릭 초기화 지원.
 
 ---
@@ -106,11 +124,13 @@
 | `inlineToolkit.ui.language` | `string` | `"auto"` | UI 및 호버 미리보기 언어 (`auto`, `en`, `zh-cn`, `zh-tw`, `es`, `ja`, `ko`, `fr`, `pt-br`, `uk`) |
 | `inlineToolkit.ui.showCopyToast` | `boolean` | `true` | 복사 또는 삽입 후 알림 토스트 표시 |
 | `inlineToolkit.panel.defaultLocation` | `string` | `"sidebar"` | 단축키/명령으로 패널을 열 때 기본 위치 (`sidebar` 또는 `editor`) |
-| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 타임스탬프/UUID 감지 시 동작 모드 (`banner`, `auto`, `off`) |
+| `inlineToolkit.smartDetect.mode` | `string` | `"banner"` | 타임스탬프/UUID/JWT/Crontab 감지 시 동작 모드 (`banner`, `auto`, `off`) |
 | `inlineToolkit.smartDetect.readClipboard` | `boolean` | `true` | 패널 열기 시 스마트 감지를 위한 시스템 클립보드 읽기 허용 |
 | `inlineToolkit.hover.enabled` | `boolean` | `true` | 코드 호버 미리보기 활성화 |
 | `inlineToolkit.hover.detectTimestamp` | `boolean` | `true` | 호버 시 10/13/16/19자리 타임스탬프 감지 |
 | `inlineToolkit.hover.detectUuidV7` | `boolean` | `true` | 호버 시 UUID v7 내장 생성 시각 감지 |
+| `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 호버 시 JWT 토큰을 감지하여 클레임과 만료 시각 미리보기 |
+| `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 호버 시 Crontab 표현식을 감지하여 스케줄과 다음 실행 시각 미리보기 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 오탐 방지를 위한 유효 UTC 연도 범위 `[최소연도, 최대연도]` |
 | `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 코드 호버 미리보기에서 제외할 파일 언어 ID 목록 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 패널과 코드 호버에 연동되는 즐겨찾기 IANA 시간대 |
@@ -130,16 +150,16 @@
 
 ## 로드맵
 
-전체 도구 목록에는 **8개 카테고리 / 총 36개 도구**가 계획되어 있습니다 (**v0.4.0에 14개 제공**):
+전체 도구 목록에는 **8개 카테고리 / 총 37개 도구**가 계획되어 있습니다 (**v0.5.0에 17개 제공**):
 
 - **시간**: 타임스탬프 *(사용 가능)*, 시간대 변환 *(사용 가능)*, 시간 정보, 시간 차이, 시간 계산
 - **생성기**: UUID 생성/분석 *(사용 가능)*, 비밀번호 생성 *(사용 가능)*, 랜덤 문자열, 바코드, QR 생성 *(사용 가능)*, QR 읽기 *(사용 가능)*
-- **인코딩/디코딩**: JSON 도구 *(사용 가능)*, Base64 *(사용 가능)*, URL 변환 *(사용 가능)*, Unicode *(사용 가능)*, HTML 엔티티, ASCII
+- **인코딩/디코딩**: JSON 도구 *(사용 가능)*, Base64 *(사용 가능)*, URL 변환 *(사용 가능)*, JWT *(사용 가능)*, Unicode *(사용 가능)*, HTML 엔티티, ASCII
 - **해시**: MD5 *(사용 가능)*, SHA1 *(사용 가능)*, SHA256 *(사용 가능)*, SHA512 *(사용 가능)*
 - **암호화**: AES, DES, 3DES, RC4, Rabbit
-- **URL**: URL 파싱
+- **URL**: URL 파싱 *(사용 가능)*
 - **수학**: 진법 변환, 삼각함수, 순열/조합, 난수, 소수 판별
-- **기타**: Crontab, 단위 변환, 직렬화, 환율 조회 *(추후 네트워크가 필요한 도구는 기본 비활성화·명시적 옵트인 방식)*
+- **기타**: Crontab *(사용 가능)*, 단위 변환, 직렬화, 환율 조회 *(추후 네트워크가 필요한 도구는 기본 비활성화·명시적 옵트인 방식)*
 
 ---
 
@@ -150,7 +170,7 @@
 
 ### 로컬 `.vsix` 패키지로 설치
 1. 명령 팔레트(`Ctrl+Shift+P` / `Cmd+Shift+P`)를 엽니다.
-2. **`Extensions: Install from VSIX...`** 를 실행하고 `inline-toolkit-0.4.0.vsix` 파일을 선택합니다.
+2. **`Extensions: Install from VSIX...`** 를 실행하고 `inline-toolkit-0.5.0.vsix` 파일을 선택합니다.
 
 ---
 
@@ -183,6 +203,7 @@ pnpm run package
 
 - **네트워크 요청 없음**: 외부 HTTP/WebSocket 통신을 전혀 수행하지 않으며 모든 리소스가 로컬에 번들링되어 있습니다.
 - **클립보드 접근**: 패널을 열 때 `inlineToolkit.smartDetect.readClipboard`가 활성화된 경우에만 스마트 감지 목적으로 클립보드를 읽습니다 (설정에서 언제든 끌 수 있습니다).
+- **민감 데이터 메모리 전용 보관**: HMAC 키와 JWT 시크릿은 Webview 메모리에서만 유지되며, 작업 중인 JWT 토큰·URL 인증 정보·대용량 버퍼(`>32 KB`) 역시 현재 세션의 Extension Host RAM에만 보관되고 디스크(`globalState` / `webview.setState`)에 기록되지 않습니다.
 
 ---
 

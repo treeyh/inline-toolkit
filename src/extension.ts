@@ -28,19 +28,27 @@ export function activate(context: vscode.ExtensionContext): void {
     getLocale: () => resolveLocale(getSettings().ui.language, vscode.env.language),
     shouldShowToast: () => getSettings().ui.showCopyToast,
     getActiveEditor: () => {
-      const editor = vscode.window.activeTextEditor;
+      const editor = editorTracker.getTargetEditor();
       if (!editor) {
         return undefined;
       }
       const selection = editor.selection;
       const hasSelection = !selection.isEmpty;
-      const fullText = editor.document.getText();
-      const selectedText = hasSelection ? editor.document.getText(selection) : fullText;
+      let cachedFullText: string | undefined;
+      const getFullText = (): string => {
+        if (cachedFullText === undefined) {
+          cachedFullText = editor.document.getText();
+        }
+        return cachedFullText;
+      };
+      const selectedText = hasSelection ? editor.document.getText(selection) : getFullText();
 
       return {
         hasSelection,
         selectedText,
-        fullText,
+        get fullText() {
+          return getFullText();
+        },
         indent: resolveEditorIndent(editor.options),
         replace(target, content) {
           const range =
@@ -48,11 +56,9 @@ export function activate(context: vscode.ExtensionContext): void {
               ? selection
               : new vscode.Range(
                   editor.document.positionAt(0),
-                  editor.document.positionAt(fullText.length)
+                  editor.document.positionAt(getFullText().length)
                 );
-          return editor.edit((editBuilder) => {
-            editBuilder.replace(range, content);
-          });
+          return editorTracker.replaceInEditor(editor, range, content);
         },
       };
     },
@@ -72,7 +78,7 @@ export function activate(context: vscode.ExtensionContext): void {
     webviewController,
     vscode.window.registerWebviewViewProvider(SIDEBAR_VIEW_ID, webviewController),
     vscode.languages.registerHoverProvider(
-      [{ scheme: 'file' }, { scheme: 'untitled' }, { scheme: 'vscode-remote' }],
+      [{ scheme: 'file' }, { scheme: 'untitled' }, { scheme: 'vscode-remote' }, { scheme: 'git' }],
       hoverProvider
     ),
     ...Object.entries(jsonCommandHandlers).map(([commandId, handler]) =>
@@ -179,6 +185,14 @@ export function activate(context: vscode.ExtensionContext): void {
           await webviewController.openPanel({ type: 'openTimestamp', value: args.value });
         } else if (args.kind === 'uuid') {
           await webviewController.openPanel({ type: 'openUuidParse', value: args.value });
+        } else if (args.kind === 'jwt') {
+          await webviewController.openPanel({ type: 'openJwt', value: args.value });
+        } else if (args.kind === 'crontab') {
+          await webviewController.openPanel({
+            type: 'openCrontab',
+            value: args.value,
+            ...(args.mode ? { mode: args.mode } : {}),
+          });
         }
       }
     )

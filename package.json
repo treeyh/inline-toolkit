@@ -2,7 +2,7 @@
   "name": "inline-toolkit",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "Treeyh",
   "license": "MIT",
   "icon": "media/inline_toolkit_png.png",
@@ -29,6 +29,9 @@
     "json",
     "base64",
     "url",
+    "jwt",
+    "crontab",
+    "cron",
     "unicode",
     "md5",
     "sha256",
@@ -250,6 +253,18 @@
           "order": 8,
           "description": "%config.hover.detectUuidV7%"
         },
+        "inlineToolkit.hover.detectJwt": {
+          "type": "boolean",
+          "default": true,
+          "order": 9,
+          "description": "%config.hover.detectJwt%"
+        },
+        "inlineToolkit.hover.detectCrontab": {
+          "type": "boolean",
+          "default": true,
+          "order": 10,
+          "description": "%config.hover.detectCrontab%"
+        },
         "inlineToolkit.hover.timestampYearRange": {
           "type": "array",
           "items": {
@@ -261,7 +276,7 @@
             2000,
             2100
           ],
-          "order": 9,
+          "order": 11,
           "description": "%config.hover.timestampYearRange%"
         },
         "inlineToolkit.hover.excludeLanguages": {
@@ -273,7 +288,7 @@
             "markdown",
             "plaintext"
           ],
-          "order": 10,
+          "order": 12,
           "description": "%config.hover.excludeLanguages%"
         },
         "inlineToolkit.time.favoriteTimezones": {
@@ -286,13 +301,13 @@
             "America/New_York",
             "Asia/Tokyo"
           ],
-          "order": 11,
+          "order": 13,
           "description": "%config.time.favoriteTimezones%"
         },
         "inlineToolkit.time.defaultFormat": {
           "type": "string",
           "default": "YYYY-MM-DD HH:mm:ss",
-          "order": 12,
+          "order": 14,
           "description": "%config.time.defaultFormat%"
         },
         "inlineToolkit.time.defaultUnit": {
@@ -302,7 +317,7 @@
             "ms"
           ],
           "default": "ms",
-          "order": 13,
+          "order": 15,
           "description": "%config.time.defaultUnit%"
         },
         "inlineToolkit.uuid.defaultVersion": {
@@ -312,19 +327,19 @@
             "v7"
           ],
           "default": "v4",
-          "order": 14,
+          "order": 16,
           "description": "%config.uuid.defaultVersion%"
         },
         "inlineToolkit.uuid.uppercase": {
           "type": "boolean",
           "default": false,
-          "order": 15,
+          "order": 17,
           "description": "%config.uuid.uppercase%"
         },
         "inlineToolkit.uuid.hyphens": {
           "type": "boolean",
           "default": true,
-          "order": 16,
+          "order": 18,
           "description": "%config.uuid.hyphens%"
         },
         "inlineToolkit.uuid.quote": {
@@ -335,13 +350,13 @@
             "double"
           ],
           "default": "none",
-          "order": 17,
+          "order": 19,
           "description": "%config.uuid.quote%"
         },
         "inlineToolkit.uuid.multiCursorUnique": {
           "type": "boolean",
           "default": true,
-          "order": 18,
+          "order": 20,
           "description": "%config.uuid.multiCursorUnique%"
         },
         "inlineToolkit.password.defaultLength": {
@@ -349,7 +364,7 @@
           "minimum": 1,
           "maximum": 4096,
           "default": 20,
-          "order": 19,
+          "order": 21,
           "description": "%config.password.defaultLength%"
         },
         "inlineToolkit.password.defaultCandidateCount": {
@@ -361,19 +376,19 @@
             20
           ],
           "default": 5,
-          "order": 20,
+          "order": 22,
           "description": "%config.password.defaultCandidateCount%"
         },
         "inlineToolkit.password.excludeAmbiguous": {
           "type": "boolean",
           "default": true,
-          "order": 21,
+          "order": 23,
           "description": "%config.password.excludeAmbiguous%"
         },
         "inlineToolkit.password.symbols": {
           "type": "string",
           "default": "!@#$%^&*-_=+",
-          "order": 22,
+          "order": 24,
           "description": "%config.password.symbols%"
         }
       }

@@ -1,5 +1,5 @@
 import jsQR from 'jsqr';
-import { isValidHttpUrl } from '../protocol.js';
+import { isValidHttpUrl, normalizeHexColor } from '../protocol.js';
 
 const decodeWithJsQr: typeof jsQR =
   typeof jsQR === 'function' ? jsQR : (jsQR as unknown as { default: typeof jsQR }).default;
@@ -691,17 +691,21 @@ export function buildQrSvg(
   fgColor: string,
   bgColor: string
 ): string {
-  const totalMods = enc.size + margin * 2;
-  let pathData = '';
+  const safeFg = normalizeHexColor(fgColor, '#000000');
+  const safeBg = normalizeHexColor(bgColor, '#ffffff');
+  const safeSize = Number.isFinite(sizePx) && sizePx > 0 ? Math.trunc(sizePx) : 256;
+  const safeMargin = Number.isFinite(margin) && margin >= 0 ? Math.trunc(margin) : 4;
+  const totalMods = enc.size + safeMargin * 2;
+  const segments: string[] = [];
   for (let y = 0; y < enc.size; y++) {
     const row = enc.modules[y]!;
     for (let cx = 0; cx < enc.size; cx++) {
       if (row[cx]) {
-        pathData += `M${cx + margin},${y + margin}h1v1h-1z`;
+        segments.push(`M${cx + safeMargin},${y + safeMargin}h1v1h-1z`);
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${totalMods} ${totalMods}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bgColor}"/><path d="${pathData}" fill="${fgColor}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="0 0 ${totalMods} ${totalMods}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${safeBg}"/><path d="${segments.join('')}" fill="${safeFg}"/></svg>`;
 }
 
 export function buildQrUnicodeArt(enc: QrEncodedMatrix, margin = 1): string {
@@ -816,19 +820,9 @@ export function classifyQrContent(text: string): QrContentClassification {
   return { kind: 'text', label: 'TEXT' };
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = (hex || '#000000').replace('#', '');
-  const full =
-    clean.length === 3
-      ? clean
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : clean;
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) {
-    return { r: 0, g: 0, b: 0 };
-  }
+function hexToRgb(hex: string, fallback = '#000000'): { r: number; g: number; b: number } {
+  const normalized = normalizeHexColor(hex, fallback).slice(1);
+  const num = parseInt(normalized, 16);
   return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
 }
 
@@ -841,8 +835,8 @@ function relativeLuminance(rgb: { r: number; g: number; b: number }): number {
 }
 
 export function computeContrastInfo(fgHex: string, bgHex: string): QrContrastInfo {
-  const l1 = relativeLuminance(hexToRgb(fgHex));
-  const l2 = relativeLuminance(hexToRgb(bgHex));
+  const l1 = relativeLuminance(hexToRgb(fgHex, '#000000'));
+  const l2 = relativeLuminance(hexToRgb(bgHex, '#ffffff'));
   const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   return { ratio: Number(ratio.toFixed(2)), inverted: l1 > l2 };
 }

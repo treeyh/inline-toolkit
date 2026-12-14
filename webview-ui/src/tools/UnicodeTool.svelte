@@ -2,6 +2,7 @@
   import type { PanelDraftState } from '@shared/protocol';
   import { getUtf8ByteLength } from '@shared/tools/base64';
   import {
+    countCodePoints,
     decodeUnicode,
     encodeUnicode,
     inspectUnicodeCodePoints,
@@ -35,7 +36,7 @@
   }
 
   const isEncode = $derived(draft.mode === 'encode');
-  const inputCodePoints = $derived(Array.from(draft.input).length);
+  const inputCodePoints = $derived(countCodePoints(draft.input));
   const inputBytes = $derived(getUtf8ByteLength(draft.input));
 
   const output = $derived(

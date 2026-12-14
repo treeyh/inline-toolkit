@@ -228,12 +228,16 @@ vi.mock('vscode', () => {
 
 import { InlineToolkitWebviewController } from '../../src/providers/webviewProvider.js';
 
-function createController(selectedText: string | null = null, editorContent: string | null = selectedText) {
-  const storage = new Map<string, unknown>();
+function createController(
+  selectedText: string | null = null,
+  editorContent: string | null = selectedText,
+  sharedStorage?: Map<string, unknown>
+) {
+  const storage = sharedStorage ?? new Map<string, unknown>();
   const context = {
     extensionUri: { path: '/ext' },
     extension: {
-      packageJSON: { version: '0.4.0' },
+      packageJSON: { version: '0.5.0' },
     },
     globalState: {
       get: (k: string) => storage.get(k),
@@ -496,7 +500,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.4.0');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.5.0');
 
     controller.dispose();
   });
@@ -568,14 +572,23 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     };
     expect(openedUri.toString()).toBe('https://inline-toolkit.dev/docs');
 
-    // syncDraft must never persist plaintext hmacKey or huge free-text buffers across reload
-    h1.receive({
+    // syncDraft must keep >32KB working buffers in RAM for same-session reload, strip hmacKey everywhere,
+    // and never persist plaintext hmacKey or huge free-text buffers to globalState on disk
+    const diskStorage = new Map<string, unknown>();
+    const controllerDisk = createController('https://inline-toolkit.dev', 'https://inline-toolkit.dev', diskStorage);
+    const { viewOrPanel: vDisk, harness: hDisk } = createFakeWebview();
+    controllerDisk.resolveWebviewView(vDisk as never);
+    hDisk.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(hDisk.posted.some((m) => m.type === 'init')).toBe(true));
+
+    const midBuf = 'X'.repeat(40_000);
+    hDisk.receive({
       type: 'syncDraft',
       draft: {
         activeTool: 'sha',
         base64: {
           mode: 'encode',
-          input: 'X'.repeat(40_000),
+          input: midBuf,
           urlSafe: false,
           noPad: false,
           lineMode: false,
@@ -590,16 +603,33 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
         },
       },
     });
-    h1.posted.length = 0;
-    h1.triggerVisibility(false);
-    h1.triggerVisibility(true);
-    h1.receive({ type: 'ready' });
-    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
-    const reloadedInit = h1.posted.find((m) => m.type === 'init');
-    const persisted = reloadedInit && reloadedInit.type === 'init' ? reloadedInit.draft : undefined;
+    // Same-session hide/show preserves >32KB buffer in RAM while stripping hmacKey
+    hDisk.posted.length = 0;
+    hDisk.triggerVisibility(false);
+    hDisk.triggerVisibility(true);
+    hDisk.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(hDisk.posted.some((m) => m.type === 'init')).toBe(true));
+    const sameSessionInit = hDisk.posted.find((m) => m.type === 'init');
+    const sameSessionDraft =
+      sameSessionInit && sameSessionInit.type === 'init' ? sameSessionInit.draft : undefined;
+    expect(sameSessionDraft?.sha?.hmacKey).toBe('');
+    expect(sameSessionDraft?.sha?.input).toBe('ok');
+    expect(sameSessionDraft?.base64?.input).toBe(midBuf);
+    controllerDisk.dispose();
+
+    // Fresh controller restart (reading globalState from disk) must NOT contain hmacKey or >32KB buffer
+    const restarted = createController(null, null, diskStorage);
+    const { viewOrPanel: vRestart, harness: hRestart } = createFakeWebview();
+    restarted.resolveWebviewView(vRestart as never);
+    hRestart.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(hRestart.posted.some((m) => m.type === 'init')).toBe(true));
+    const restartedInit = hRestart.posted.find((m) => m.type === 'init');
+    const persisted =
+      restartedInit && restartedInit.type === 'init' ? restartedInit.draft : undefined;
     expect(persisted?.sha?.hmacKey).toBe('');
     expect(persisted?.sha?.input).toBe('ok');
     expect(persisted?.base64?.input).toBe('');
+    restarted.dispose();
 
     // silent copy writes clipboard without popping duplicate host toast
     h1.receive({ type: 'copy', text: 'data:image/png;base64,abc', silent: true });
@@ -655,9 +685,144 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     controllerBlank.dispose();
   });
 
-  it('preserves >32KB JSON draft across sidebar <-> wide transfer without persisting huge buffers to disk', async () => {
+  it('handles requestEditorContentForUrl using selection first, single-line doc fallback, or warning when unavailable', async () => {
+    // Case 1: Selected URL text -> posts openUrl action with requested tab
+    const c1 = createController('https://github.com/treeyh/inline-toolkit/?a=1');
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    c1.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: {
+        type: 'openUrl',
+        value: 'https://github.com/treeyh/inline-toolkit/?a=1',
+        tab: 'parse',
+      },
+    });
+    c1.dispose();
+
+    // Case 2: No selection, single-line editor content -> falls back to trimmed document
+    const c2 = createController(null, '  https://github.com/treeyh/inline-toolkit/  ');
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    c2.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    h2.posted.length = 0;
+
+    h2.receive({ type: 'requestEditorContentForUrl', tab: 'codec' });
+    await vi.waitFor(() => expect(h2.posted).toHaveLength(1));
+    expect(h2.posted[0]).toEqual({
+      type: 'action',
+      action: {
+        type: 'openUrl',
+        value: 'https://github.com/treeyh/inline-toolkit/',
+        tab: 'codec',
+      },
+    });
+    c2.dispose();
+
+    // Case 3: No selection, multi-line source file -> warns instead of dumping code file
+    const c3 = createController(null, 'const a = 1;\nconst b = 2;\n');
+    const { viewOrPanel: v3, harness: h3 } = createFakeWebview();
+    c3.resolveWebviewView(v3 as never);
+    h3.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h3.posted.some((m) => m.type === 'init')).toBe(true));
+    h3.posted.length = 0;
+
+    h3.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(1));
+    expect(h3.posted).toHaveLength(0);
+    c3.dispose();
+
+    // Case 4: No selection, oversized single-line doc (>4096 chars, e.g. minified bundle) -> warns
+    const c4 = createController(null, `https://github.com/${'a'.repeat(4100)}`);
+    const { viewOrPanel: v4, harness: h4 } = createFakeWebview();
+    c4.resolveWebviewView(v4 as never);
+    h4.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h4.posted.some((m) => m.type === 'init')).toBe(true));
+    h4.posted.length = 0;
+
+    h4.receive({ type: 'requestEditorContentForUrl', tab: 'parse' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(2));
+    expect(h4.posted).toHaveLength(0);
+    c4.dispose();
+
+    // Case 5: Whitespace-only editor doc -> warns
+    const c5 = createController(null, '   \t  ');
+    const { viewOrPanel: v5, harness: h5 } = createFakeWebview();
+    c5.resolveWebviewView(v5 as never);
+    h5.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h5.posted.some((m) => m.type === 'init')).toBe(true));
+    h5.posted.length = 0;
+
+    h5.receive({ type: 'requestEditorContentForUrl', tab: 'codec' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(3));
+    expect(h5.posted).toHaveLength(0);
+    c5.dispose();
+  });
+
+  it('never persists plaintext URL credentials to globalState on disk while keeping active edits in memory during the same session', async () => {
+    const storage = new Map<string, unknown>();
+    const controller = createController(null, null, storage);
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+
+    sidebar.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'url-enc',
+        urlEnc: {
+          tab: 'parse',
+          parseInput: 'postgres://admin:ProdSecret99@db.internal:5432/orders?ssl=1',
+          mode: 'encode',
+          input: 'https://user:Token88@api.internal/v1',
+          scope: 'component',
+          plusSpace: false,
+          rfc3986: false,
+          lineMode: false,
+          previewSorted: false,
+        },
+      },
+    });
+
+    // Same-session hide/show preserves active working URL in RAM
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const sameSession = sidebar.posted.find((m) => m.type === 'init');
+    expect(sameSession && sameSession.type === 'init' ? sameSession.draft?.urlEnc?.parseInput : null).toBe(
+      'postgres://admin:ProdSecret99@db.internal:5432/orders?ssl=1'
+    );
+    controller.dispose();
+
+    // Disk persistence (fresh controller reading globalState) MUST redact credentials
+    const restarted = createController(null, null, storage);
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    restarted.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+
+    const reloaded = h2.posted.find((m) => m.type === 'init');
+    const persistedUrl = reloaded && reloaded.type === 'init' ? reloaded.draft?.urlEnc : undefined;
+    expect(persistedUrl?.parseInput).toBe('postgres://db.internal:5432/orders?ssl=1');
+    expect(persistedUrl?.input).toBe('https://api.internal/v1');
+
+    restarted.dispose();
+  });
+
+  it('preserves >32KB JSON draft across sidebar <-> wide transfer and same-session reload without persisting huge buffers to disk', async () => {
+    const storage = new Map<string, unknown>();
     const hugeJson = `{"payload":"${'x'.repeat(40_000)}"}`;
-    const controller = createController();
+    const controller = createController(null, null, storage);
     const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
     harnesses.sidebar = sidebar;
     controller.resolveWebviewView(sidebarView as never);
@@ -701,16 +866,28 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     const syncMsg = sidebar.posted.find((m) => m.type === 'draftSync');
     expect(syncMsg && syncMsg.type === 'draftSync' ? syncMsg.draft.json?.input : null).toBe(hugeJson);
 
-    // Subsequent reload reads sanitized persisted draft -> huge buffer was NOT persisted to disk
+    // Same-session sidebar hide/re-show retains the >32KB working buffer in RAM
     sidebar.posted.length = 0;
     sidebar.triggerVisibility(false);
     sidebar.triggerVisibility(true);
     sidebar.receive({ type: 'ready' });
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
-    const reloadedInit = sidebar.posted.find((m) => m.type === 'init');
+    const sameSessionInit = sidebar.posted.find((m) => m.type === 'init');
+    expect(sameSessionInit && sameSessionInit.type === 'init' ? sameSessionInit.draft?.json?.input : null).toBe(
+      hugeJson
+    );
+    controller.dispose();
+
+    // Fresh restart reads persisted globalState -> huge buffer was NOT persisted to disk
+    const restarted = createController(null, null, storage);
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    restarted.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    const reloadedInit = h2.posted.find((m) => m.type === 'init');
     expect(reloadedInit && reloadedInit.type === 'init' ? reloadedInit.draft?.json?.input : null).toBe('');
 
-    controller.dispose();
+    restarted.dispose();
   });
 
   it('guards late sidebar expandToWide while wide is open and clears stale sidebar transfer draft on newer syncDraft', async () => {
@@ -771,8 +948,8 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     controller.dispose();
   });
 
-  it('delivers >32KB collapseToSidebar draft via init when sidebar was hidden and later becomes ready', async () => {
-    const hugeJson = `{"hiddenSidebar":"${'z'.repeat(40_000)}"}`;
+  it('delivers >512KB collapseToSidebar draft once via one-shot handoff without pinning giant buffers in session or disk', async () => {
+    const giantJson = `{"hiddenSidebar":"${'z'.repeat(600_000)}"}`;
     const controller = createController();
     const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
     harnesses.sidebar = sidebar;
@@ -785,7 +962,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     wide.receive({ type: 'ready' });
     wide.receive({
       type: 'collapseToSidebar',
-      draft: { activeTool: 'json', json: { input: hugeJson, op: 'prettify', indent: '4' } },
+      draft: { activeTool: 'json', json: { input: giantJson, op: 'prettify', indent: '4' } },
     });
     await vi.waitFor(() => expect(wide.disposeCount()).toBeGreaterThanOrEqual(3));
 
@@ -794,9 +971,9 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     sidebar.receive({ type: 'ready' });
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const init1 = sidebar.posted.find((m) => m.type === 'init');
-    expect(init1 && init1.type === 'init' ? init1.draft?.json?.input : null).toBe(hugeJson);
+    expect(init1 && init1.type === 'init' ? init1.draft?.json?.input : null).toBe(giantJson);
 
-    // One-shot handoff must be cleared so a subsequent reload falls back to sanitized draft
+    // One-shot handoff must be cleared so a subsequent reload drops the >512KB giant buffer
     sidebar.posted.length = 0;
     sidebar.triggerVisibility(false);
     sidebar.triggerVisibility(true);
@@ -806,5 +983,139 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     expect(init2 && init2.type === 'init' ? init2.draft?.json?.input : null).toBe('');
 
     controller.dispose();
+  });
+
+  it('handles requestEditorContentForJwt and requestEditorContentForCrontab with selection, single-line fallback, or warning', async () => {
+    const jwtSample = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.sig';
+    const c1 = createController(jwtSample);
+    const { viewOrPanel: v1, harness: h1 } = createFakeWebview();
+    c1.resolveWebviewView(v1 as never);
+    h1.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h1.posted.some((m) => m.type === 'init')).toBe(true));
+    h1.posted.length = 0;
+
+    h1.receive({ type: 'requestEditorContentForJwt' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openJwt', value: jwtSample },
+    });
+    c1.dispose();
+
+    const c2 = createController(null, '  0 */6 * * 1-5  ');
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    c2.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    h2.posted.length = 0;
+
+    h2.receive({ type: 'requestEditorContentForCrontab' });
+    await vi.waitFor(() => expect(h2.posted).toHaveLength(1));
+    expect(h2.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openCrontab', value: '0 */6 * * 1-5' },
+    });
+    c2.dispose();
+
+    const c3 = createController(null, 'const a = 1;\nconst b = 2;\n');
+    const { viewOrPanel: v3, harness: h3 } = createFakeWebview();
+    c3.resolveWebviewView(v3 as never);
+    h3.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h3.posted.some((m) => m.type === 'init')).toBe(true));
+    h3.posted.length = 0;
+
+    h3.receive({ type: 'requestEditorContentForJwt' });
+    h3.receive({ type: 'requestEditorContentForCrontab' });
+    await vi.waitFor(() => expect(mockVscodeState.showWarningMessageMock).toHaveBeenCalledTimes(2));
+    expect(h3.posted).toHaveLength(0);
+    c3.dispose();
+  });
+
+  it('preserves live JWT in RAM across same-session hide/show and placeholder collapse, while never persisting JWT to globalState on disk', async () => {
+    const storage = new Map<string, unknown>();
+    const prodJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcm9kX2FkbWluIn0.liveSig';
+    const controller = createController(null, null, storage);
+    const { viewOrPanel: sidebarView, harness: sidebar } = createFakeWebview();
+    harnesses.sidebar = sidebar;
+    controller.resolveWebviewView(sidebarView as never);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+
+    // Expand to wide with live JWT -> wide receives in-memory token
+    sidebar.receive({
+      type: 'expandToWide',
+      draft: {
+        activeTool: 'jwt',
+        jwt: {
+          tab: 'parse',
+          input: prodJwt,
+          signAlg: 'HS256',
+          signHeader: '{"alg":"HS256","typ":"JWT"}',
+          signPayload: '{}',
+          verifySecretB64: false,
+          signSecretB64: false,
+        },
+      },
+    });
+    await vi.waitFor(() => expect(harnesses.wide).not.toBeNull());
+    const wide = harnesses.wide!;
+    wide.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(wide.posted.some((m) => m.type === 'init')).toBe(true));
+    const wideInit = wide.posted.find((m) => m.type === 'init');
+    expect(wideInit && wideInit.type === 'init' ? wideInit.draft?.jwt?.input : null).toBe(prodJwt);
+
+    // Syncing draft in wide panel, then collapsing via sidebar placeholder keeps live JWT in RAM
+    wide.receive({
+      type: 'syncDraft',
+      draft: {
+        activeTool: 'jwt',
+        jwt: {
+          tab: 'parse',
+          input: prodJwt,
+          signAlg: 'HS256',
+          signHeader: '{"alg":"HS256","typ":"JWT"}',
+          signPayload: '{}',
+          verifySecretB64: false,
+          signSecretB64: false,
+        },
+      },
+    });
+    sidebar.posted.length = 0;
+    sidebar.receive({ type: 'collapseToSidebar' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'draftSync')).toBe(true));
+    const draftSyncIdx = sidebar.posted.findIndex((m) => m.type === 'draftSync');
+    const wideClosedIdx = sidebar.posted.findIndex(
+      (m) => m.type === 'wideStateChanged' && m.wideOpen === false
+    );
+    // Sidebar must receive the latest draft BEFORE unmounting the wide-open placeholder
+    expect(draftSyncIdx).toBeGreaterThanOrEqual(0);
+    expect(wideClosedIdx).toBeGreaterThan(draftSyncIdx);
+    const collapsedSync = sidebar.posted[draftSyncIdx];
+    expect(collapsedSync && collapsedSync.type === 'draftSync' ? collapsedSync.draft.jwt?.input : null).toBe(
+      prodJwt
+    );
+
+    // Same-session sidebar hide/re-show (e.g. user went to Explorer to copy JWT_SECRET) preserves live JWT
+    sidebar.posted.length = 0;
+    sidebar.triggerVisibility(false);
+    sidebar.triggerVisibility(true);
+    sidebar.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
+    const sameSession = sidebar.posted.find((m) => m.type === 'init');
+    expect(sameSession && sameSession.type === 'init' ? sameSession.draft?.jwt?.input : null).toBe(
+      prodJwt
+    );
+    controller.dispose();
+
+    // Disk persistence (fresh controller restart reading globalState) MUST NOT contain JWT Bearer token
+    const restarted = createController(null, null, storage);
+    const { viewOrPanel: v2, harness: h2 } = createFakeWebview();
+    restarted.resolveWebviewView(v2 as never);
+    h2.receive({ type: 'ready' });
+    await vi.waitFor(() => expect(h2.posted.some((m) => m.type === 'init')).toBe(true));
+    const reloaded = h2.posted.find((m) => m.type === 'init');
+    expect(reloaded && reloaded.type === 'init' ? reloaded.draft?.jwt?.input : null).toBe('');
+
+    restarted.dispose();
   });
 });
