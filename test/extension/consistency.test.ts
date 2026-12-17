@@ -234,4 +234,62 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     expect(lightBlock).not.toBeNull();
     expect(lightBlock![1]).toContain('--color-vsc-star:');
   });
+
+  it('declares custom component classes inside @layer components so Tailwind v4 utilities can override them', () => {
+    const appCss = fs.readFileSync(path.join(ROOT, 'webview-ui/src/app.css'), 'utf8');
+
+    // Extract all @layer components { ... } blocks with balanced brace matching
+    const componentBlocks: string[] = [];
+    const ranges: Array<[number, number]> = [];
+    const layerRe = /@layer\s+components\s*\{/g;
+    let m: RegExpExecArray | null;
+    while ((m = layerRe.exec(appCss)) !== null) {
+      let depth = 1;
+      let i = m.index + m[0].length;
+      while (i < appCss.length && depth > 0) {
+        if (appCss[i] === '{') depth += 1;
+        else if (appCss[i] === '}') depth -= 1;
+        i += 1;
+      }
+      ranges.push([m.index, i]);
+      componentBlocks.push(appCss.slice(m.index + m[0].length, i - 1));
+    }
+
+    const componentsCss = componentBlocks.join('\n');
+    const requiredSelectors = [
+      '.vsc-input',
+      '.vsc-btn-primary',
+      '.vsc-btn-sec',
+      '.vsc-card',
+      '.vsc-banner-warn',
+      '.vsc-banner-success',
+      '.vsc-banner-danger',
+      '.vsc-badge-success',
+      '.vsc-badge-warn',
+      '.vsc-badge-danger',
+      '.vsc-toggle',
+      '.qr-checker-tray',
+    ];
+
+    for (const selector of requiredSelectors) {
+      expect(componentsCss, `${selector} should be declared inside @layer components`).toContain(
+        `${selector} {`
+      );
+    }
+
+    // Ensure none of these component classes remain unlayered outside @layer components
+    let withoutComponentLayers = '';
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+      withoutComponentLayers += appCss.slice(cursor, start);
+      cursor = end;
+    }
+    withoutComponentLayers += appCss.slice(cursor);
+    for (const selector of requiredSelectors) {
+      expect(
+        withoutComponentLayers,
+        `${selector} must not also be declared outside @layer components`
+      ).not.toContain(`${selector} {`);
+    }
+  });
 });

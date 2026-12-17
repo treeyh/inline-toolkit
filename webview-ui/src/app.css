@@ -85,110 +85,132 @@ body,
   height: 3px;
 }
 
-.vsc-input {
-  background-color: var(--color-vsc-input-bg);
-  color: var(--color-vsc-input-fg);
-  border: 1px solid var(--color-vsc-input-border);
-  border-radius: 4px;
-  outline: none;
-  transition: border-color 0.12s ease;
-}
+@layer components {
+  .vsc-input {
+    background-color: var(--color-vsc-input-bg);
+    color: var(--color-vsc-input-fg);
+    border: 1px solid var(--color-vsc-input-border);
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.12s ease;
+  }
 
-.vsc-input:focus {
-  border-color: var(--color-vsc-focus);
-}
+  .vsc-input:focus {
+    border-color: var(--color-vsc-focus);
+  }
 
-.vsc-btn-primary {
-  background-color: var(--color-vsc-accent);
-  color: var(--color-vsc-accent-fg);
-  border-radius: 4px;
-  transition: background-color 0.12s ease;
-}
+  .vsc-btn-primary {
+    background-color: var(--color-vsc-accent);
+    color: var(--color-vsc-accent-fg);
+    border-radius: 4px;
+    transition: background-color 0.12s ease;
+  }
 
-.vsc-btn-primary:hover {
-  background-color: var(--color-vsc-accent-hover);
-}
+  .vsc-btn-primary:hover {
+    background-color: var(--color-vsc-accent-hover);
+  }
 
-.vsc-btn-sec {
-  background-color: var(--color-vsc-btn-sec);
-  color: var(--color-vsc-btn-sec-fg);
-  border-radius: 4px;
-  transition: background-color 0.12s ease;
-}
+  .vsc-btn-sec {
+    background-color: var(--color-vsc-btn-sec);
+    color: var(--color-vsc-btn-sec-fg);
+    border-radius: 4px;
+    transition: background-color 0.12s ease;
+  }
 
-.vsc-btn-sec:hover {
-  background-color: var(--color-vsc-btn-sec-hover);
-}
+  .vsc-btn-sec:hover {
+    background-color: var(--color-vsc-btn-sec-hover);
+  }
 
-.vsc-card {
-  background-color: var(--color-vsc-editor);
-  border: 1px solid var(--color-vsc-border);
-  border-radius: 6px;
-}
+  .vsc-card {
+    background-color: var(--color-vsc-editor);
+    border: 1px solid var(--color-vsc-border);
+    border-radius: 6px;
+  }
 
-.vsc-banner-warn {
-  border: 1px solid color-mix(in srgb, var(--color-vsc-warn) 55%, transparent);
-  background-color: color-mix(in srgb, var(--color-vsc-warn) 12%, transparent);
-  color: var(--color-vsc-warn);
-}
+  .vsc-banner-warn {
+    border: 1px solid color-mix(in srgb, var(--color-vsc-warn) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-vsc-warn) 12%, transparent);
+    color: var(--color-vsc-warn);
+  }
 
-.vsc-banner-success {
-  border: 1px solid color-mix(in srgb, var(--color-vsc-success) 55%, transparent);
-  background-color: color-mix(in srgb, var(--color-vsc-success) 12%, transparent);
-  color: var(--color-vsc-success);
-}
+  .vsc-banner-success {
+    border: 1px solid color-mix(in srgb, var(--color-vsc-success) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-vsc-success) 12%, transparent);
+    color: var(--color-vsc-success);
+  }
 
-.vsc-banner-danger {
-  border: 1px solid color-mix(in srgb, var(--color-vsc-danger) 55%, transparent);
-  background-color: color-mix(in srgb, var(--color-vsc-danger) 12%, transparent);
-  color: var(--color-vsc-danger);
-}
+  .vsc-banner-danger {
+    border: 1px solid color-mix(in srgb, var(--color-vsc-danger) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-vsc-danger) 12%, transparent);
+    color: var(--color-vsc-danger);
+  }
 
-.vsc-badge-success {
-  background-color: color-mix(in srgb, var(--color-vsc-success) 16%, transparent);
-  color: var(--color-vsc-success);
-}
+  .vsc-badge-success {
+    background-color: color-mix(in srgb, var(--color-vsc-success) 16%, transparent);
+    color: var(--color-vsc-success);
+  }
 
-.vsc-badge-warn {
-  background-color: color-mix(in srgb, var(--color-vsc-warn) 16%, transparent);
-  color: var(--color-vsc-warn);
-}
+  .vsc-badge-warn {
+    background-color: color-mix(in srgb, var(--color-vsc-warn) 16%, transparent);
+    color: var(--color-vsc-warn);
+  }
 
-.vsc-badge-danger {
-  background-color: color-mix(in srgb, var(--color-vsc-danger) 16%, transparent);
-  color: var(--color-vsc-danger);
-}
+  .vsc-badge-danger {
+    background-color: color-mix(in srgb, var(--color-vsc-danger) 16%, transparent);
+    color: var(--color-vsc-danger);
+  }
 
-.vsc-toggle {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 32px;
-  height: 18px;
-  border-radius: 9999px;
-  background-color: var(--color-vsc-btn-sec);
-  border: 1px solid var(--color-vsc-border);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  flex-shrink: 0;
-}
+  .vsc-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 32px;
+    height: 18px;
+    border-radius: 9999px;
+    background-color: var(--color-vsc-btn-sec);
+    border: 1px solid var(--color-vsc-border);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    flex-shrink: 0;
+  }
 
-.vsc-toggle[data-checked='true'] {
-  background-color: var(--color-vsc-accent);
-  border-color: var(--color-vsc-accent);
-}
+  .vsc-toggle[data-checked='true'] {
+    background-color: var(--color-vsc-accent);
+    border-color: var(--color-vsc-accent);
+  }
 
-.vsc-toggle-knob {
-  width: 12px;
-  height: 12px;
-  border-radius: 9999px;
-  background-color: var(--color-vsc-accent-fg);
-  transform: translateX(2px);
-  transition: transform 0.15s ease;
-}
+  .vsc-toggle-knob {
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background-color: var(--color-vsc-accent-fg);
+    transform: translateX(2px);
+    transition: transform 0.15s ease;
+  }
 
-.vsc-toggle[data-checked='true'] .vsc-toggle-knob {
-  transform: translateX(16px);
+  .vsc-toggle[data-checked='true'] .vsc-toggle-knob {
+    transform: translateX(16px);
+  }
+
+  .setting-highlight {
+    animation: flashSetting 1.4s ease-out;
+  }
+
+  .qr-canvas-pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .qr-checker-tray {
+    background-color: #f3f4f6;
+    background-image:
+      linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+      linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+      linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
 }
 
 input[type='range'],
@@ -204,24 +226,4 @@ input[type='radio'] {
   100% {
     box-shadow: 0 0 0 0 transparent;
   }
-}
-
-.setting-highlight {
-  animation: flashSetting 1.4s ease-out;
-}
-
-.qr-canvas-pixelated {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.qr-checker-tray {
-  background-color: #f3f4f6;
-  background-image:
-    linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
-    linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
-    linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
-  background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
