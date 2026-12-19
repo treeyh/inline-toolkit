@@ -621,7 +621,7 @@
   "ts.unitSec": "Сек",
   "ts.unitMsShort": "мс",
   "ts.addResultTitle": "Розрахований час",
-  "ts.addSendToConvert": "Відкрити в Timestamp ↗",
+  "ts.addSendToConvert": "Відкрити в Мітці часу ↗",
   "ts.addInvalid": "Введіть коректний базовий час або мітку часу.",
   "jdiff.badgeKeyOrder": "ПОРЯДОК",
   "jdiff.keyOrderChange": "Порядок ключів: {a} → {b}",

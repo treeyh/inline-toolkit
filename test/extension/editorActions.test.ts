@@ -11,6 +11,8 @@ const state = {
   infoMessages: [] as string[],
   applyEditResult: true,
   openedDocText: '1700000000',
+  textDocuments: [] as Array<{ uri: { toString: () => string; scheme: string }; getText: () => string }>,
+  openTextDocumentCalls: 0,
 };
 
 vi.mock('vscode', () => {
@@ -38,7 +40,10 @@ vi.mock('vscode', () => {
     WorkspaceEdit,
     ViewColumn: { Active: -1, One: 1, Two: 2 },
     Uri: {
-      parse: (s: string) => ({ toString: () => s, scheme: 'file' }),
+      parse: (s: string) => ({
+        toString: () => s,
+        scheme: s.startsWith('untitled:') ? 'untitled' : 'file',
+      }),
     },
     window: {
       get activeTextEditor() {
@@ -80,14 +85,20 @@ vi.mock('vscode', () => {
       }),
     },
     workspace: {
+      get textDocuments() {
+        return state.textDocuments;
+      },
       onDidCloseTextDocument: vi.fn((cb: (doc: { uri: { toString: () => string } }) => void) => {
         state.closeDocListener = cb;
         return { dispose: () => undefined };
       }),
-      openTextDocument: vi.fn(async (uri: unknown) => ({
-        uri,
-        getText: () => state.openedDocText,
-      })),
+      openTextDocument: vi.fn(async (uri: unknown) => {
+        state.openTextDocumentCalls += 1;
+        return {
+          uri,
+          getText: () => state.openedDocText,
+        };
+      }),
       applyEdit: vi.fn(async () => state.applyEditResult),
     },
   };
@@ -107,6 +118,8 @@ describe('EditorTracker viewColumn preservation and read-only feedback', () => {
     state.infoMessages = [];
     state.applyEditResult = true;
     state.openedDocText = '1700000000';
+    state.textDocuments = [];
+    state.openTextDocumentCalls = 0;
   });
 
   it('restores a hidden target editor in its cached viewColumn instead of falling back to ViewColumn.One', async () => {
@@ -248,6 +261,44 @@ describe('EditorTracker viewColumn preservation and read-only feedback', () => {
       )
     ).toBe(false);
 
+    tracker.dispose();
+  });
+
+  it('does not recreate a closed untitled document during replaceRangeVerified', async () => {
+    const tracker = new EditorTracker();
+    const okClosed = await tracker.replaceRangeVerified(
+      'untitled:Untitled-1',
+      0,
+      0,
+      0,
+      10,
+      '1700000000',
+      '"2023-11-14T22:13:20.000Z"',
+      'en',
+      true
+    );
+    expect(okClosed).toBe(false);
+    expect(state.openTextDocumentCalls).toBe(0);
+
+    state.textDocuments = [
+      {
+        uri: { toString: () => 'untitled:Untitled-1', scheme: 'untitled' },
+        getText: () => '1700000000',
+      },
+    ];
+    const okOpen = await tracker.replaceRangeVerified(
+      'untitled:Untitled-1',
+      0,
+      0,
+      0,
+      10,
+      '1700000000',
+      '"2023-11-14T22:13:20.000Z"',
+      'en',
+      true
+    );
+    expect(okOpen).toBe(true);
+    expect(state.openTextDocumentCalls).toBe(0);
     tracker.dispose();
   });
 });

@@ -78,6 +78,7 @@ export class InlineToolkitHoverProvider implements vscode.HoverProvider {
       detectJwt: settings.hover.detectJwt,
       detectCrontab: settings.hover.detectCrontab,
       yearRange: settings.hover.timestampYearRange,
+      languageId: document.languageId,
     });
 
     if (!match) {

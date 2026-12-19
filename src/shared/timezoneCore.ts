@@ -54,6 +54,23 @@ export function extractDateParts(date: Date, timeZone: string): {
   minute: string;
   second: string;
 } {
+  // For year <= 0 (BCE / year 0) use era-aware extraction so astronomical negative years keep their sign
+  if (date.getUTCFullYear() <= 1) {
+    const astro = extractAstronomicalDateParts(date, timeZone);
+    const yearStr =
+      astro.year < 0
+        ? `-${String(Math.abs(astro.year)).padStart(4, '0')}`
+        : String(astro.year).padStart(4, '0');
+    return {
+      year: yearStr,
+      month: String(astro.month).padStart(2, '0'),
+      day: String(astro.day).padStart(2, '0'),
+      hour: String(astro.hour).padStart(2, '0'),
+      minute: String(astro.minute).padStart(2, '0'),
+      second: String(astro.second).padStart(2, '0'),
+    };
+  }
+
   const parts = getPartsFormatter(timeZone).formatToParts(date);
   let year = '0000';
   let month = '01';

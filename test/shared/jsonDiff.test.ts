@@ -11,6 +11,7 @@ import {
   JDIFF_DEMOS,
   looseScalarEqual,
   normalizeForLineDiff,
+  normalizePairForLineDiff,
   parseIgnorePathPatterns,
 } from '../../src/shared/tools/jsonDiff.js';
 
@@ -283,5 +284,76 @@ describe('JSON semantic diff core utilities', () => {
       }
     }
     expect(doc).toEqual(b);
+  });
+
+  it('guards against ReDoS in looseType decimal matching, keeps looseType consistent across views, and enforces depth limit under ignoreArrayOrder', () => {
+    // 1. ReDoS guard: 50,000 digits + trailing non-digit must stay fast (< 100ms)
+    const evil = { payload: `${'1'.repeat(50_000)}a` };
+    const t0 = Date.now();
+    const pair = normalizePairForLineDiff(evil, evil, {
+      ignoreKeyOrder: true,
+      ignoreArrayOrder: false,
+      looseType: true,
+      ignorePatterns: [],
+    });
+    expect(Date.now() - t0).toBeLessThan(100);
+    expect(pair.a).toEqual(evil);
+
+    // 2. looseType parity across ordered Tree, unordered Array Tree, and paired Line Diff
+    const a = { code: '007', flag: 'TRUE', count: '1' };
+    const b = { code: '7', flag: 'true', count: 1 };
+    const optsOrdered = {
+      ignoreKeyOrder: true,
+      ignoreArrayOrder: false,
+      looseType: true,
+      ignorePatterns: [],
+    };
+    const treeOrdered = computeSemanticJsonDiff(a, b, optsOrdered);
+    expect(treeOrdered.changes.map((c) => c.path)).toEqual(['$.code', '$.flag']);
+
+    // Unordered array containing same-type strings vs cross-type scalar
+    const treeUnordered = computeSemanticJsonDiff(
+      [{ code: '007' }, '007', 1],
+      [{ code: '7' }, '7', '1'],
+      { ...optsOrdered, ignoreArrayOrder: true }
+    );
+    expect(treeUnordered.changes.length).toBeGreaterThan(0);
+    expect(
+      computeSemanticJsonDiff([{ code: '007' }], [{ code: 7 }], {
+        ...optsOrdered,
+        ignoreArrayOrder: true,
+      }).changes
+    ).toHaveLength(0);
+
+    // Paired Line Diff must keep "007" vs "7" visible while normalizing cross-type "1" vs 1
+    const normPair = normalizePairForLineDiff(a, b, optsOrdered);
+    const linesA = JSON.stringify(normPair.a, null, 2).split('\n');
+    const linesB = JSON.stringify(normPair.b, null, 2).split('\n');
+    const collapsed = collapseLineDiffContext(computeLcsLineDiff(linesA, linesB), 1);
+    expect(collapsed.some((r) => r.type === 'del' && r.text.includes('"007"'))).toBe(true);
+    expect(collapsed.some((r) => r.type === 'add' && r.text.includes('"7"'))).toBe(true);
+    expect(collapsed.some((r) => r.type !== 'eq' && r.text.includes('"count"'))).toBe(false);
+
+    // 3. MAX_JSON_DIFF_DEPTH must be enforced even across arrays when ignoreArrayOrder is true
+    let nestedA: unknown = { v: 1 };
+    let nestedB: unknown = { v: 2 };
+    for (let i = 0; i < 300; i++) {
+      nestedA = { n: nestedA };
+      nestedB = { n: nestedB };
+    }
+    let wrappedA: unknown = [nestedA];
+    let wrappedB: unknown = [nestedB];
+    for (let i = 0; i < 300; i++) {
+      wrappedA = { n: wrappedA };
+      wrappedB = { n: wrappedB };
+    }
+    expect(() =>
+      computeSemanticJsonDiff(wrappedA, wrappedB, {
+        ignoreKeyOrder: true,
+        ignoreArrayOrder: true,
+        looseType: false,
+        ignorePatterns: [],
+      })
+    ).toThrow(RangeError);
   });
 });

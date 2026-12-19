@@ -474,11 +474,13 @@
     offsetInputs[key] = rawValue;
     const trimmed = rawValue.trim();
     const num = trimmed === '' ? 0 : Number(trimmed);
+    // Use finite MAX_SAFE_INTEGER (> JS Date max 8.64e15 ms) when input overflows to Infinity
+    // so overflow detection works while remaining JSON-serializable across draft persistence.
     const parsed =
       num === Infinity
-        ? Infinity
+        ? Number.MAX_SAFE_INTEGER
         : Number.isFinite(num)
-          ? Math.max(0, Math.floor(num))
+          ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(num)))
           : 0;
     const nextOffset = { ...addOffset, [key]: parsed };
     lastSyncedOffsetSig = `${nextOffset.y}|${nextOffset.mo}|${nextOffset.w}|${nextOffset.d}|${nextOffset.h}|${nextOffset.m}|${nextOffset.s}|${nextOffset.ms}`;
@@ -487,7 +489,10 @@
 
   function handleOffsetFieldBlur(key: keyof TimeOffsetSpec): void {
     const val = addOffset[key];
-    if (!Number.isFinite(val)) return;
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      offsetInputs[key] = '0';
+      return;
+    }
     offsetInputs[key] = String(Math.max(0, Math.floor(val)));
   }
 
@@ -498,7 +503,7 @@
     updateDraft({
       direction: 'toDate',
       tsInput: useMs ? String(d.getTime()) : String(Math.floor(d.getTime() / 1000)),
-      tsUnit: 'auto',
+      tsUnit: useMs ? 'ms' : 's',
     });
   }
 </script>

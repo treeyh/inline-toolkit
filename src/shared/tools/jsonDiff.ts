@@ -114,7 +114,7 @@ export const JDIFF_DEMOS: readonly JsonDiffDemoPair[] = [
 
 export const MAX_JSON_DIFF_DEPTH = 512;
 
-const STRICT_DECIMAL_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const STRICT_DECIMAL_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const MAX_SAFE_INT_BIG = BigInt(Number.MAX_SAFE_INTEGER);
 
 function jsonValueType(val: unknown): string {
@@ -395,6 +395,195 @@ function canonicalizeForSet(
   return JSON.stringify(val);
 }
 
+function valuesSemanticallyEqual(
+  a: unknown,
+  b: unknown,
+  segments: readonly (string | number)[],
+  opts: JsonDiffOptions,
+  depth: number
+): boolean {
+  assertDiffDepth(depth);
+  if (isPathIgnored(segments, opts.ignorePatterns)) return true;
+  const ta = jsonValueType(a);
+  const tb = jsonValueType(b);
+  if (ta !== tb) {
+    return opts.looseType && looseScalarEqual(a, b);
+  }
+  if (ta === 'object') {
+    const recA = a as Record<string, unknown>;
+    const recB = b as Record<string, unknown>;
+    const keysA = Object.keys(recA).filter(
+      (k) => !isPathIgnored([...segments, k], opts.ignorePatterns)
+    );
+    const keysB = Object.keys(recB).filter(
+      (k) => !isPathIgnored([...segments, k], opts.ignorePatterns)
+    );
+    if (keysA.length !== keysB.length) return false;
+    if (!opts.ignoreKeyOrder) {
+      for (let i = 0; i < keysA.length; i++) {
+        if (keysA[i] !== keysB[i]) return false;
+      }
+    }
+    for (const k of keysA) {
+      if (!Object.prototype.hasOwnProperty.call(recB, k)) return false;
+      if (!valuesSemanticallyEqual(recA[k], recB[k], [...segments, k], opts, depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (ta === 'array') {
+    const arrA = a as unknown[];
+    const arrB = b as unknown[];
+    if (opts.ignoreArrayOrder) {
+      const m = matchUnorderedArrayItems(arrA, arrB, segments, opts, depth);
+      return m.unmatchedA.length === 0 && m.unmatchedB.length === 0;
+    }
+    if (arrA.length !== arrB.length) return false;
+    for (let i = 0; i < arrA.length; i++) {
+      if (!valuesSemanticallyEqual(arrA[i], arrB[i], [...segments, i], opts, depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return a === b;
+}
+
+interface ArrayMatchResult {
+  matchedPairs: Array<{ itemA: unknown; idxA: number; itemB: unknown; idxB: number; sortSig: string }>;
+  unmatchedA: Array<{ item: unknown; idx: number; sortSig: string }>;
+  unmatchedB: Array<{ item: unknown; idx: number; sortSig: string }>;
+  ignoredCount: number;
+}
+
+function matchUnorderedArrayItems(
+  arrA: readonly unknown[],
+  arrB: readonly unknown[],
+  segments: readonly (string | number)[],
+  opts: JsonDiffOptions,
+  depth: number
+): ArrayMatchResult {
+  let ignoredCount = 0;
+  let innerIgnored = 0;
+  const bumpIgnored = () => {
+    innerIgnored += 1;
+  };
+  const strictOpts: JsonDiffOptions = opts.looseType ? { ...opts, looseType: false } : opts;
+
+  const keptB: Array<{ item: unknown; idx: number; strictSig: string }> = [];
+  const strictBucketB = new Map<string, number[]>();
+  for (let idx = 0; idx < arrB.length; idx++) {
+    const nextSegs = [...segments, idx];
+    if (isPathIgnored(nextSegs, opts.ignorePatterns)) {
+      ignoredCount += 1;
+      continue;
+    }
+    const strictSig = canonicalizeForSet(arrB[idx], nextSegs, strictOpts, null, depth + 1);
+    const list = strictBucketB.get(strictSig);
+    if (list) list.push(idx);
+    else strictBucketB.set(strictSig, [idx]);
+    keptB.push({ item: arrB[idx], idx, strictSig });
+  }
+
+  const bByIdx = new Map<number, { item: unknown; idx: number; strictSig: string }>();
+  for (const entry of keptB) bByIdx.set(entry.idx, entry);
+
+  const matchedBIdx = new Set<number>();
+  const matchedPairs: Array<{
+    itemA: unknown;
+    idxA: number;
+    itemB: unknown;
+    idxB: number;
+    sortSig: string;
+  }> = [];
+  const pendingA: Array<{ item: unknown; idx: number; strictSig: string }> = [];
+
+  for (let idx = 0; idx < arrA.length; idx++) {
+    const nextSegs = [...segments, idx];
+    if (isPathIgnored(nextSegs, opts.ignorePatterns)) {
+      ignoredCount += 1;
+      continue;
+    }
+    const strictSig = canonicalizeForSet(arrA[idx], nextSegs, strictOpts, bumpIgnored, depth + 1);
+    const list = strictBucketB.get(strictSig);
+    if (list && list.length > 0) {
+      const bIdx = list.shift()!;
+      matchedBIdx.add(bIdx);
+      matchedPairs.push({
+        itemA: arrA[idx],
+        idxA: idx,
+        itemB: bByIdx.get(bIdx)!.item,
+        idxB: bIdx,
+        sortSig: strictSig,
+      });
+    } else {
+      pendingA.push({ item: arrA[idx], idx, strictSig });
+    }
+  }
+
+  let unmatchedA = pendingA.map((p) => ({ item: p.item, idx: p.idx, sortSig: p.strictSig }));
+  if (opts.looseType && pendingA.length > 0) {
+    const looseBucketB = new Map<string, number[]>();
+    for (const entry of keptB) {
+      if (matchedBIdx.has(entry.idx)) continue;
+      const looseSig = canonicalizeForSet(
+        entry.item,
+        [...segments, entry.idx],
+        opts,
+        null,
+        depth + 1
+      );
+      const list = looseBucketB.get(looseSig);
+      if (list) list.push(entry.idx);
+      else looseBucketB.set(looseSig, [entry.idx]);
+    }
+
+    const stillUnmatchedA: Array<{ item: unknown; idx: number; sortSig: string }> = [];
+    for (const entryA of pendingA) {
+      const nextSegs = [...segments, entryA.idx];
+      const looseSig = canonicalizeForSet(entryA.item, nextSegs, opts, null, depth + 1);
+      const candidates = looseBucketB.get(looseSig);
+      let matchedPos = -1;
+      if (candidates && candidates.length > 0) {
+        for (let i = 0; i < candidates.length; i++) {
+          const bIdx = candidates[i]!;
+          const itemB = bByIdx.get(bIdx)!.item;
+          if (valuesSemanticallyEqual(entryA.item, itemB, nextSegs, opts, depth + 1)) {
+            matchedPos = i;
+            break;
+          }
+        }
+      }
+      if (matchedPos >= 0) {
+        const bIdx = candidates!.splice(matchedPos, 1)[0]!;
+        matchedBIdx.add(bIdx);
+        matchedPairs.push({
+          itemA: entryA.item,
+          idxA: entryA.idx,
+          itemB: bByIdx.get(bIdx)!.item,
+          idxB: bIdx,
+          sortSig: looseSig,
+        });
+      } else {
+        stillUnmatchedA.push({ item: entryA.item, idx: entryA.idx, sortSig: entryA.strictSig });
+      }
+    }
+    unmatchedA = stillUnmatchedA;
+  }
+
+  const unmatchedB = keptB
+    .filter((entry) => !matchedBIdx.has(entry.idx))
+    .map((entry) => ({ item: entry.item, idx: entry.idx, sortSig: entry.strictSig }));
+
+  return {
+    matchedPairs,
+    unmatchedA,
+    unmatchedB,
+    ignoredCount: ignoredCount + innerIgnored,
+  };
+}
+
 export function computeSemanticJsonDiff(
   valA: unknown,
   valB: unknown,
@@ -499,46 +688,11 @@ export function computeSemanticJsonDiff(
       const arrA = a as unknown[];
       const arrB = b as unknown[];
       if (ignoreArrayOrder) {
-        let innerIgnored = 0;
-        const bumpIgnored = () => {
-          innerIgnored += 1;
-        };
-        const bucketB = new Map<string, number[]>();
-        const keptB: Array<{ item: unknown; idx: number }> = [];
-        arrB.forEach((item, idx) => {
-          const nextSegs = [...segments, idx];
-          if (isPathIgnored(nextSegs, ignorePatterns)) {
-            ignoredCount += 1;
-            return;
-          }
-          const sig = canonicalizeForSet(item, nextSegs, opts, null);
-          const list = bucketB.get(sig);
-          if (list) list.push(idx);
-          else bucketB.set(sig, [idx]);
-          keptB.push({ item, idx });
-        });
-
-        const matchedB = new Set<number>();
-        const unmatchedA: Array<{ item: unknown; idx: number }> = [];
-        arrA.forEach((item, idx) => {
-          const nextSegs = [...segments, idx];
-          if (isPathIgnored(nextSegs, ignorePatterns)) {
-            ignoredCount += 1;
-            return;
-          }
-          const sig = canonicalizeForSet(item, nextSegs, opts, bumpIgnored);
-          const list = bucketB.get(sig);
-          if (list && list.length > 0) {
-            matchedB.add(list.shift()!);
-          } else {
-            unmatchedA.push({ item, idx });
-          }
-        });
-
-        ignoredCount += innerIgnored;
+        const matched = matchUnorderedArrayItems(arrA, arrB, segments, opts, depth);
+        ignoredCount += matched.ignoredCount;
         // Descending removal index preserves valid RFC 6902 array offsets
-        for (let i = unmatchedA.length - 1; i >= 0; i--) {
-          const { item, idx } = unmatchedA[i]!;
+        for (let i = matched.unmatchedA.length - 1; i >= 0; i--) {
+          const { item, idx } = matched.unmatchedA[i]!;
           changes.push({
             op: 'remove',
             path: formatJsonPathSeg(jsonPath, idx, true),
@@ -549,18 +703,16 @@ export function computeSemanticJsonDiff(
             typeB: null,
           });
         }
-        for (const { item, idx } of keptB) {
-          if (!matchedB.has(idx)) {
-            changes.push({
-              op: 'add',
-              path: formatJsonPathSeg(jsonPath, idx, true),
-              pointer: `${pointer}/-`,
-              oldVal: undefined,
-              newVal: item,
-              typeA: null,
-              typeB: jsonValueType(item),
-            });
-          }
+        for (const { item, idx } of matched.unmatchedB) {
+          changes.push({
+            op: 'add',
+            path: formatJsonPathSeg(jsonPath, idx, true),
+            pointer: `${pointer}/-`,
+            oldVal: undefined,
+            newVal: item,
+            typeA: null,
+            typeB: jsonValueType(item),
+          });
         }
         return;
       }
@@ -678,6 +830,178 @@ export function normalizeForLineDiff(
     if (norm) return norm.value;
   }
   return val;
+}
+
+function normalizeSingleSideForLineDiff(
+  val: unknown,
+  opts: JsonDiffOptions,
+  segments: readonly (string | number)[],
+  depth: number
+): unknown {
+  assertDiffDepth(depth);
+  if (val === null || val === undefined) return val;
+  if (Array.isArray(val)) {
+    const strictOpts: JsonDiffOptions = opts.looseType ? { ...opts, looseType: false } : opts;
+    const items: Array<{ val: unknown; sig: string }> = [];
+    for (let idx = 0; idx < val.length; idx++) {
+      const nextSegs = [...segments, idx];
+      if (isPathIgnored(nextSegs, opts.ignorePatterns)) continue;
+      items.push({
+        val: normalizeSingleSideForLineDiff(val[idx], opts, nextSegs, depth + 1),
+        sig: opts.ignoreArrayOrder
+          ? canonicalizeForSet(val[idx], nextSegs, strictOpts, null, depth + 1)
+          : '',
+      });
+    }
+    if (opts.ignoreArrayOrder) {
+      items.sort((x, y) => (x.sig < y.sig ? -1 : x.sig > y.sig ? 1 : 0));
+    }
+    return items.map((x) => x.val);
+  }
+  if (typeof val === 'object') {
+    const rec = val as Record<string, unknown>;
+    const keys = Object.keys(rec);
+    if (opts.ignoreKeyOrder) keys.sort();
+    const out = Object.create(null) as Record<string, unknown>;
+    for (const k of keys) {
+      const nextSegs = [...segments, k];
+      if (isPathIgnored(nextSegs, opts.ignorePatterns)) continue;
+      out[k] = normalizeSingleSideForLineDiff(rec[k], opts, nextSegs, depth + 1);
+    }
+    return out;
+  }
+  return val;
+}
+
+/**
+ * Paired canonical normalization for Line Diff so that `looseType` only collapses
+ * cross-type equivalent scalars (e.g. "1" vs 1) while preserving same-type string
+ * differences (e.g. "007" vs "7", "TRUE" vs "true") consistently with Tree Diff.
+ */
+export function normalizePairForLineDiff(
+  valA: unknown,
+  valB: unknown,
+  opts: JsonDiffOptions,
+  segments: readonly (string | number)[] = [],
+  depth = 0
+): { a: unknown; b: unknown } {
+  assertDiffDepth(depth);
+  if (isPathIgnored(segments, opts.ignorePatterns)) {
+    return { a: undefined, b: undefined };
+  }
+  const ta = jsonValueType(valA);
+  const tb = jsonValueType(valB);
+
+  if (ta !== tb) {
+    if (opts.looseType && looseScalarEqual(valA, valB)) {
+      const norm = normalizeLooseScalar(valA);
+      if (norm) return { a: norm.value, b: norm.value };
+    }
+    return {
+      a: normalizeSingleSideForLineDiff(valA, opts, segments, depth),
+      b: normalizeSingleSideForLineDiff(valB, opts, segments, depth),
+    };
+  }
+
+  if (ta === 'object') {
+    const recA = valA as Record<string, unknown>;
+    const recB = valB as Record<string, unknown>;
+    const keysA = Object.keys(recA).filter(
+      (k) => !isPathIgnored([...segments, k], opts.ignorePatterns)
+    );
+    const keysB = Object.keys(recB).filter(
+      (k) => !isPathIgnored([...segments, k], opts.ignorePatterns)
+    );
+    if (opts.ignoreKeyOrder) {
+      keysA.sort();
+      keysB.sort();
+    }
+    const pairedVals = new Map<string, { a: unknown; b: unknown }>();
+    for (const k of keysA) {
+      if (Object.prototype.hasOwnProperty.call(recB, k)) {
+        pairedVals.set(
+          k,
+          normalizePairForLineDiff(recA[k], recB[k], opts, [...segments, k], depth + 1)
+        );
+      }
+    }
+    const outA = Object.create(null) as Record<string, unknown>;
+    for (const k of keysA) {
+      const p = pairedVals.get(k);
+      outA[k] = p
+        ? p.a
+        : normalizeSingleSideForLineDiff(recA[k], opts, [...segments, k], depth + 1);
+    }
+    const outB = Object.create(null) as Record<string, unknown>;
+    for (const k of keysB) {
+      const p = pairedVals.get(k);
+      outB[k] = p
+        ? p.b
+        : normalizeSingleSideForLineDiff(recB[k], opts, [...segments, k], depth + 1);
+    }
+    return { a: outA, b: outB };
+  }
+
+  if (ta === 'array') {
+    const arrA = valA as unknown[];
+    const arrB = valB as unknown[];
+    if (opts.ignoreArrayOrder) {
+      const matched = matchUnorderedArrayItems(arrA, arrB, segments, opts, depth);
+      const sortedPairs = [...matched.matchedPairs].sort((x, y) =>
+        x.sortSig < y.sortSig ? -1 : x.sortSig > y.sortSig ? 1 : 0
+      );
+      const sortedUnmatchedA = [...matched.unmatchedA].sort((x, y) =>
+        x.sortSig < y.sortSig ? -1 : x.sortSig > y.sortSig ? 1 : 0
+      );
+      const sortedUnmatchedB = [...matched.unmatchedB].sort((x, y) =>
+        x.sortSig < y.sortSig ? -1 : x.sortSig > y.sortSig ? 1 : 0
+      );
+      const outA: unknown[] = [];
+      const outB: unknown[] = [];
+      for (const pair of sortedPairs) {
+        const norm = normalizePairForLineDiff(
+          pair.itemA,
+          pair.itemB,
+          opts,
+          [...segments, pair.idxA],
+          depth + 1
+        );
+        outA.push(norm.a);
+        outB.push(norm.b);
+      }
+      for (const entry of sortedUnmatchedA) {
+        outA.push(
+          normalizeSingleSideForLineDiff(entry.item, opts, [...segments, entry.idx], depth + 1)
+        );
+      }
+      for (const entry of sortedUnmatchedB) {
+        outB.push(
+          normalizeSingleSideForLineDiff(entry.item, opts, [...segments, entry.idx], depth + 1)
+        );
+      }
+      return { a: outA, b: outB };
+    }
+
+    const outA: unknown[] = [];
+    const outB: unknown[] = [];
+    const maxLen = Math.max(arrA.length, arrB.length);
+    for (let i = 0; i < maxLen; i++) {
+      const nextSegs = [...segments, i];
+      if (isPathIgnored(nextSegs, opts.ignorePatterns)) continue;
+      if (i < arrA.length && i < arrB.length) {
+        const norm = normalizePairForLineDiff(arrA[i], arrB[i], opts, nextSegs, depth + 1);
+        outA.push(norm.a);
+        outB.push(norm.b);
+      } else if (i < arrA.length) {
+        outA.push(normalizeSingleSideForLineDiff(arrA[i], opts, nextSegs, depth + 1));
+      } else {
+        outB.push(normalizeSingleSideForLineDiff(arrB[i], opts, nextSegs, depth + 1));
+      }
+    }
+    return { a: outA, b: outB };
+  }
+
+  return { a: valA, b: valB };
 }
 
 export function computeLcsLineDiff(

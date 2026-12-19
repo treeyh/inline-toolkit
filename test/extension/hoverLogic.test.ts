@@ -234,4 +234,33 @@ describe('hoverLogic token detection and replacement', () => {
     expect(findHoverMatchInLine(redosLine, 10, defaultOpts)).toBeNull();
     expect(Date.now() - t0).toBeLessThan(50);
   });
+
+  it('avoids Crontab false positives on Markdown lists, fractions/dates, and unquoted text between two quoted spans', () => {
+    const mdOpts = { ...defaultOpts, languageId: 'markdown' };
+    const txtOpts = { ...defaultOpts, languageId: 'plaintext' };
+
+    // Markdown bullet items with leading `*` must not match as Crontab
+    expect(findHoverMatchInLine('* 12 31 Dec Fri New Year party', 4, mdOpts)).toBeNull();
+    expect(findHoverMatchInLine('* 1 2 3 4 item', 4, mdOpts)).toBeNull();
+    expect(findHoverMatchInLine('* 1 2 3 4 item', 4, txtOpts)).toBeNull();
+
+    // Plaintext fractions / MM/DD dates followed by numbers must not match
+    expect(findHoverMatchInLine('1/2 3 4 5 6 cups', 2, txtOpts)).toBeNull();
+    expect(findHoverMatchInLine('05/12 10 1 5 1 log entry', 2, txtOpts)).toBeNull();
+
+    // Unquoted text between two backtick/quoted spans must not match as quoted Crontab
+    expect(findHoverMatchInLine('Use `foo` @hourly `bar`', 12, mdOpts)).toBeNull();
+    expect(findHoverMatchInLine('Use `foo` 1 * 2 * 3 `bar`', 14, mdOpts)).toBeNull();
+    expect(findHoverMatchInLine('See "foo" @daily "bar"', 12, txtOpts)).toBeNull();
+    expect(findHoverMatchInLine("Use 'foo' @hourly 'bar'", 12, txtOpts)).toBeNull();
+
+    // Real backtick-quoted cron in Markdown and standalone cron in plaintext still match
+    const mdBacktick = findHoverMatchInLine('Run `0 */6 * * 1-5` every weekday', 10, mdOpts);
+    expect(mdBacktick?.kind).toBe('crontab');
+    if (mdBacktick?.kind === 'crontab') {
+      expect(mdBacktick.raw).toBe('0 */6 * * 1-5');
+    }
+    const txtStandalone = findHoverMatchInLine('0 */6 * * 1-5 /usr/bin/sync', 4, txtOpts);
+    expect(txtStandalone?.kind).toBe('crontab');
+  });
 });

@@ -17,6 +17,7 @@ export interface HoverDetectOptions {
   detectJwt?: boolean;
   detectCrontab?: boolean;
   yearRange: [number, number];
+  languageId?: string;
 }
 
 export type HoverMatch =
@@ -74,6 +75,25 @@ function isEscapedQuote(line: string, index: number): boolean {
   return backslashes % 2 === 1;
 }
 
+function isWordApostrophe(line: string, index: number): boolean {
+  if (line[index] !== "'") return false;
+  const prev = index > 0 ? line[index - 1]! : '';
+  const next = index + 1 < line.length ? line[index + 1]! : '';
+  return /[A-Za-z0-9]/.test(prev) && /[A-Za-z0-9]/.test(next);
+}
+
+function isClosingDelimiterAt(line: string, openIdx: number, q: string): boolean {
+  // Count unescaped, non-apostrophe occurrences of `q` before openIdx on this line.
+  // An odd count means `openIdx` closes an earlier quoted span rather than opening a new one.
+  let count = 0;
+  for (let i = 0; i < openIdx; i++) {
+    if (line[i] === q && !isEscapedQuote(line, i) && !isWordApostrophe(line, i)) {
+      count += 1;
+    }
+  }
+  return count % 2 === 1;
+}
+
 function findQuotedCronAtCursor(
   lineText: string,
   character: number
@@ -85,19 +105,20 @@ function findQuotedCronAtCursor(
     for (let i = character - 1; i >= minLeft; i--) {
       const ch = lineText[i];
       if (ch === '\r' || ch === '\n') break;
-      if (ch === q && !isEscapedQuote(lineText, i)) {
+      if (ch === q && !isEscapedQuote(lineText, i) && !isWordApostrophe(lineText, i)) {
         openIdx = i;
         break;
       }
     }
     if (openIdx < 0) continue;
+    if (isClosingDelimiterAt(lineText, openIdx, q)) continue;
 
     const maxRight = Math.min(lineText.length - 1, openIdx + MAX_QUOTED_CRON_SPAN + 1);
     let closeIdx = -1;
     for (let i = character; i <= maxRight; i++) {
       const ch = lineText[i];
       if (ch === '\r' || ch === '\n') break;
-      if (ch === q && !isEscapedQuote(lineText, i)) {
+      if (ch === q && !isEscapedQuote(lineText, i) && !isWordApostrophe(lineText, i)) {
         closeIdx = i;
         break;
       }
@@ -237,26 +258,36 @@ export function findHoverMatchInLine(
         }
       }
 
-      // 3. Standalone crontab file line: try 6-field first, then 5-field; ignore all-* dividers/JSDoc
-      for (const re of [STANDALONE_CRON_6_RE, STANDALONE_CRON_5_RE]) {
-        const standaloneMatch = re.exec(scanText);
-        if (!standaloneMatch) continue;
-        const expr = standaloneMatch[1]!;
-        const tokens = expr.split(/\s+/);
-        if (tokens.every((t) => t === '*')) continue;
-        const startCol = scanText.indexOf(expr);
-        const endCol = startCol + expr.length;
-        if (startCol >= 0 && scanChar >= startCol && scanChar <= endCol) {
-          const detected = detectLikelyCronExpression(expr);
-          if (detected) {
-            return {
-              kind: 'crontab',
-              raw: detected.normalized,
-              startCol,
-              endCol,
-              mode: detected.mode,
-              parsed: detected.parsed,
-            };
+      // 3. Standalone crontab file line: skip in markdown prose (lists/tables) and require strong cron markers
+      if (options.languageId !== 'markdown') {
+        for (const re of [STANDALONE_CRON_6_RE, STANDALONE_CRON_5_RE]) {
+          const standaloneMatch = re.exec(scanText);
+          if (!standaloneMatch) continue;
+          const expr = standaloneMatch[1]!;
+          const tokens = expr.split(/\s+/);
+          if (tokens.every((t) => t === '*')) continue;
+          // Reject lines whose only marker is a leading `*` (bullet list) or leading `N/M` (fraction / MM/DD date)
+          const markerCount = tokens.filter(
+            (t) => t === '*' || t.includes('/') || t === '?'
+          ).length;
+          const hasStrongMarker =
+            markerCount >= 2 ||
+            tokens.some((t, idx) => t.startsWith('*/') || t === '?' || (idx > 0 && t === '*'));
+          if (!hasStrongMarker) continue;
+          const startCol = scanText.indexOf(expr);
+          const endCol = startCol + expr.length;
+          if (startCol >= 0 && scanChar >= startCol && scanChar <= endCol) {
+            const detected = detectLikelyCronExpression(expr);
+            if (detected) {
+              return {
+                kind: 'crontab',
+                raw: detected.normalized,
+                startCol,
+                endCol,
+                mode: detected.mode,
+                parsed: detected.parsed,
+              };
+            }
           }
         }
       }

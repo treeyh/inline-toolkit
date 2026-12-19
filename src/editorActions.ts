@@ -178,7 +178,18 @@ export class EditorTracker implements vscode.Disposable {
     showToast: boolean
   ): Promise<boolean> {
     const uri = vscode.Uri.parse(uriStr);
-    const doc = await vscode.workspace.openTextDocument(uri);
+    const openDoc = vscode.workspace.textDocuments?.find((d) => d.uri.toString() === uriStr);
+    if (!openDoc && uri.scheme === 'untitled') {
+      vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.replaceMismatch'));
+      return false;
+    }
+    let doc: vscode.TextDocument;
+    try {
+      doc = openDoc ?? (await vscode.workspace.openTextDocument(uri));
+    } catch {
+      vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.insertFailed'));
+      return false;
+    }
     const range = new vscode.Range(
       new vscode.Position(startLine, startChar),
       new vscode.Position(endLine, endChar)

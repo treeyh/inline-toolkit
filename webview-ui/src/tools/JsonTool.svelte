@@ -19,7 +19,7 @@
     computeSemanticJsonDiff,
     formatDiffValuePreview,
     JDIFF_DEMOS,
-    normalizeForLineDiff,
+    normalizePairForLineDiff,
     parseIgnorePathPatterns,
     type JsonDiffFilter,
     type JsonDiffViewMode,
@@ -305,12 +305,14 @@
 
       let lineRows: ReturnType<typeof computeLcsLineDiff> = [];
       if (diffView === 'line') {
-        const normA = normalizeForLineDiff(parsedA.value, diffOpts);
-        const normB = normalizeForLineDiff(parsedB.value, diffOpts);
-        const linesA = JSON.stringify(normA, null, 2).split('\n');
-        const linesB = JSON.stringify(normB, null, 2).split('\n');
+        const normPair = normalizePairForLineDiff(parsedA.value, parsedB.value, diffOpts);
+        const linesA = JSON.stringify(normPair.a, null, 2).split('\n');
+        const linesB = JSON.stringify(normPair.b, null, 2).split('\n');
         const rawRows = computeLcsLineDiff(linesA, linesB);
         lineRows = diffOnlyDiff ? collapseLineDiffContext(rawRows, 1) : rawRows;
+        if (diffOnlyDiff && lineRows.length === 0 && changes.length > 0) {
+          lineRows = rawRows;
+        }
       }
 
       return {

@@ -621,7 +621,7 @@
   "ts.unitSec": "Seg.",
   "ts.unitMsShort": "ms",
   "ts.addResultTitle": "Hora calculada",
-  "ts.addSendToConvert": "Abrir en Timestamp ↗",
+  "ts.addSendToConvert": "Abrir en Marca temporal ↗",
   "ts.addInvalid": "Introduce una hora base válida.",
   "jdiff.badgeKeyOrder": "ORDEN",
   "jdiff.keyOrderChange": "Orden de claves: {a} → {b}",

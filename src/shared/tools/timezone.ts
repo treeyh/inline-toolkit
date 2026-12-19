@@ -195,15 +195,8 @@ export function getTimezoneOffsetMinutes(date: Date, timeZone: string): number {
   try {
     const alignedMs = Math.floor(date.getTime() / 1000) * 1000;
     const alignedDate = new Date(alignedMs);
-    const p = extractDateParts(alignedDate, timeZone);
-    const asUtc = Date.UTC(
-      Number(p.year),
-      Number(p.month) - 1,
-      Number(p.day),
-      Number(p.hour),
-      Number(p.minute),
-      Number(p.second)
-    );
+    const p = extractAstronomicalDateParts(alignedDate, timeZone);
+    const asUtc = makeUtcMs(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     return Math.round((asUtc - alignedMs) / 60000);
   } catch {
     return 0;
@@ -236,8 +229,8 @@ export function getDstStatus(date: Date, timeZone: string): 'dst' | 'std' | null
     return null;
   }
   const y = date.getUTCFullYear();
-  const jan = getTimezoneOffsetMinutes(new Date(Date.UTC(y, 0, 1)), timeZone);
-  const jul = getTimezoneOffsetMinutes(new Date(Date.UTC(y, 6, 1)), timeZone);
+  const jan = getTimezoneOffsetMinutes(new Date(makeUtcMs(y, 0, 1)), timeZone);
+  const jul = getTimezoneOffsetMinutes(new Date(makeUtcMs(y, 6, 1)), timeZone);
   if (jan === jul) {
     return null;
   }

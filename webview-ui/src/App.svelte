@@ -248,12 +248,22 @@
   ): PanelDraftState {
     const fallback = createInitialDraft(baseSettings);
     if (!incoming) return fallback;
+    const rawOffset = incoming.timestamp?.addOffset;
+    const baseOffset = fallback.timestamp!.addOffset!;
+    const cleanOffsetNum = (v: unknown, def: number): number =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : def;
     const mergedTimestamp = {
       ...fallback.timestamp!,
       ...incoming.timestamp,
       addOffset: {
-        ...fallback.timestamp!.addOffset!,
-        ...incoming.timestamp?.addOffset,
+        y: cleanOffsetNum(rawOffset?.y, baseOffset.y),
+        mo: cleanOffsetNum(rawOffset?.mo, baseOffset.mo),
+        w: cleanOffsetNum(rawOffset?.w, baseOffset.w),
+        d: cleanOffsetNum(rawOffset?.d, baseOffset.d),
+        h: cleanOffsetNum(rawOffset?.h, baseOffset.h),
+        m: cleanOffsetNum(rawOffset?.m, baseOffset.m),
+        s: cleanOffsetNum(rawOffset?.s, baseOffset.s),
+        ms: cleanOffsetNum(rawOffset?.ms, baseOffset.ms),
       },
     };
     if (
@@ -370,6 +380,7 @@
   let drawerOpen = $state(false);
   let searchQuery = $state('');
   let searchFocused = $state(false);
+  let searchInputEl = $state<HTMLInputElement | null>(null);
   let highlightSettingId = $state<string | null>(null);
   let urlExternalOpenSeq = $state(0);
   let jwtExternalOpenSeq = $state(0);
@@ -780,6 +791,7 @@
   function selectSearchTool(id: string, mvp: boolean): void {
     searchQuery = '';
     searchFocused = false;
+    searchInputEl?.blur();
     if (!mvp) {
       showLocalToast(i18n.t('toast.planned', { name: i18n.t(`tool.${id}`) }));
       return;
@@ -837,6 +849,7 @@
   function selectSearchSetting(elId: string): void {
     searchQuery = '';
     searchFocused = false;
+    searchInputEl?.blur();
     highlightSettingId = null;
     if (highlightTimer !== undefined) {
       window.clearTimeout(highlightTimer);
@@ -885,12 +898,16 @@
           <path d="M21 21l-4.35-4.35" />
         </svg>
         <input
+          bind:this={searchInputEl}
           type="text"
           data-global-search="true"
           value={searchQuery}
           onfocus={() => (searchFocused = true)}
           onblur={() => window.setTimeout(() => (searchFocused = false), 150)}
-          oninput={(e) => (searchQuery = (e.currentTarget as HTMLInputElement).value)}
+          oninput={(e) => {
+            searchQuery = (e.currentTarget as HTMLInputElement).value;
+            searchFocused = true;
+          }}
           placeholder={i18n.t('search.placeholder')}
           class="w-full pl-8 pr-7 py-1.5 text-xs vsc-input"
           autocomplete="off"

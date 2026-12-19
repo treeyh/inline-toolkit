@@ -16,5 +16,7 @@ dist/webview/index.html
 **/*.map
 **/*.ts
 media/demos/**
+media/inline_toolkit_png.svg
+README.*.md
 !l10n/**
 !package.nls*.json
