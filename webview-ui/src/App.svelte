@@ -25,6 +25,7 @@
     type InlineToolkitSettings,
   } from '@shared/settings';
   import type { CronMode } from '@shared/tools/crontab';
+  import { JDIFF_DEMOS } from '@shared/tools/jsonDiff';
   import {
     formatInZone,
     getSystemTimezone,
@@ -55,6 +56,7 @@
     sha: () => import('./tools/HashTool.svelte'),
     jwt: () => import('./tools/JwtTool.svelte'),
     crontab: () => import('./tools/CrontabTool.svelte'),
+    radix: () => import('./tools/RadixTool.svelte'),
     settings: () => import('./tools/SettingsView.svelte'),
   };
 
@@ -72,6 +74,7 @@
     { id: 'sha', labelKey: 'nav.sha' },
     { id: 'jwt', labelKey: 'nav.jwt' },
     { id: 'crontab', labelKey: 'nav.crontab' },
+    { id: 'radix', labelKey: 'nav.radix' },
   ];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -79,7 +82,9 @@
 
   function createInitialDraft(baseSettings: InlineToolkitSettings): PanelDraftState {
     const now = new Date();
+    const earlier = new Date(now.getTime() - (3 * 86_400 + 4 * 3600 + 25 * 60 + 12) * 1000);
     const localTz = getSystemTimezone();
+    const nowFormatted = formatInZone(now, localTz, false);
     return {
       activeTool: 'timestamp',
       timestamp: {
@@ -90,8 +95,16 @@
             : String(Math.floor(now.getTime() / 1000)),
         tsUnit: 'auto',
         targetTz: LOCAL_TIMEZONE_SENTINEL,
-        dateInput: formatInZone(now, localTz, false),
+        dateInput: nowFormatted,
         sourceTz: LOCAL_TIMEZONE_SENTINEL,
+        calcTab: 'diff',
+        diffStart: formatInZone(earlier, localTz, false),
+        diffEnd: nowFormatted,
+        diffTz: LOCAL_TIMEZONE_SENTINEL,
+        addBase: nowFormatted,
+        addTz: LOCAL_TIMEZONE_SENTINEL,
+        addOp: 'add',
+        addOffset: { y: 0, mo: 0, w: 0, d: 7, h: 0, m: 0, s: 0, ms: 0 },
       },
       timezone: {
         baseZone: localTz,
@@ -120,7 +133,7 @@
       },
       qrcode: {
         mode: 'gen',
-        input: 'https://github.com/treeyh/inline-toolkit/?ts=1764310700',
+        input: 'https://github.com/treeyh/inline-toolkit',
         ecl: 'M',
         size: 256,
         margin: 4,
@@ -129,10 +142,20 @@
         readInvert: false,
       },
       json: {
+        tab: 'format',
         input:
-          '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.5.0","offline":true},"items":[3,1,2]}',
+          '{"z_env":"prod","app":"Inline Toolkit","msg":"你好世界 🚀","meta":{"version":"0.6.0","offline":true},"items":[3,1,2]}',
         op: 'prettify',
         indent: '4',
+        diffInputA: JDIFF_DEMOS[0]!.a,
+        diffInputB: JDIFF_DEMOS[0]!.b,
+        diffView: 'tree',
+        diffFilter: 'all',
+        diffIgnoreKeyOrder: true,
+        diffIgnoreArrayOrder: false,
+        diffLooseType: false,
+        diffOnlyDiff: true,
+        diffIgnorePaths: 'meta.requestId, updatedAt',
       },
       base64: {
         mode: 'encode',
@@ -200,6 +223,22 @@
         tz: LOCAL_TIMEZONE_SENTINEL,
         count: 5,
       },
+      radix: {
+        tab: 'conv',
+        input: '0xDEADBEEF',
+        inBase: 'auto',
+        customInBase: '32',
+        customOutBase: '32',
+        upper: true,
+        prefix: false,
+        group: true,
+        bitWidth: 32,
+        bitSigned: false,
+        bitInputA: '0x000001ED',
+        bitOp: 'AND',
+        bitMaskB: '0x000000FF',
+        bitShiftB: '4',
+      },
     };
   }
 
@@ -209,7 +248,24 @@
   ): PanelDraftState {
     const fallback = createInitialDraft(baseSettings);
     if (!incoming) return fallback;
-    const mergedTimestamp = { ...fallback.timestamp!, ...incoming.timestamp };
+    const mergedTimestamp = {
+      ...fallback.timestamp!,
+      ...incoming.timestamp,
+      addOffset: {
+        ...fallback.timestamp!.addOffset!,
+        ...incoming.timestamp?.addOffset,
+      },
+    };
+    if (
+      mergedTimestamp.direction !== 'toDate' &&
+      mergedTimestamp.direction !== 'toTs' &&
+      mergedTimestamp.direction !== 'calc'
+    ) {
+      mergedTimestamp.direction = 'toDate';
+    }
+    if (mergedTimestamp.calcTab !== 'diff' && mergedTimestamp.calcTab !== 'add') {
+      mergedTimestamp.calcTab = 'diff';
+    }
     if (
       mergedTimestamp.targetTz !== LOCAL_TIMEZONE_SENTINEL &&
       !isValidIanaTimezone(mergedTimestamp.targetTz)
@@ -222,6 +278,18 @@
     ) {
       mergedTimestamp.sourceTz = LOCAL_TIMEZONE_SENTINEL;
     }
+    if (
+      mergedTimestamp.diffTz !== LOCAL_TIMEZONE_SENTINEL &&
+      !isValidIanaTimezone(mergedTimestamp.diffTz ?? '')
+    ) {
+      mergedTimestamp.diffTz = LOCAL_TIMEZONE_SENTINEL;
+    }
+    if (
+      mergedTimestamp.addTz !== LOCAL_TIMEZONE_SENTINEL &&
+      !isValidIanaTimezone(mergedTimestamp.addTz ?? '')
+    ) {
+      mergedTimestamp.addTz = LOCAL_TIMEZONE_SENTINEL;
+    }
     const mergedTimezone = { ...fallback.timezone!, ...incoming.timezone };
     if (!isValidIanaTimezone(mergedTimezone.baseZone)) {
       mergedTimezone.baseZone = fallback.timezone!.baseZone;
@@ -231,6 +299,12 @@
     );
     const resolvedRoute = incoming.activeTool ? resolveToolRoute(incoming.activeTool) : null;
     const activeTool = resolvedRoute?.toolId ?? fallback.activeTool;
+    if (resolvedRoute?.tsDir) {
+      mergedTimestamp.direction = resolvedRoute.tsDir;
+    }
+    if (resolvedRoute?.tsCalcTab) {
+      mergedTimestamp.calcTab = resolvedRoute.tsCalcTab;
+    }
     const mergedSha = { ...fallback.sha!, ...incoming.sha };
     if (resolvedRoute?.shaAlgo) {
       mergedSha.algo = resolvedRoute.shaAlgo;
@@ -238,6 +312,10 @@
     const mergedQr = { ...fallback.qrcode!, ...incoming.qrcode };
     if (resolvedRoute?.qrMode) {
       mergedQr.mode = resolvedRoute.qrMode;
+    }
+    const mergedJson = { ...fallback.json!, ...incoming.json };
+    if (resolvedRoute?.jsonTab) {
+      mergedJson.tab = resolvedRoute.jsonTab;
     }
     const mergedUrlEnc = { ...fallback.urlEnc!, ...incoming.urlEnc };
     if (resolvedRoute?.urlTab) {
@@ -250,6 +328,18 @@
     ) {
       mergedCrontab.tz = LOCAL_TIMEZONE_SENTINEL;
     }
+    const mergedRadix = { ...fallback.radix!, ...incoming.radix };
+    if (mergedRadix.tab !== 'conv' && mergedRadix.tab !== 'bit') {
+      mergedRadix.tab = 'conv';
+    }
+    if (
+      mergedRadix.bitWidth !== 8 &&
+      mergedRadix.bitWidth !== 16 &&
+      mergedRadix.bitWidth !== 32 &&
+      mergedRadix.bitWidth !== 64
+    ) {
+      mergedRadix.bitWidth = 32;
+    }
     return {
       activeTool,
       timestamp: mergedTimestamp,
@@ -257,7 +347,7 @@
       uuid: { ...fallback.uuid!, ...incoming.uuid },
       password: { ...fallback.password!, ...incoming.password },
       qrcode: mergedQr,
-      json: { ...fallback.json!, ...incoming.json },
+      json: mergedJson,
       base64: { ...fallback.base64!, ...incoming.base64 },
       urlEnc: mergedUrlEnc,
       unicode: { ...fallback.unicode!, ...incoming.unicode },
@@ -265,6 +355,7 @@
       sha: mergedSha,
       jwt: { ...fallback.jwt!, ...incoming.jwt },
       crontab: mergedCrontab,
+      radix: mergedRadix,
     };
   }
 
@@ -369,6 +460,7 @@
 
   function switchTool(toolId: ToolId): void {
     drawerOpen = false;
+    pendingEditorLoadKind = null;
     persistDraft({ ...draft, activeTool: toolId });
     void ensureToolLoaded(toolId);
   }
@@ -459,16 +551,21 @@
       });
       void ensureToolLoaded('qrcode');
     } else if (action.type === 'openJson') {
+      const isDiffA = action.target === 'diffA';
       persistDraft({
         ...draft,
         activeTool: 'json',
         json: {
           ...draft.json!,
-          input: action.value,
-          ...(action.op ? { op: action.op } : {}),
+          tab: isDiffA ? 'diff' : 'format',
+          ...(isDiffA ? { diffInputA: action.value } : { input: action.value }),
+          ...(action.op && !isDiffA ? { op: action.op } : {}),
         },
       });
       void ensureToolLoaded('json');
+      if (action.fromEditorRequest) {
+        showLocalToast(i18n.t('json.toastFromEditor'));
+      }
     } else if (action.type === 'openUrl') {
       const targetTab: UrlToolTab = action.tab ?? draft.urlEnc?.tab ?? 'parse';
       urlExternalOpenSeq += 1;
@@ -714,6 +811,24 @@
         urlEnc: { ...draft.urlEnc!, tab: targetTab },
       });
       void ensureToolLoaded('url-enc');
+    } else if (route.toolId === 'json') {
+      persistDraft({
+        ...draft,
+        activeTool: 'json',
+        json: { ...draft.json!, tab: route.jsonTab ?? 'format' },
+      });
+      void ensureToolLoaded('json');
+    } else if (route.toolId === 'timestamp') {
+      persistDraft({
+        ...draft,
+        activeTool: 'timestamp',
+        timestamp: {
+          ...draft.timestamp!,
+          direction: route.tsDir ?? 'toDate',
+          ...(route.tsCalcTab ? { calcTab: route.tsCalcTab } : {}),
+        },
+      });
+      void ensureToolLoaded('timestamp');
     } else {
       switchTool(route.toolId);
     }
@@ -771,6 +886,7 @@
         </svg>
         <input
           type="text"
+          data-global-search="true"
           value={searchQuery}
           onfocus={() => (searchFocused = true)}
           onblur={() => window.setTimeout(() => (searchFocused = false), 150)}
@@ -801,7 +917,10 @@
             {#each searchResults.tools as m (m.id)}
               <button
                 type="button"
-                onmousedown={() => selectSearchTool(m.id, m.mvp)}
+                onmousedown={(e) => {
+                  e.preventDefault();
+                  selectSearchTool(m.id, m.mvp);
+                }}
                 class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-vsc-hover cursor-pointer"
               >
                 <div class="truncate">
@@ -822,7 +941,10 @@
             {#each searchResults.settings as s (s.elId)}
               <button
                 type="button"
-                onmousedown={() => selectSearchSetting(s.elId)}
+                onmousedown={(e) => {
+                  e.preventDefault();
+                  selectSearchSetting(s.elId);
+                }}
                 class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-vsc-hover cursor-pointer"
               >
                 <div class="truncate">
@@ -917,8 +1039,8 @@
     <!-- 4. Lazy-Loaded Tool Workspace -->
     <main
       class="flex-1 overflow-y-auto p-2 min-h-0"
-      class:flex={isWide && draft.activeTool === 'json'}
-      class:flex-col={isWide && draft.activeTool === 'json'}
+      class:flex={isWide && draft.activeTool === 'json' && (draft.json?.tab ?? 'format') === 'format'}
+      class:flex-col={isWide && draft.activeTool === 'json' && (draft.json?.tab ?? 'format') === 'format'}
     >
       {#if !i18n.ready || loadingTool || !loadedTool || loadedTool.id !== draft.activeTool}
         <div class="p-4 text-xs text-vsc-muted">{i18n.t('common.loading')}</div>
@@ -928,12 +1050,12 @@
           <ToolComp
             {settings}
             {isWide}
+            {drawerOpen}
             draft={draft.timestamp!}
             onDraftChange={(next: NonNullable<PanelDraftState['timestamp']>) =>
               persistDraft({ ...draft, timestamp: next })}
             onCopy={handleCopy}
             onInsert={handleInsert}
-            onToast={showLocalToast}
           />
         {:else if draft.activeTool === 'timezone'}
           <ToolComp
@@ -1004,7 +1126,9 @@
             onCopy={handleCopy}
             onInsert={handleInsert}
             onToast={showLocalToast}
-            onRequestEditorContent={() => postToExtension({ type: 'requestEditorContentForJson' })}
+            onRequestEditorContent={(target: 'format' | 'diffA') => {
+              postToExtension({ type: 'requestEditorContentForJson', target });
+            }}
           />
         {:else if draft.activeTool === 'base64'}
           <ToolComp
@@ -1110,6 +1234,15 @@
             }}
             onJumpToTimestamp={(epochSec: string) =>
               applySmartPayload({ kind: 'timestamp', value: epochSec, source: 'selection' })}
+          />
+        {:else if draft.activeTool === 'radix'}
+          <ToolComp
+            {isWide}
+            draft={draft.radix!}
+            onDraftChange={(next: NonNullable<PanelDraftState['radix']>) =>
+              persistDraft({ ...draft, radix: next })}
+            onCopy={handleCopy}
+            onInsert={handleInsert}
           />
         {:else if draft.activeTool === 'settings'}
           <ToolComp

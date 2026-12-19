@@ -515,10 +515,17 @@ export class InlineToolkitWebviewController implements vscode.WebviewViewProvide
 
       case 'requestEditorContentForJson': {
         const content = this.editorTracker.getSelectedOrFullText();
+        const target =
+          message.target === 'format' || message.target === 'diffA' ? message.target : undefined;
         if (content !== null && content.trim().length > 0) {
           webview.postMessage({
             type: 'action',
-            action: { type: 'openJson', value: content },
+            action: {
+              type: 'openJson',
+              value: content,
+              ...(target ? { target } : {}),
+              fromEditorRequest: true,
+            },
           } satisfies ExtensionToWebviewMessage);
         } else {
           vscode.window.showWarningMessage(formatHostMessage(locale, 'toast.noEditorContent'));

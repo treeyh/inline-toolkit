@@ -87,7 +87,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 9 Webview locale JSONs key-aligned and covering all 37 tools & settings', () => {
+  it('keeps all 9 Webview locale JSONs key-aligned and covering all 38 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -107,8 +107,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       }
     }
     expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
-    expect(mvpCount).toBe(17);
-    expect(totalTools).toBe(37);
+    expect(mvpCount).toBe(21);
+    expect(totalTools).toBe(38);
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
       expect(enDict).toHaveProperty(entry.nameKey);
@@ -116,8 +116,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
   });
 
   it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
-    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(6);
-    expect(VISIBLE_TOOL_COUNT).toBe(17);
+    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(7);
+    expect(VISIBLE_TOOL_COUNT).toBe(21);
     for (const cat of VISIBLE_TOOL_CATEGORIES) {
       expect(cat.items.length).toBeGreaterThan(0);
       expect(cat.items.every((item) => item.mvp)).toBe(true);
@@ -126,11 +126,14 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     expect(visibleIds).toEqual([
       'timestamp',
       'timezone',
+      'time-diff',
+      'time-calc',
       'uuid',
       'password',
       'qrcode-gen',
       'qrcode-read',
       'json',
+      'json-diff',
       'base64',
       'url-enc',
       'jwt',
@@ -140,6 +143,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       'sha256',
       'sha512',
       'url-parse',
+      'radix',
       'crontab',
     ]);
   });
@@ -182,6 +186,10 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
           extractPlaceholders(enVal)
         );
       }
+      // Guard against prototype fixture filenames leaking into production locale strings
+      expect(dict['json.toastFromEditor'], `${loc}:json.toastFromEditor`).not.toContain(
+        'payload.json'
+      );
     }
 
     // Extension Host positional placeholders
@@ -217,7 +225,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     for (const file of readmeFiles) {
       const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
       const imgRefs = Array.from(content.matchAll(/!\[[^\]]*\]\((\.\/media\/demos\/[^)]+)\)/g), (m) => m[1]!);
-      expect(imgRefs.length, `${file} demo images`).toBe(7);
+      expect(imgRefs.length, `${file} demo images`).toBe(10);
       for (const rel of imgRefs) {
         expect(fs.existsSync(path.join(ROOT, rel)), `${file} -> ${rel}`).toBe(true);
       }
@@ -269,6 +277,12 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       '.vsc-badge-danger',
       '.vsc-toggle',
       '.qr-checker-tray',
+      '.jdiff-row-add',
+      '.jdiff-row-remove',
+      '.jdiff-row-replace',
+      '.radix-bit-btn',
+      '.radix-bit-grid',
+      '.radix-bit-grid-wide',
     ];
 
     for (const selector of requiredSelectors) {

@@ -7,9 +7,17 @@ import type {
 import type { CronMode } from './tools/crontab.js';
 import type { HashOutputFormat, ShaAlgorithm } from './tools/hash.js';
 import type { JsonIndentOption, JsonOperation } from './tools/json.js';
+import type { JsonDiffFilter, JsonDiffViewMode } from './tools/jsonDiff.js';
 import type { JwtHmacAlgorithm } from './tools/jwt.js';
 import type { QrErrorCorrection, QrSizePx } from './tools/qrcode.js';
-import type { TimestampInputUnit } from './tools/timestamp.js';
+import type { RadixBitOp, RadixBitWidth, RadixInputBaseMode, RadixTab } from './tools/radix.js';
+import type {
+  TimeOffsetSpec,
+  TimestampCalcOp,
+  TimestampCalcTab,
+  TimestampDirection,
+  TimestampInputUnit,
+} from './tools/timestamp.js';
 import type { UnicodeFormat } from './tools/unicode.js';
 import type { UrlCodecScope } from './tools/urlCodec.js';
 import { stripCredentialsFromUrlText } from './urlRedact.js';
@@ -28,11 +36,13 @@ export type ToolId =
   | 'sha'
   | 'jwt'
   | 'crontab'
+  | 'radix'
   | 'settings';
 export type ViewMode = 'sidebar' | 'editor';
 
 export type UrlToolTab = 'parse' | 'codec';
 export type JwtToolTab = 'parse' | 'sign';
+export type JsonToolTab = 'format' | 'diff';
 export type CronPreviewCount = 5 | 10 | 20;
 
 export interface ToolRoute {
@@ -40,6 +50,9 @@ export interface ToolRoute {
   shaAlgo?: ShaAlgorithm;
   qrMode?: 'gen' | 'read';
   urlTab?: UrlToolTab;
+  jsonTab?: JsonToolTab;
+  tsDir?: TimestampDirection;
+  tsCalcTab?: TimestampCalcTab;
 }
 
 const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
@@ -56,6 +69,7 @@ const DIRECT_TOOL_IDS: ReadonlySet<string> = new Set<ToolId>([
   'sha',
   'jwt',
   'crontab',
+  'radix',
   'settings',
 ]);
 
@@ -71,6 +85,15 @@ export function resolveToolRoute(catalogId: string): ToolRoute | null {
   }
   if (catalogId === 'url-parse') {
     return { toolId: 'url-enc', urlTab: 'parse' };
+  }
+  if (catalogId === 'json-diff') {
+    return { toolId: 'json', jsonTab: 'diff' };
+  }
+  if (catalogId === 'time-diff') {
+    return { toolId: 'timestamp', tsDir: 'calc', tsCalcTab: 'diff' };
+  }
+  if (catalogId === 'time-calc') {
+    return { toolId: 'timestamp', tsDir: 'calc', tsCalcTab: 'add' };
   }
   if (DIRECT_TOOL_IDS.has(catalogId)) {
     return { toolId: catalogId as ToolId };
@@ -88,7 +111,13 @@ export type PanelAction =
   | { type: 'openTimestamp'; value: string }
   | { type: 'openUuidParse'; value: string }
   | { type: 'openQrGenerate'; value: string }
-  | { type: 'openJson'; value: string; op?: JsonOperation }
+  | {
+      type: 'openJson';
+      value: string;
+      op?: JsonOperation;
+      target?: 'format' | 'diffA';
+      fromEditorRequest?: boolean;
+    }
   | { type: 'openUrl'; value: string; tab?: UrlToolTab }
   | { type: 'openJwt'; value: string }
   | { type: 'openCrontab'; value: string; mode?: CronMode }
@@ -97,12 +126,20 @@ export type PanelAction =
 export interface PanelDraftState {
   activeTool: ToolId;
   timestamp?: {
-    direction: 'toDate' | 'toTs';
+    direction: TimestampDirection;
     tsInput: string;
     tsUnit: TimestampInputUnit;
     targetTz: string;
     dateInput: string;
     sourceTz: string;
+    calcTab?: TimestampCalcTab;
+    diffStart?: string;
+    diffEnd?: string;
+    diffTz?: string;
+    addBase?: string;
+    addTz?: string;
+    addOp?: TimestampCalcOp;
+    addOffset?: TimeOffsetSpec;
   };
   timezone?: {
     baseZone: string;
@@ -138,9 +175,19 @@ export interface PanelDraftState {
     readInvert: boolean;
   };
   json?: {
+    tab?: JsonToolTab;
     input: string;
     op: JsonOperation;
     indent: JsonIndentOption;
+    diffInputA?: string;
+    diffInputB?: string;
+    diffView?: JsonDiffViewMode;
+    diffFilter?: JsonDiffFilter;
+    diffIgnoreKeyOrder?: boolean;
+    diffIgnoreArrayOrder?: boolean;
+    diffLooseType?: boolean;
+    diffOnlyDiff?: boolean;
+    diffIgnorePaths?: string;
   };
   base64?: {
     mode: 'encode' | 'decode';
@@ -198,6 +245,22 @@ export interface PanelDraftState {
     tz: string;
     count: CronPreviewCount;
   };
+  radix?: {
+    tab: RadixTab;
+    input: string;
+    inBase: RadixInputBaseMode;
+    customInBase: string;
+    customOutBase: string;
+    upper: boolean;
+    prefix: boolean;
+    group: boolean;
+    bitWidth: RadixBitWidth;
+    bitSigned: boolean;
+    bitInputA: string;
+    bitOp: RadixBitOp;
+    bitMaskB: string;
+    bitShiftB: string;
+  };
 }
 
 export type ExtensionToWebviewMessage =
@@ -253,7 +316,7 @@ export type WebviewToExtensionMessage =
       extensions: string[];
     }
   | { type: 'requestSelectionForQr' }
-  | { type: 'requestEditorContentForJson' }
+  | { type: 'requestEditorContentForJson'; target?: 'format' | 'diffA' }
   | { type: 'requestEditorContentForUrl'; tab: UrlToolTab }
   | { type: 'requestEditorContentForJwt' }
   | { type: 'requestEditorContentForCrontab' }
@@ -350,15 +413,16 @@ export function isValidHttpUrl(candidate: string): boolean {
   }
 }
 
-function capText(value: string, limit: number): string {
+function capText(value: unknown, limit: number): string {
+  if (typeof value !== 'string') return '';
   return value.length > limit ? '' : value;
 }
 
-function capPersistedText(value: string): string {
+function capPersistedText(value: unknown): string {
   return capText(value, MAX_PERSISTED_TEXT_LENGTH);
 }
 
-function capSessionText(value: string): string {
+function capSessionText(value: unknown): string {
   return capText(value, MAX_SESSION_TEXT_LENGTH);
 }
 
@@ -407,6 +471,15 @@ export function sanitizeDraftForSession(draft: PanelDraftState): PanelDraftState
       ...safe.timestamp,
       tsInput: capSessionText(safe.timestamp.tsInput),
       dateInput: capSessionText(safe.timestamp.dateInput),
+      ...(typeof safe.timestamp.diffStart === 'string'
+        ? { diffStart: capSessionText(safe.timestamp.diffStart) }
+        : {}),
+      ...(typeof safe.timestamp.diffEnd === 'string'
+        ? { diffEnd: capSessionText(safe.timestamp.diffEnd) }
+        : {}),
+      ...(typeof safe.timestamp.addBase === 'string'
+        ? { addBase: capSessionText(safe.timestamp.addBase) }
+        : {}),
     };
   }
   if (safe.uuid) {
@@ -427,6 +500,15 @@ export function sanitizeDraftForSession(draft: PanelDraftState): PanelDraftState
     safe.json = {
       ...safe.json,
       input: capSessionText(safe.json.input),
+      ...(typeof safe.json.diffInputA === 'string'
+        ? { diffInputA: capSessionText(safe.json.diffInputA) }
+        : {}),
+      ...(typeof safe.json.diffInputB === 'string'
+        ? { diffInputB: capSessionText(safe.json.diffInputB) }
+        : {}),
+      ...(typeof safe.json.diffIgnorePaths === 'string'
+        ? { diffIgnorePaths: capSessionText(safe.json.diffIgnorePaths) }
+        : {}),
     };
   }
   if (safe.base64) {
@@ -478,6 +560,17 @@ export function sanitizeDraftForSession(draft: PanelDraftState): PanelDraftState
       input: capSessionText(safe.crontab.input),
     };
   }
+  if (safe.radix) {
+    safe.radix = {
+      ...safe.radix,
+      input: capSessionText(safe.radix.input),
+      customInBase: capSessionText(safe.radix.customInBase),
+      customOutBase: capSessionText(safe.radix.customOutBase),
+      bitInputA: capSessionText(safe.radix.bitInputA),
+      bitMaskB: capSessionText(safe.radix.bitMaskB),
+      bitShiftB: capSessionText(safe.radix.bitShiftB),
+    };
+  }
   return safe;
 }
 
@@ -492,6 +585,15 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
       ...safe.timestamp,
       tsInput: capPersistedText(safe.timestamp.tsInput),
       dateInput: capPersistedText(safe.timestamp.dateInput),
+      ...(typeof safe.timestamp.diffStart === 'string'
+        ? { diffStart: capPersistedText(safe.timestamp.diffStart) }
+        : {}),
+      ...(typeof safe.timestamp.diffEnd === 'string'
+        ? { diffEnd: capPersistedText(safe.timestamp.diffEnd) }
+        : {}),
+      ...(typeof safe.timestamp.addBase === 'string'
+        ? { addBase: capPersistedText(safe.timestamp.addBase) }
+        : {}),
     };
   }
   if (safe.uuid) {
@@ -512,6 +614,15 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.json = {
       ...safe.json,
       input: capPersistedText(safe.json.input),
+      ...(typeof safe.json.diffInputA === 'string'
+        ? { diffInputA: capPersistedText(safe.json.diffInputA) }
+        : {}),
+      ...(typeof safe.json.diffInputB === 'string'
+        ? { diffInputB: capPersistedText(safe.json.diffInputB) }
+        : {}),
+      ...(typeof safe.json.diffIgnorePaths === 'string'
+        ? { diffIgnorePaths: capPersistedText(safe.json.diffIgnorePaths) }
+        : {}),
     };
   }
   if (safe.base64) {
@@ -566,6 +677,17 @@ export function sanitizeDraftForPersistence(draft: PanelDraftState): PanelDraftS
     safe.crontab = {
       ...safe.crontab,
       input: capPersistedText(safe.crontab.input),
+    };
+  }
+  if (safe.radix) {
+    safe.radix = {
+      ...safe.radix,
+      input: capPersistedText(safe.radix.input),
+      customInBase: capPersistedText(safe.radix.customInBase),
+      customOutBase: capPersistedText(safe.radix.customOutBase),
+      bitInputA: capPersistedText(safe.radix.bitInputA),
+      bitMaskB: capPersistedText(safe.radix.bitMaskB),
+      bitShiftB: capPersistedText(safe.radix.bitShiftB),
     };
   }
   return safe;

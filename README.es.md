@@ -20,7 +20,7 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ---
 
-## Funciones (v0.5.0)
+## Funciones (v0.6.0)
 
 ### 1. Vista previa Hover en el código
 
@@ -51,11 +51,12 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 ![Inserción multicursor de UUID, código QR offline y panel ancho](./media/demos/tools-showcase.gif)
 
-#### Conversor de marca temporal (`timestamp`)
-- **Reloj Unix en vivo**: Cambio en tiempo real entre `s` y `ms` con **Pausar / Reanudar** (congela el instante exacto para cambiar de unidad sin pérdida), además de **Copiar** e **Insertar** en un clic.
-- **Marca temporal → Fecha**: Detección automática o selección manual de `s` (10d) / `ms` (13d) / `μs` (16d) / `ns` (19d) con precisión submilisegundo mediante `BigInt`, selector completo de zonas IANA (Local + ★ Favoritas + Populares + Todas las IANA), indicador DST, formato personalizado, ISO 8601 con desplazamiento, UTC ISO 8601 y tiempo relativo + día de la semana (`Intl.RelativeTimeFormat`).
+#### Conversor de marca temporal y Diferencia/Cálculo (`timestamp`, `time-diff`, `time-calc`)
+
+![Diferencia temporal (A ↔ B) y Suma/Resta (± Desplazamiento)](./media/demos/time-diff-calc.png)
+- **Marca temporal → Fecha y Reloj Unix en vivo**: Detección automática o selección manual de `s` (10d) / `ms` (13d) / `μs` (16d) / `ns` (19d) con precisión submilisegundo mediante `BigInt`, selector completo de zonas IANA (Local + ★ Favoritas + Populares + Todas las IANA), indicador DST, formato personalizado, ISO 8601 con desplazamiento, UTC ISO 8601, tiempo relativo + día de la semana (`Intl.RelativeTimeFormat`) y reloj Unix en vivo (`s`/`ms` con **Pausar/Reanudar**, **Copiar** e **Insertar**).
 - **Fecha → Marca temporal**: Entrada de texto (`YYYY-MM-DD HH:mm:ss(.SSS)`), zona horaria IANA de origen con desplazamiento `UTC±` dinámico y resolución iterativa exacta de horario de verano (DST), devolviendo `s` / `ms` / `μs` / `ns` + ISO 8601 UTC y con desplazamiento.
-- **Intercambio rápido `⇅`**: Invierte la dirección trasladando el valor convertido y la zona seleccionada.
+- **Diferencia / Cálculo (`time-diff`, `time-calc`)**: Calcula **Diferencia temporal (A ↔ B)** exacta por calendario (años/meses/días/horas/minutos/segundos, totales, días laborables/fines de semana y duración ISO 8601) y **Suma/Resta (± Desplazamiento)** con preajustes TTL (`+15m`, `+1h`, `+24h`, `+7d`, `+30d`, `+1y`) y desplazamientos de 8 unidades.
 
 #### Zonas horarias (`timezone`)
 - Convierte cualquier fecha/hora base a través de la base de datos IANA completa (`Intl.supportedValuesOf('timeZone')`).
@@ -75,11 +76,14 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 - **Generación sin conexión**: Codificador ISO/IEC 18004 integrado (corrección `L / M / Q / H`, `128–1024 px`, margen, colores personalizados con verificación WCAG), lectura desde selección del editor, constructor Wi-Fi (incl. **WPA3 / SAE**) y exportación/copia como **PNG**, **SVG**, **Data URL** o **Arte Unicode**.
 - **Lectura sin conexión (`jsqr`)**: Decodifica códigos QR localmente pegando capturas (`Ctrl/Cmd+V`), arrastrando imágenes, eligiendo archivos o pegando Data URL, con preprocesamiento invertido, polígono de detección y clasificación inteligente (URL, Wi-Fi, UUID, Timestamp, JSON, Email).
 
-#### Herramienta JSON (`json`)
+#### Herramienta JSON y Diff Semántico (`json`, `json-diff`)
 
 ![Herramienta JSON — menú contextual con respaldo automático y panel ancho](./media/demos/json-toolkit.gif)
 - **Doble entrada**: Submenú contextual en el editor (`Inline Toolkit: JSON`) y comandos con **selección primero y respaldo automático al documento completo**, además del panel lateral/ancho de altura completa.
 - **8 operaciones offline**: Formatear, minificar, ordenar claves recursivamente, validar (línea/columna y estadísticas), escapar, desescapar, **JSON → Unicode** y **Unicode → JSON** en una línea, aviso de enteros grandes (16+ dígitos) y apertura desde lector QR.
+- **JSON Diff Semántico (`json-diff`)**: Compara dos JSON (A vs B) con **Ignorar orden de claves**, **Ignorar orden de arreglos**, **Comparación flexible de tipos** y **Rutas ignoradas (con comodines)**; alterna entre vista de **Árbol semántico** y **Diff de líneas canónico**, filtra por tipo y exporta **RFC 6902 JSON Patch**.
+
+![JSON Diff Semántico — Árbol/Líneas, Rutas Ignoradas y Parche RFC 6902](./media/demos/json-diff.png)
 
 #### Base64 (`base64`)
 - Codificación/decodificación UTF-8 con **URL-Safe (`-_`)**, **sin relleno `=`**, **modo línea por línea**, intercambio `⇅` y exportación rápida a `Data URL`.
@@ -107,6 +111,12 @@ Diseñada para **VS Code (`>= 1.85.0`)** y compatible con editores del ecosistem
 
 #### Hash y HMAC (`md5`, `sha`)
 - Cálculo local de **MD5** (32 y 16 caracteres) y panel unificado **SHA** (**SHA-1 / SHA-256 / SHA-512**), con salida **Hex / Base64**, **HMAC** opcional y **comparación de hash** en tiempo real.
+
+#### Bases numéricas y Bitwise (`radix`)
+
+![Bases y Bitwise — BigInt Base 2–62, chmod, Endianness y Cuadrícula de Bits](./media/demos/radix-bitwise.png)
+- **Conversor BigInt de precisión arbitraria**: Convierte enteros entre **Base 2–62** (Binario / Octal / Decimal / Hex / base personalizada) con agrupación, mayúsculas, prefijos y decodificador Unix **`chmod`** (incl. SUID/SGID/Sticky).
+- **Ancho fijo y operaciones bit a bit**: Vistas **Int / UInt 8 / 16 / 32 / 64 bits** en complemento a dos, orden de bytes **Big / Little Endian**, cuadrícula interactiva de **Bits** y 9 operaciones bit a bit (`AND`, `OR`, `XOR`, `NOT`, `<<`, `>>`, `>>>`, `ROL`, `ROR`).
 
 #### Búsqueda global, detección inteligente y ajustes integrados
 - **Búsqueda global**: Filtra herramientas y ajustes simultáneamente en tu idioma activo y en inglés.
@@ -150,15 +160,15 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 
 ## Hoja de ruta
 
-El directorio completo incluye **8 categorías / 37 herramientas** planificadas (**17 disponibles en v0.5.0**):
+El directorio completo incluye **8 categorías / 38 herramientas** planificadas (**21 disponibles en v0.6.0**):
 
-- **Tiempo**: Marca temporal *(Disponible)*, Zonas horarias *(Disponible)*, Info temporal, Diferencia, Cálculo
+- **Tiempo**: Marca temporal *(Disponible)*, Zonas horarias *(Disponible)*, Diferencia *(Disponible)*, Cálculo *(Disponible)*, Info temporal
 - **Generadores**: Generar UUID *(Disponible)*, Contraseña *(Disponible)*, Cadena azar, Cód. barras, Generar QR *(Disponible)*, Leer QR *(Disponible)*
-- **Codificación**: Herramienta JSON *(Disponible)*, Base64 *(Disponible)*, URL Codec *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entidad HTML, ASCII
+- **Codificación**: Herramienta JSON *(Disponible)*, JSON Diff *(Disponible)*, Base64 *(Disponible)*, URL Codec *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entidad HTML, ASCII
 - **Hash**: MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
 - **Cifrado**: AES, DES, 3DES, RC4, Rabbit
 - **URL**: Analizar URL *(Disponible)*
-- **Matemáticas**: Conversor base, Trigonometría, Permutación, Núm. azar, Primos
+- **Matemáticas**: Bases y Bitwise *(Disponible)*, Trigonometría, Permutación, Núm. azar, Primos
 - **Otros**: Crontab *(Disponible)*, Unidades, Serializar, Divisas *(acceso de red opcional, desactivado por defecto)*
 
 ---
@@ -170,7 +180,7 @@ Busca **`Inline Toolkit`** en la vista de Extensiones (`Ctrl+Shift+X` / `Cmd+Shi
 
 ### Desde un paquete `.vsix` local
 1. Abre la paleta de comandos (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.5.0.vsix`.
+2. Ejecuta **`Extensions: Install from VSIX...`** y selecciona `inline-toolkit-0.6.0.vsix`.
 
 ---
 

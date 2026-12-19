@@ -237,7 +237,7 @@ function createController(
   const context = {
     extensionUri: { path: '/ext' },
     extension: {
-      packageJSON: { version: '0.5.0' },
+      packageJSON: { version: '0.6.0' },
     },
     globalState: {
       get: (k: string) => storage.get(k),
@@ -500,7 +500,7 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
 
     await vi.waitFor(() => expect(sidebar.posted.some((m) => m.type === 'init')).toBe(true));
     const initMsg = sidebar.posted.find((m) => m.type === 'init');
-    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.5.0');
+    expect(initMsg && initMsg.type === 'init' ? initMsg.extensionVersion : null).toBe('0.6.0');
 
     controller.dispose();
   });
@@ -660,7 +660,29 @@ describe('InlineToolkitWebviewController lifecycle and state sync', () => {
     await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
     expect(h1.posted[0]).toEqual({
       type: 'action',
-      action: { type: 'openJson', value: '{"from":"editor"}' },
+      action: { type: 'openJson', value: '{"from":"editor"}', fromEditorRequest: true },
+    });
+
+    h1.posted.length = 0;
+    h1.receive({ type: 'requestEditorContentForJson', target: 'diffA' });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: {
+        type: 'openJson',
+        value: '{"from":"editor"}',
+        target: 'diffA',
+        fromEditorRequest: true,
+      },
+    });
+
+    // Invalid target values must be dropped by boundary validation
+    h1.posted.length = 0;
+    h1.receive({ type: 'requestEditorContentForJson', target: 'unexpected' as never });
+    await vi.waitFor(() => expect(h1.posted).toHaveLength(1));
+    expect(h1.posted[0]).toEqual({
+      type: 'action',
+      action: { type: 'openJson', value: '{"from":"editor"}', fromEditorRequest: true },
     });
     controllerWithDoc.dispose();
 

@@ -20,7 +20,7 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ---
 
-## Recursos (v0.5.0)
+## Recursos (v0.6.0)
 
 ### 1. Prévia Hover no código
 
@@ -47,7 +47,9 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ![UUID multicursor, QR offline e painel amplo](./media/demos/tools-showcase.gif)
 
-- **Timestamp (`timestamp`)**: relógio Unix ao vivo com pausar/retomar, conversão bidirecional `TS ↔ Data` (`s / ms / μs / ns` com `BigInt`), seletor IANA completo e troca `⇅`.
+- **Timestamp, Diferença e Cálculo (`timestamp`, `time-diff`, `time-calc`)**: conversão bidirecional `TS ↔ Data` (`s / ms / μs / ns` com `BigInt`), relógio Unix ao vivo com pausar/retomar, seletor IANA completo, cálculo de **Diferença de tempo (A ↔ B)** (calendário, dias úteis, duração ISO 8601) e **Soma/Subtração (± Deslocamento)** com predefinições TTL.
+
+![Diferença de tempo (A ↔ B) e Soma/Subtração (± Deslocamento)](./media/demos/time-diff-calc.png)
 - **Fuso horário (`timezone`)**: comparação em toda a base IANA, busca em 9 idiomas e sincronização `★` com Configurações e Hover.
 - **UUID (`uuid`)**: geração em lote (`1–100`) v4 / v7 (RFC 9562) e análise/validação com decodificação de timestamp v7.
 - **Senha (`password`)**: geração CSPRNG sem viés (`1–4096`), múltiplas candidatas (`1 / 5 / 10 / 20`), símbolos personalizados e medidor de entropia (`bits`).
@@ -55,7 +57,9 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 
 ![Ferramenta JSON — menu de contexto com fallback automático e painel amplo](./media/demos/json-toolkit.gif)
 
-- **Ferramenta JSON (`json`)**: entrada dupla (submenu de contexto `Inline Toolkit: JSON` com seleção prioritária + fallback automático para o documento inteiro, e painel lateral/amplo de altura total) com 8 operações offline (formatar, minificar, ordenar chaves, validar, escapar, desescapar, JSON ↔ Unicode em linha única) e alerta de inteiros grandes.
+- **Ferramenta JSON & Diff Semântico (`json`, `json-diff`)**: entrada dupla (submenu de contexto `Inline Toolkit: JSON` com seleção prioritária + fallback automático para o documento inteiro, e painel lateral/amplo de altura total), 8 operações offline (formatar, minificar, ordenar chaves, validar, escapar, desescapar, JSON ↔ Unicode em linha única), alerta de inteiros grandes, e **JSON Diff Semântico** (ignorar ordem de chaves/arrays, tipo flexível, caminhos ignorados, visões Árvore/Linhas, exportação **RFC 6902 JSON Patch**).
+
+![JSON Diff Semântico — Árvore/Linhas, caminhos ignorados e Patch RFC 6902](./media/demos/json-diff.png)
 - **Base64 (`base64`)**: codificação/decodificação UTF-8, URL-Safe (`-_`), sem `=`, linha por linha e cópia de `Data URL`.
 - **URL Analisador e Codec (`url-parse`, `url-enc`)**: edição bidirecional de componentes de URL, tabela de parâmetros Query (ordenação A→Z, importar/exportar JSON, URLs aninhadas, hash SPA, ocultação de credenciais) e codificação/decodificação `encodeURIComponent` / `encodeURI` / RFC 3986 / multicamadas.
 
@@ -70,6 +74,9 @@ Desenvolvida para **VS Code (`>= 1.85.0`)** e compatível com editores **Open VS
 ![Analisador Crontab — grade 5/6 campos, resumo e fusos favoritos](./media/demos/crontab-parser.png)
 - **Unicode (`unicode`)**: conversão `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entidades HTML `&#xXXXX;` / `&#DDDD;` e inspetor de pontos de código / UTF-8.
 - **Hash e HMAC (`md5`, `sha`)**: cálculo local de MD5 (32 / 16 car.), SHA-1 / SHA-256 / SHA-512, saída Hex / Base64, HMAC opcional e comparação em tempo real.
+- **Bases e Bitwise (`radix`)**: conversor BigInt **Base 2–62** com `chmod` (SUID/SGID/Sticky), visões **Int / UInt 8 / 16 / 32 / 64 bits** e **Big / Little Endian**, grade de bits interativa e 9 operações bit a bit (`AND`, `OR`, `XOR`, `NOT`, `<<`, `>>`, `>>>`, `ROL`, `ROR`).
+
+![Bases e Bitwise — BigInt Base 2–62, chmod, Endianness e grade de bits](./media/demos/radix-bitwise.png)
 
 ---
 
@@ -116,18 +123,18 @@ Todas as configurações ficam sob o namespace `inlineToolkit.*` e podem ser edi
 
 ## Roadmap
 
-O diretório planeja **8 categorias / 37 ferramentas** (**17 disponíveis na v0.5.0**):
-- **Tempo**: Timestamp *(Disponível)*, Fuso horário *(Disponível)*, Info de tempo, Dif. de tempo, Cálc. de tempo
+O diretório planeja **8 categorias / 38 ferramentas** (**21 disponíveis na v0.6.0**):
+- **Tempo**: Timestamp *(Disponível)*, Fuso horário *(Disponível)*, Dif. de tempo *(Disponível)*, Cálc. de tempo *(Disponível)*, Info de tempo
 - **Geradores**: UUID *(Disponível)*, Senha *(Disponível)*, Texto aleatório, Cód. de barras, Gerador de QR *(Disponível)*, Leitor de QR *(Disponível)*
-- **Codificar / Decodificar**: Ferramenta JSON *(Disponível)*, Base64 *(Disponível)*, Codec URL *(Disponível)*, JWT *(Disponível)*, Unicode *(Disponível)*, Entidades HTML, ASCII
+- **Codificar / Decodificar**: Ferramenta JSON *(Disponível)*, JSON Diff *(Disponível)*, Base64 *(Disponível)*, Codec URL *(Disponível)*, JWT *(Disponível)*, Unicode *(Disponível)*, Entidades HTML, ASCII
 - **Hash**: MD5 *(Disponível)*, SHA1 *(Disponível)*, SHA256 *(Disponível)*, SHA512 *(Disponível)*
-- **Criptografia**: AES, DES, 3DES, RC4, Rabbit · **URL**: Analisador URL *(Disponível)* · **Matemática**: Conversor de base, Trigonometria, Perm. e Comb., Número aleatório, Teste primo · **Outros**: Crontab *(Disponível)*, Conversor de unidades, Serialização, Câmbio
+- **Criptografia**: AES, DES, 3DES, RC4, Rabbit · **URL**: Analisador URL *(Disponível)* · **Matemática**: Bases e Bitwise *(Disponível)*, Trigonometria, Perm. e Comb., Número aleatório, Teste primo · **Outros**: Crontab *(Disponível)*, Conversor de unidades, Serialização, Câmbio
 
 ---
 
 ## Instalação e desenvolvimento
 
-Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.5.0.vsix` via **`Extensions: Install from VSIX...`**.
+Pesquise por **`Inline Toolkit`** no VS Code Marketplace / Open VSX ou instale `inline-toolkit-0.6.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

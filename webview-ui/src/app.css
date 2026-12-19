@@ -211,6 +211,57 @@ body,
     background-size: 16px 16px;
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
   }
+
+  .jdiff-row-add {
+    background-color: color-mix(in srgb, var(--color-vsc-success) 14%, transparent);
+    border-left: 2px solid var(--color-vsc-success);
+  }
+
+  .jdiff-row-remove {
+    background-color: color-mix(in srgb, var(--color-vsc-danger) 14%, transparent);
+    border-left: 2px solid var(--color-vsc-danger);
+  }
+
+  .jdiff-row-replace {
+    background-color: color-mix(in srgb, var(--color-vsc-warn) 14%, transparent);
+    border-left: 2px solid var(--color-vsc-warn);
+  }
+
+  .radix-bit-btn {
+    width: 20px;
+    height: 22px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    border: 1px solid var(--color-vsc-border);
+    background-color: var(--color-vsc-sidebar);
+    color: var(--color-vsc-muted);
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease;
+  }
+
+  .radix-bit-btn:hover {
+    border-color: var(--color-vsc-accent);
+    color: var(--color-vsc-fg);
+  }
+
+  .radix-bit-btn[data-on='true'] {
+    background-color: var(--color-vsc-accent);
+    border-color: var(--color-vsc-accent);
+    color: var(--color-vsc-accent-fg);
+  }
+
+  .radix-bit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: space-between;
+    gap: 0.5rem 0.375rem;
+  }
+
+  .radix-bit-grid-wide {
+    grid-template-columns: repeat(4, max-content);
+  }
 }
 
 input[type='range'],
