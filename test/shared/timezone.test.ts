@@ -155,4 +155,27 @@ describe('timezone core utilities', () => {
     expect(formatIanaZoneWithOffset('America/Detroit', winter)).toBe('America/Detroit (UTC-5)');
     expect(formatIanaZoneWithOffset('America/Detroit', summer)).toBe('America/Detroit (UTC-4)');
   });
+
+  it('computes sane timezone offsets, DST status, and formatted years for 0..99 AD and BCE dates', () => {
+    const ad26 = new Date(0);
+    ad26.setUTCFullYear(26, 0, 1);
+    ad26.setUTCHours(12, 0, 0, 0);
+    const off26 = getTimezoneOffsetMinutes(ad26, 'Asia/Shanghai');
+    expect(Math.abs(off26)).toBeLessThan(16 * 60);
+    expect(formatIsoWithOffset(ad26, 'Asia/Shanghai')).toMatch(/^0026-01-01T\d{2}:\d{2}:\d{2}\.\d{3}\+08:\d{2}$/);
+
+    const ad26SummerNy = new Date(0);
+    ad26SummerNy.setUTCFullYear(26, 6, 1);
+    ad26SummerNy.setUTCHours(12, 0, 0, 0);
+    expect(getDstStatus(ad26SummerNy, 'America/New_York')).toBeNull();
+
+    // Astronomical year -4 = 5 BC
+    const bce5 = new Date(0);
+    bce5.setUTCFullYear(-4, 0, 1);
+    bce5.setUTCHours(12, 0, 0, 0);
+    const offBce = getTimezoneOffsetMinutes(bce5, 'Asia/Shanghai');
+    expect(Math.abs(offBce)).toBeLessThan(16 * 60);
+    expect(formatInZone(bce5, 'Asia/Shanghai', false)).toMatch(/^-0004-01-01 /);
+    expect(formatDateWithPattern(bce5, 'Asia/Shanghai', 'YYYY-MM-DD')).toBe('-0004-01-01');
+  });
 });

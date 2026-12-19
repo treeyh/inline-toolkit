@@ -354,7 +354,7 @@
     const dataUrl =
       kind === 'url'
         ? makeDemoQrDataUrl(
-            'https://github.com/treeyh/inline-toolkit/?ts=1764310700',
+            'https://github.com/treeyh/inline-toolkit',
             '#000000',
             '#ffffff'
           )

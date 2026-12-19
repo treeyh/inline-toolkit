@@ -1,10 +1,12 @@
 import { getBcp47, type SupportedLocale } from '../locales.js';
 import {
+  extractAstronomicalDateParts,
   extractDateParts,
   formatInZone,
   getSystemTimezone,
   isValidIanaTimezone,
   LOCAL_TIMEZONE_SENTINEL,
+  makeUtcMs,
   resolveIanaZone,
   type WallClockParts,
 } from '../timezoneCore.js';
@@ -193,15 +195,8 @@ export function getTimezoneOffsetMinutes(date: Date, timeZone: string): number {
   try {
     const alignedMs = Math.floor(date.getTime() / 1000) * 1000;
     const alignedDate = new Date(alignedMs);
-    const p = extractDateParts(alignedDate, timeZone);
-    const asUtc = Date.UTC(
-      Number(p.year),
-      Number(p.month) - 1,
-      Number(p.day),
-      Number(p.hour),
-      Number(p.minute),
-      Number(p.second)
-    );
+    const p = extractAstronomicalDateParts(alignedDate, timeZone);
+    const asUtc = makeUtcMs(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     return Math.round((asUtc - alignedMs) / 60000);
   } catch {
     return 0;
@@ -234,8 +229,8 @@ export function getDstStatus(date: Date, timeZone: string): 'dst' | 'std' | null
     return null;
   }
   const y = date.getUTCFullYear();
-  const jan = getTimezoneOffsetMinutes(new Date(Date.UTC(y, 0, 1)), timeZone);
-  const jul = getTimezoneOffsetMinutes(new Date(Date.UTC(y, 6, 1)), timeZone);
+  const jan = getTimezoneOffsetMinutes(new Date(makeUtcMs(y, 0, 1)), timeZone);
+  const jul = getTimezoneOffsetMinutes(new Date(makeUtcMs(y, 6, 1)), timeZone);
   if (jan === jul) {
     return null;
   }
@@ -248,7 +243,7 @@ export function getDstStatus(date: Date, timeZone: string): 'dst' | 'std' | null
  * using iterative refinement against Intl.DateTimeFormat.formatToParts.
  */
 export function wallClockToUtcDate(parts: WallClockParts, timeZone: string): Date {
-  const targetUtcMs = Date.UTC(
+  const targetUtcMs = makeUtcMs(
     parts.year,
     parts.month - 1,
     parts.day,
@@ -257,6 +252,9 @@ export function wallClockToUtcDate(parts: WallClockParts, timeZone: string): Dat
     parts.second,
     parts.ms
   );
+  if (Number.isNaN(targetUtcMs)) {
+    return new Date(NaN);
+  }
 
   if (timeZone === 'UTC' || timeZone === 'Etc/UTC') {
     return new Date(targetUtcMs);
@@ -264,22 +262,31 @@ export function wallClockToUtcDate(parts: WallClockParts, timeZone: string): Dat
 
   try {
     let guess = targetUtcMs;
+    let prevGuess: number | null = null;
     for (let i = 0; i < 4; i++) {
-      const p = extractDateParts(new Date(guess), timeZone);
-      const asUtc = Date.UTC(
-        Number(p.year),
-        Number(p.month) - 1,
-        Number(p.day),
-        Number(p.hour),
-        Number(p.minute),
-        Number(p.second),
+      const p = extractAstronomicalDateParts(new Date(guess), timeZone);
+      const asUtc = makeUtcMs(
+        p.year,
+        p.month - 1,
+        p.day,
+        p.hour,
+        p.minute,
+        p.second,
         parts.ms
       );
       const diff = targetUtcMs - asUtc;
-      guess += diff;
       if (diff === 0) {
         break;
       }
+      const nextGuess = guess + diff;
+      // On DST spring-forward nonexistent wall times, iterative refinement enters a 2-cycle
+      // between the pre-gap and post-gap offsets; converge to the later post-gap instant.
+      if (prevGuess !== null && nextGuess === prevGuess) {
+        guess = Math.max(guess, nextGuess);
+        break;
+      }
+      prevGuess = guess;
+      guess = nextGuess;
     }
     return new Date(guess);
   } catch {

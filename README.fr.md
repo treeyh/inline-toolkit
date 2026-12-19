@@ -20,7 +20,7 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 
 ---
 
-## Fonctionnalités (v0.5.0)
+## Fonctionnalités (v0.6.0)
 
 ### 1. Aperçu au survol du code (Inline Hover)
 
@@ -47,7 +47,9 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 
 ![UUID multi-curseur, QR hors ligne et panneau large](./media/demos/tools-showcase.gif)
 
-- **Horodatage (`timestamp`)** : horloge Unix en direct avec pause/reprise, conversion bidirectionnelle `TS ↔ Date` (`s / ms / μs / ns` avec `BigInt`), sélecteur IANA complet et inversion `⇅`.
+- **Horodatage, Différence et Calcul (`timestamp`, `time-diff`, `time-calc`)** : conversion bidirectionnelle `TS ↔ Date` (`s / ms / μs / ns` avec `BigInt`), horloge Unix en direct avec pause/reprise, sélecteur IANA complet, calcul de **Différence temporelle (A ↔ B)** (calendrier, jours ouvrés, durée ISO 8601) et **Ajout/Soustraction (± Décalage)** avec préréglages TTL.
+
+![Différence temporelle (A ↔ B) et Ajout/Soustraction (± Décalage)](./media/demos/time-diff-calc.png)
 - **Fuseaux horaires (`timezone`)** : comparaison sur toute la base IANA, recherche en 9 langues et synchronisation `★` avec les paramètres et le survol.
 - **UUID (`uuid`)** : génération par lots (`1–100`) v4 / v7 (RFC 9562) et analyse/vérification avec extraction d’horodatage v7.
 - **Mot de passe (`password`)** : génération CSPRNG sans biais (`1–4096`), multi-candidats (`1 / 5 / 10 / 20`), symboles personnalisés et calcul d’entropie (`bits`).
@@ -55,7 +57,9 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 
 ![Outil JSON — menu contextuel avec repli auto et panneau pleine hauteur](./media/demos/json-toolkit.gif)
 
-- **Outil JSON (`json`)** : double entrée (sous-menu contextuel `Inline Toolkit: JSON` avec sélection prioritaire + repli automatique sur le document complet, et panneau latéral/large pleine hauteur) avec 8 opérations hors ligne (formater, minifier, trier les clés, valider, échapper, déséchapper, JSON ↔ Unicode sur une ligne) et alerte grands entiers.
+- **Outil JSON & Diff sémantique (`json`, `json-diff`)** : double entrée (sous-menu contextuel `Inline Toolkit: JSON` avec sélection prioritaire + repli automatique sur le document complet, et panneau latéral/large pleine hauteur), 8 opérations hors ligne (formater, minifier, trier les clés, valider, échapper, déséchapper, JSON ↔ Unicode sur une ligne), alerte grands entiers, et **Diff JSON sémantique** (ignorer ordre clés/tableaux, typage souple, chemins ignorés, vues Arbre/Lignes, export **RFC 6902 JSON Patch**).
+
+![JSON Diff sémantique — Arbre/Lignes, chemins ignorés et Patch RFC 6902](./media/demos/json-diff.png)
 - **Base64 (`base64`)** : encodage/décodage UTF-8, URL-Safe (`-_`), sans `=`, ligne par ligne et copie `Data URL`.
 - **URL Analyseur & Codec (`url-parse`, `url-enc`)** : édition bidirectionnelle des composants d’URL, tableau de paramètres Query (tri A→Z, import/export JSON, URLs imbriquées, hash SPA, masquage des identifiants) et encodage/décodage `encodeURIComponent` / `encodeURI` / RFC 3986 / multi-couches.
 
@@ -70,6 +74,9 @@ Conçue pour **VS Code (`>= 1.85.0`)** et compatible avec les éditeurs **Open V
 ![Analyseur Crontab — grille 5/6 champs, résumé et fuseaux favoris](./media/demos/crontab-parser.png)
 - **Unicode (`unicode`)** : conversion `\uXXXX`, `\u{XXXX}`, `U+XXXX`, entités HTML `&#xXXXX;` / `&#DDDD;` et inspecteur de points de code / UTF-8.
 - **Hachage et HMAC (`md5`, `sha`)** : calcul local MD5 (32 / 16 car.), SHA-1 / SHA-256 / SHA-512, sortie Hex / Base64, HMAC optionnel et comparaison en direct.
+- **Bases & Opérations binaires (`radix`)** : convertisseur BigInt **Base 2–62** avec `chmod` (SUID/SGID/Sticky), vues **Int / UInt 8 / 16 / 32 / 64 bits** & **Big / Little Endian**, grille de bits interactive et 9 opérations bit à bit (`AND`, `OR`, `XOR`, `NOT`, `<<`, `>>`, `>>>`, `ROL`, `ROR`).
+
+![Bases & Bitwise — BigInt Base 2–62, chmod, Endianness et grille de bits](./media/demos/radix-bitwise.png)
 
 ---
 
@@ -90,7 +97,7 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Détecter les jetons JWT au survol (claims et expiration) |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Détecter les expressions Crontab au survol (planning et prochaines exécutions) |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Plage d’années UTC valide `[minYear, maxYear]` pour le survol d’horodatage |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Identifiants de langage exclus des aperçus au survol |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | Identifiants de langage exclus des aperçus au survol |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Fuseaux IANA favoris synchronisés entre le panneau et le survol |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Modèle de format par défaut (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Unité par défaut pour l’insertion rapide et l’horloge (`s` ou `ms`) |
@@ -116,18 +123,18 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 
 ## Feuille de route
 
-Le répertoire prévoit **8 catégories / 37 outils** (**17 disponibles en v0.5.0**) :
-- **Temps** : Horodatage *(Disponible)*, Fuseaux *(Disponible)*, Infos temps, Diff. temps, Calcul temps
+Le répertoire prévoit **8 catégories / 38 outils** (**21 disponibles en v0.6.0**) :
+- **Temps** : Horodatage *(Disponible)*, Fuseaux *(Disponible)*, Diff. temps *(Disponible)*, Calcul temps *(Disponible)*, Infos temps
 - **Générateurs** : UUID *(Disponible)*, Mot de passe *(Disponible)*, Chaîne aléatoire, Code-barres, Générateur QR *(Disponible)*, Lecteur QR *(Disponible)*
-- **Encodage / Décodage** : Outil JSON *(Disponible)*, Base64 *(Disponible)*, Codec URL *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
+- **Encodage / Décodage** : Outil JSON *(Disponible)*, JSON Diff *(Disponible)*, Base64 *(Disponible)*, Codec URL *(Disponible)*, JWT *(Disponible)*, Unicode *(Disponible)*, Entités HTML, ASCII
 - **Hachage** : MD5 *(Disponible)*, SHA1 *(Disponible)*, SHA256 *(Disponible)*, SHA512 *(Disponible)*
-- **Crypto** : AES, DES, 3DES, RC4, Rabbit · **URL** : Analyseur URL *(Disponible)* · **Maths** : Conversion base, Trigonométrie, Perm. & Comb., Nombre aléatoire, Primalité · **Autre** : Crontab *(Disponible)*, Convertisseur d’unités, Sérialisation, Taux de change
+- **Crypto** : AES, DES, 3DES, RC4, Rabbit · **URL** : Analyseur URL *(Disponible)* · **Maths** : Bases & Bitwise *(Disponible)*, Trigonométrie, Perm. & Comb., Nombre aléatoire, Primalité · **Autre** : Crontab *(Disponible)*, Convertisseur d’unités, Sérialisation, Taux de change
 
 ---
 
 ## Installation et développement
 
-Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.5.0.vsix` via **`Extensions: Install from VSIX...`**.
+Recherchez **`Inline Toolkit`** sur VS Code Marketplace / Open VSX ou installez `inline-toolkit-0.6.0.vsix` via **`Extensions: Install from VSIX...`**.
 
 ```bash
 pnpm install && pnpm run build && pnpm test && pnpm run typecheck && pnpm run package

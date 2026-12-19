@@ -87,7 +87,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     }
   });
 
-  it('keeps all 9 Webview locale JSONs key-aligned and covering all 37 tools & settings', () => {
+  it('keeps all 9 Webview locale JSONs key-aligned and covering all 38 tools & settings', () => {
     const enDict = readJson('webview-ui/src/locales/en.json');
     const enKeys = Object.keys(enDict).sort();
 
@@ -107,8 +107,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       }
     }
     expect(ALL_TOOL_CATEGORIES).toHaveLength(8);
-    expect(mvpCount).toBe(17);
-    expect(totalTools).toBe(37);
+    expect(mvpCount).toBe(21);
+    expect(totalTools).toBe(38);
 
     for (const entry of SETTINGS_SEARCH_INDEX) {
       expect(enDict).toHaveProperty(entry.nameKey);
@@ -116,8 +116,8 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
   });
 
   it('hides planned (non-MVP) tools and empty categories in VISIBLE_TOOL_CATEGORIES', () => {
-    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(6);
-    expect(VISIBLE_TOOL_COUNT).toBe(17);
+    expect(VISIBLE_TOOL_CATEGORIES.length).toBe(7);
+    expect(VISIBLE_TOOL_COUNT).toBe(21);
     for (const cat of VISIBLE_TOOL_CATEGORIES) {
       expect(cat.items.length).toBeGreaterThan(0);
       expect(cat.items.every((item) => item.mvp)).toBe(true);
@@ -126,11 +126,14 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     expect(visibleIds).toEqual([
       'timestamp',
       'timezone',
+      'time-diff',
+      'time-calc',
       'uuid',
       'password',
       'qrcode-gen',
       'qrcode-read',
       'json',
+      'json-diff',
       'base64',
       'url-enc',
       'jwt',
@@ -140,6 +143,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
       'sha256',
       'sha512',
       'url-parse',
+      'radix',
       'crontab',
     ]);
   });
@@ -182,6 +186,10 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
           extractPlaceholders(enVal)
         );
       }
+      // Guard against prototype fixture filenames leaking into production locale strings
+      expect(dict['json.toastFromEditor'], `${loc}:json.toastFromEditor`).not.toContain(
+        'payload.json'
+      );
     }
 
     // Extension Host positional placeholders
@@ -217,7 +225,7 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     for (const file of readmeFiles) {
       const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
       const imgRefs = Array.from(content.matchAll(/!\[[^\]]*\]\((\.\/media\/demos\/[^)]+)\)/g), (m) => m[1]!);
-      expect(imgRefs.length, `${file} demo images`).toBe(7);
+      expect(imgRefs.length, `${file} demo images`).toBe(10);
       for (const rel of imgRefs) {
         expect(fs.existsSync(path.join(ROOT, rel)), `${file} -> ${rel}`).toBe(true);
       }
@@ -233,5 +241,69 @@ describe('manifest, configuration, and 9-language i18n consistency', () => {
     );
     expect(lightBlock).not.toBeNull();
     expect(lightBlock![1]).toContain('--color-vsc-star:');
+  });
+
+  it('declares custom component classes inside @layer components so Tailwind v4 utilities can override them', () => {
+    const appCss = fs.readFileSync(path.join(ROOT, 'webview-ui/src/app.css'), 'utf8');
+
+    // Extract all @layer components { ... } blocks with balanced brace matching
+    const componentBlocks: string[] = [];
+    const ranges: Array<[number, number]> = [];
+    const layerRe = /@layer\s+components\s*\{/g;
+    let m: RegExpExecArray | null;
+    while ((m = layerRe.exec(appCss)) !== null) {
+      let depth = 1;
+      let i = m.index + m[0].length;
+      while (i < appCss.length && depth > 0) {
+        if (appCss[i] === '{') depth += 1;
+        else if (appCss[i] === '}') depth -= 1;
+        i += 1;
+      }
+      ranges.push([m.index, i]);
+      componentBlocks.push(appCss.slice(m.index + m[0].length, i - 1));
+    }
+
+    const componentsCss = componentBlocks.join('\n');
+    const requiredSelectors = [
+      '.vsc-input',
+      '.vsc-btn-primary',
+      '.vsc-btn-sec',
+      '.vsc-card',
+      '.vsc-banner-warn',
+      '.vsc-banner-success',
+      '.vsc-banner-danger',
+      '.vsc-badge-success',
+      '.vsc-badge-warn',
+      '.vsc-badge-danger',
+      '.vsc-toggle',
+      '.qr-checker-tray',
+      '.jdiff-row-add',
+      '.jdiff-row-remove',
+      '.jdiff-row-replace',
+      '.radix-bit-btn',
+      '.radix-bit-grid',
+      '.radix-bit-grid-wide',
+    ];
+
+    for (const selector of requiredSelectors) {
+      expect(componentsCss, `${selector} should be declared inside @layer components`).toContain(
+        `${selector} {`
+      );
+    }
+
+    // Ensure none of these component classes remain unlayered outside @layer components
+    let withoutComponentLayers = '';
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+      withoutComponentLayers += appCss.slice(cursor, start);
+      cursor = end;
+    }
+    withoutComponentLayers += appCss.slice(cursor);
+    for (const selector of requiredSelectors) {
+      expect(
+        withoutComponentLayers,
+        `${selector} must not also be declared outside @layer components`
+      ).not.toContain(`${selector} {`);
+    }
   });
 });

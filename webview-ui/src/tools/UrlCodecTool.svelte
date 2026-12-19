@@ -864,7 +864,7 @@
                         oninput={(e) =>
                           handleEditParamKey(row.id, (e.currentTarget as HTMLInputElement).value)}
                         placeholder={i18n.t('urlp.keyPlaceholder')}
-                        class="w-[34%] min-w-0 px-1.5 py-0.5 text-[11px] font-mono vsc-input text-vsc-accent"
+                        class="w-[34%] min-w-0 px-1.5 py-0.5 text-[11px] font-mono vsc-input"
                       />
                       <button
                         type="button"

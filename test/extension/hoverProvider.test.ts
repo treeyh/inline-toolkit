@@ -53,11 +53,11 @@ vi.mock('vscode', () => {
 
 import { InlineToolkitHoverProvider } from '../../src/providers/hoverProvider.js';
 
-function hoverAt(lineText: string, character: number, scheme = 'file') {
+function hoverAt(lineText: string, character: number, scheme = 'file', languageId = 'typescript') {
   const provider = new InlineToolkitHoverProvider();
   const doc = {
-    languageId: 'typescript',
-    uri: { scheme, toString: () => `${scheme}:///test.ts` },
+    languageId,
+    uri: { scheme, toString: () => `${scheme}:///test.${languageId}` },
     lineAt: () => ({ text: lineText }),
   };
   return provider.provideHover(doc as never, { line: 0, character } as never) as {
@@ -99,5 +99,19 @@ describe('InlineToolkitHoverProvider Markdown rendering safety', () => {
     expect(gitHover!.contents.value).toContain('inlineToolkit.hoverCopy');
     expect(gitHover!.contents.value).toContain('inlineToolkit.hoverOpenPanel');
     expect(gitHover!.contents.value).not.toContain('inlineToolkit.hoverReplaceIso');
+  });
+
+  it('provides hover previews in plaintext (untitled/.txt) and markdown (.md) documents by default', () => {
+    const untitledHover = hoverAt('1764310700', 4, 'untitled', 'plaintext');
+    expect(untitledHover).not.toBeNull();
+    expect(untitledHover!.contents.value).toContain('UTC (ISO)');
+
+    const txtHover = hoverAt('019a9f82-3b1c-7d2a-8e4f-1a2b3c4d5e6f', 10, 'file', 'plaintext');
+    expect(txtHover).not.toBeNull();
+    expect(txtHover!.contents.value).toContain('UTC (ISO)');
+
+    const mdHover = hoverAt('Timestamp: 1764310700', 14, 'file', 'markdown');
+    expect(mdHover).not.toBeNull();
+    expect(mdHover!.contents.value).toContain('UTC (ISO)');
   });
 });

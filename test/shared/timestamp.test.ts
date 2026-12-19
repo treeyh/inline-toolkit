@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addCalendarMonthsInZone,
+  computeCalendarDiff,
+  computeTimeAddSub,
+  computeTimeDiff,
   convertDateToTimestamps,
+  countWeekdaysAndWeekends,
   detectTimestampUnit,
+  formatIso8601Duration,
   formatRelativeAndWeekday,
   isYearInRange,
+  parseFlexibleTimeInput,
   parseTimestampInput,
   parseWallClockString,
 } from '../../src/shared/tools/timestamp.js';
@@ -140,5 +147,220 @@ describe('timestamp core utilities', () => {
     expect(isYearInRange(new Date('2026-11-28T00:00:00Z'), [2000, 2100])).toBe(true);
     expect(isYearInRange(new Date(9876543210 * 1000), [2000, 2100])).toBe(false);
     expect(isYearInRange(new Date(9876543210 * 1000), [2000, 2300])).toBe(true);
+  });
+
+  it('parses flexible time inputs (timestamps, ISO-8601 with offset, wall-clock in zone, RFC 2822) and rejects impossible dates', () => {
+    expect(parseFlexibleTimeInput('1700000000', 'UTC')?.toISOString()).toBe(
+      '2023-11-14T22:13:20.000Z'
+    );
+    expect(parseFlexibleTimeInput('2026-12-18T14:00:00+08:00', 'UTC')?.toISOString()).toBe(
+      '2026-12-18T06:00:00.000Z'
+    );
+    expect(parseFlexibleTimeInput('2026-12-18 14:00:00', 'Asia/Shanghai')?.toISOString()).toBe(
+      '2026-12-18T06:00:00.000Z'
+    );
+    expect(parseFlexibleTimeInput('Fri, 18 Dec 2026 06:00:00 GMT', 'UTC')?.toISOString()).toBe(
+      '2026-12-18T06:00:00.000Z'
+    );
+    // Reject invalid calendar dates (no silent JS Date rollover)
+    expect(parseFlexibleTimeInput('2026-02-30 12:00:00', 'UTC')).toBeNull();
+    expect(parseFlexibleTimeInput('2026-02-30T12:00:00Z', 'UTC')).toBeNull();
+    expect(parseFlexibleTimeInput('2026-12-18T12:00:00+25:00', 'UTC')).toBeNull();
+    expect(parseFlexibleTimeInput('not-a-date', 'UTC')).toBeNull();
+  });
+
+  it('computes calendar month clamping, exact calendar diff, workdays/weekends, and ISO-8601 durations', () => {
+    // End-of-month clamping: Jan 31 + 1 month -> Feb 28 (non-leap) / Feb 29 (leap)
+    expect(
+      addCalendarMonthsInZone(new Date('2026-01-31T10:00:00.000Z'), 1, 'UTC').toISOString()
+    ).toBe('2026-02-28T10:00:00.000Z');
+    expect(
+      addCalendarMonthsInZone(new Date('2024-01-31T10:00:00.000Z'), 1, 'UTC').toISOString()
+    ).toBe('2024-02-29T10:00:00.000Z');
+
+    const cal = computeCalendarDiff(
+      new Date('2025-01-15T08:00:00.000Z'),
+      new Date('2026-03-17T10:30:15.250Z'),
+      'UTC'
+    );
+    expect(cal).toEqual({ y: 1, mo: 2, d: 2, h: 2, m: 30, s: 15, ms: 250 });
+
+    // Inclusive Mon 2026-12-14 .. Sun 2026-12-20 = 5 workdays, 2 weekend days
+    expect(
+      countWeekdaysAndWeekends(
+        new Date('2026-12-14T09:00:00.000Z'),
+        new Date('2026-12-20T18:00:00.000Z'),
+        'UTC'
+      )
+    ).toEqual({ work: 5, weekend: 2 });
+    expect(
+      countWeekdaysAndWeekends(
+        new Date('2026-12-18T00:00:00.000Z'),
+        new Date('2026-12-18T00:00:00.000Z'),
+        'UTC'
+      )
+    ).toEqual({ work: 0, weekend: 0 });
+
+    expect(formatIso8601Duration(0)).toBe('PT0S');
+    expect(formatIso8601Duration((3 * 86400 + 4 * 3600 + 25 * 60 + 12) * 1000)).toBe('P3DT4H25M12S');
+    expect(formatIso8601Duration(1500)).toBe('PT1.5S');
+  });
+
+  it('computes time diff and time add/sub including negative direction and overflow guard', () => {
+    const diff = computeTimeDiff('2026-12-15 00:00:00', '2026-12-18 04:25:12', 'UTC');
+    expect(diff).not.toBeNull();
+    expect(diff?.direction).toBe('later');
+    expect(diff?.headline).toBe('+3d 4h 25m 12s');
+    expect(diff?.isoDuration).toBe('P3DT4H25M12S');
+    expect(diff?.diffMs).toBe((3 * 86400 + 4 * 3600 + 25 * 60 + 12) * 1000);
+
+    const rev = computeTimeDiff('2026-12-18 00:00:00', '2026-12-17 00:00:00', 'UTC');
+    expect(rev?.direction).toBe('earlier');
+    expect(rev?.headline).toBe('-1d 0h 0m 0s');
+    expect(rev?.isoDuration).toBe('-P1D');
+
+    const added = computeTimeAddSub('2026-12-18 00:00:00', 'UTC', 'add', {
+      y: 0,
+      mo: 1,
+      w: 0,
+      d: 7,
+      h: 2,
+      m: 30,
+      s: 0,
+      ms: 0,
+    });
+    expect(added.ok).toBe(true);
+    if (added.ok) {
+      expect(added.date.toISOString()).toBe('2027-01-25T02:30:00.000Z');
+    }
+
+    const overflow = computeTimeAddSub('2026-12-18 00:00:00', 'UTC', 'add', {
+      y: 999999999,
+      mo: 0,
+      w: 0,
+      d: 0,
+      h: 0,
+      m: 0,
+      s: 0,
+      ms: 0,
+    });
+    expect(overflow).toEqual({ ok: false, reason: 'overflow' });
+
+    const infOverflow = computeTimeAddSub('2026-12-18 00:00:00', 'UTC', 'add', {
+      y: Infinity,
+      mo: 0,
+      w: 0,
+      d: 0,
+      h: 0,
+      m: 0,
+      s: 0,
+      ms: 0,
+    });
+    expect(infOverflow).toEqual({ ok: false, reason: 'overflow' });
+
+    const subbed = computeTimeAddSub('2026-12-18 00:00:00', 'UTC', 'sub', {
+      y: 0,
+      mo: 0,
+      w: 1,
+      d: 0,
+      h: 0,
+      m: 0,
+      s: 0,
+      ms: 0,
+    });
+    expect(subbed.ok).toBe(true);
+    if (subbed.ok) {
+      expect(subbed.date.toISOString()).toBe('2026-12-11T00:00:00.000Z');
+    }
+  });
+
+  it('handles invalid timezones, Invalid Date, DST spring-forward, 0..99/BCE years, RFC 2822 strictness, and tiny negative diffs safely', () => {
+    // Invalid IANA timezone falls back safely instead of throwing RangeError
+    expect(() => computeTimeDiff('1700000000', '1700086400', 'Invalid/Zone')).not.toThrow();
+    expect(computeTimeDiff('1700000000', '1700086400', 'Invalid/Zone')?.diffMs).toBe(86_400_000);
+    expect(() =>
+      computeTimeAddSub('1700000000', 'Invalid/Zone', 'add', {
+        y: 1,
+        mo: 0,
+        w: 0,
+        d: 0,
+        h: 0,
+        m: 0,
+        s: 0,
+        ms: 0,
+      })
+    ).not.toThrow();
+
+    // Invalid Date guards
+    expect(Number.isNaN(addCalendarMonthsInZone(new Date(NaN), 1, 'UTC').getTime())).toBe(true);
+    expect(computeCalendarDiff(new Date(NaN), new Date(), 'UTC')).toEqual({
+      y: 0,
+      mo: 0,
+      d: 0,
+      h: 0,
+      m: 0,
+      s: 0,
+      ms: 0,
+    });
+    expect(countWeekdaysAndWeekends(new Date(NaN), new Date(), 'UTC')).toEqual({
+      work: 0,
+      weekend: 0,
+    });
+
+    // Years 0..99 in non-UTC timezone must not jump +1900 years
+    expect(
+      addCalendarMonthsInZone(new Date('2026-01-01T12:00:00Z'), -24000, 'Asia/Shanghai')
+        .getUTCFullYear()
+    ).toBe(26);
+    expect(
+      computeCalendarDiff(
+        new Date('0001-01-01T00:00:00Z'),
+        new Date('0050-01-01T00:00:00Z'),
+        'Asia/Shanghai'
+      ).y
+    ).toBe(49);
+    expect(parseFlexibleTimeInput('0050-05-15 12:00:00', 'UTC')?.toISOString()).toBe(
+      '0050-05-15T12:00:00.000Z'
+    );
+
+    // BCE / year 0000 preserves era sign
+    expect(
+      addCalendarMonthsInZone(new Date('0000-01-01T00:00:00Z'), 1, 'UTC').toISOString()
+    ).toBe('0000-02-01T00:00:00.000Z');
+    expect(
+      computeCalendarDiff(
+        new Date('-002000-01-01T00:00:00Z'),
+        new Date('2026-01-01T00:00:00Z'),
+        'UTC'
+      ).y
+    ).toBe(4026);
+
+    // DST spring-forward gap (America/New_York 2026-03-08 02:00 -> 03:00):
+    // Mar 8 01:45 EST is BEFORE Mar 8 02:30 gap (shifted forward to 03:30 EDT), so NOT a full month yet
+    const dstDiff = computeCalendarDiff(
+      new Date('2026-02-08T07:30:00Z'),
+      new Date('2026-03-08T06:45:00Z'),
+      'America/New_York'
+    );
+    expect(dstDiff.mo).toBe(0);
+
+    // RFC 2822 rejects impossible calendar date and honors selected timezone if offset omitted
+    expect(parseFlexibleTimeInput('Fri, 31 Feb 2026 06:00:00 GMT', 'UTC')).toBeNull();
+    expect(parseFlexibleTimeInput('Fri, 18 Dec 2026 14:00:00', 'Asia/Shanghai')?.toISOString()).toBe(
+      '2026-12-18T06:00:00.000Z'
+    );
+
+    // Tiny negative diff must not render "-0" and reversed countWeekdaysAndWeekends must handle order
+    const tinyNeg = computeTimeDiff('2026-12-18T00:00:00.001Z', '2026-12-18T00:00:00.000Z', 'UTC');
+    expect(tinyNeg?.totalDays).toBe('0');
+    expect(tinyNeg?.totalHours).toBe('0');
+    expect(tinyNeg?.totalMins).toBe('0');
+    expect(
+      countWeekdaysAndWeekends(
+        new Date('2026-12-20T00:00:00Z'),
+        new Date('2026-12-14T00:00:00Z'),
+        'UTC'
+      )
+    ).toEqual({ work: 5, weekend: 2 });
   });
 });

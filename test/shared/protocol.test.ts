@@ -306,4 +306,98 @@ describe('protocol postMessage serialization safety', () => {
     expect(sanitizeDraftForSession(clearedJwtDraft).jwt?.demoDismissed).toBe(true);
     expect(sanitizeDraftForPersistence(clearedJwtDraft).jwt?.demoDismissed).toBeUndefined();
   });
+
+  it('caps oversized text in timestamp calc, json diff, and radix drafts for both session and persistence', () => {
+    const hugePersist = 'J'.repeat(MAX_PERSISTED_TEXT_LENGTH + 64);
+    const hugeSession = 'S'.repeat(MAX_SESSION_TEXT_LENGTH + 64);
+    const draft: PanelDraftState = {
+      activeTool: 'radix',
+      timestamp: {
+        direction: 'calc',
+        tsInput: '1764310700',
+        tsUnit: 'auto',
+        targetTz: '__LOCAL__',
+        dateInput: '2026-12-18 12:00:00',
+        sourceTz: '__LOCAL__',
+        calcTab: 'diff',
+        diffStart: hugePersist,
+        diffEnd: hugeSession,
+        diffTz: '__LOCAL__',
+        addBase: hugePersist,
+        addTz: '__LOCAL__',
+        addOp: 'add',
+        addOffset: { y: 0, mo: 0, w: 0, d: 7, h: 0, m: 0, s: 0, ms: 0 },
+      },
+      json: {
+        tab: 'diff',
+        input: '{}',
+        op: 'prettify',
+        indent: '4',
+        diffInputA: hugePersist,
+        diffInputB: hugeSession,
+        diffView: 'tree',
+        diffFilter: 'all',
+        diffIgnoreKeyOrder: true,
+        diffIgnoreArrayOrder: false,
+        diffLooseType: false,
+        diffOnlyDiff: true,
+        diffIgnorePaths: hugePersist,
+      },
+      radix: {
+        tab: 'conv',
+        input: hugePersist,
+        inBase: 'auto',
+        customInBase: '32',
+        customOutBase: '32',
+        upper: true,
+        prefix: false,
+        group: true,
+        bitWidth: 32,
+        bitSigned: false,
+        bitInputA: hugeSession,
+        bitOp: 'AND',
+        bitMaskB: '0x00FF',
+        bitShiftB: '4',
+      },
+    };
+
+    const persisted = sanitizeDraftForPersistence(draft);
+    expect(persisted.timestamp?.diffStart).toBe('');
+    expect(persisted.timestamp?.diffEnd).toBe('');
+    expect(persisted.timestamp?.addBase).toBe('');
+    expect(persisted.json?.diffInputA).toBe('');
+    expect(persisted.json?.diffInputB).toBe('');
+    expect(persisted.json?.diffIgnorePaths).toBe('');
+    expect(persisted.radix?.input).toBe('');
+    expect(persisted.radix?.bitInputA).toBe('');
+    expect(persisted.radix?.bitMaskB).toBe('0x00FF');
+
+    const session = sanitizeDraftForSession(draft);
+    expect(session.timestamp?.diffStart).toBe(hugePersist);
+    expect(session.timestamp?.diffEnd).toBe('');
+    expect(session.json?.diffInputA).toBe(hugePersist);
+    expect(session.json?.diffInputB).toBe('');
+    expect(session.radix?.input).toBe(hugePersist);
+    expect(session.radix?.bitInputA).toBe('');
+  });
+
+  it('handles corrupt/partial radix drafts without throwing and caps customInBase/customOutBase', () => {
+    const huge = '9'.repeat(MAX_PERSISTED_TEXT_LENGTH + 32);
+    const partialCorrupt = {
+      activeTool: 'radix',
+      radix: {
+        tab: 'conv',
+        input: '0xFF',
+        customInBase: huge,
+        customOutBase: huge,
+      },
+    } as unknown as PanelDraftState;
+
+    expect(() => sanitizeDraftForSession(partialCorrupt)).not.toThrow();
+    expect(() => sanitizeDraftForPersistence(partialCorrupt)).not.toThrow();
+    const persisted = sanitizeDraftForPersistence(partialCorrupt);
+    expect(persisted.radix?.input).toBe('0xFF');
+    expect(persisted.radix?.customInBase).toBe('');
+    expect(persisted.radix?.customOutBase).toBe('');
+  });
 });

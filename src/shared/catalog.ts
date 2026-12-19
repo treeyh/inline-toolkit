@@ -15,9 +15,17 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
     items: [
       { id: 'timestamp', mvp: true },
       { id: 'timezone', mvp: true },
+      {
+        id: 'time-diff',
+        mvp: true,
+        aliases: 'diff duration elapsed interval 时间差 间隔 差值 相差 日期差',
+      },
+      {
+        id: 'time-calc',
+        mvp: true,
+        aliases: 'calc add subtract ttl expire offset 时间计算 加减 过期 偏移',
+      },
       { id: 'time-info', mvp: false },
-      { id: 'time-diff', mvp: false },
-      { id: 'time-calc', mvp: false },
     ],
   },
   {
@@ -46,6 +54,11 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
         id: 'json',
         mvp: true,
         aliases: 'json format prettify minify escape unescape sort validate 格式化 压缩 转义 去转义 排序 校验',
+      },
+      {
+        id: 'json-diff',
+        mvp: true,
+        aliases: 'json diff compare patch semantic rfc6902 对比 差异 语义 补丁',
       },
       { id: 'base64', mvp: true, aliases: 'b64 base64url encode decode 编码 解码 編碼 解碼' },
       {
@@ -100,7 +113,12 @@ export const ALL_TOOL_CATEGORIES: readonly CatalogCategory[] = [
   {
     key: 'cat.math',
     items: [
-      { id: 'radix', mvp: false },
+      {
+        id: 'radix',
+        mvp: true,
+        aliases:
+          'radix base hex bin oct dec binary octal decimal hexadecimal bigint bitwise bitmask chmod shift xor and or 进制 進制 位运算 位元 二进制 八进制 十六进制 补码 权限 2进制 16进制',
+      },
       { id: 'trig', mvp: false },
       { id: 'perm', mvp: false },
       { id: 'rand-num', mvp: false },
