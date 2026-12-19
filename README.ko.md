@@ -142,7 +142,7 @@
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 호버 시 JWT 토큰을 감지하여 클레임과 만료 시각 미리보기 |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 호버 시 Crontab 표현식을 감지하여 스케줄과 다음 실행 시각 미리보기 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 오탐 방지를 위한 유효 UTC 연도 범위 `[최소연도, 최대연도]` |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 코드 호버 미리보기에서 제외할 파일 언어 ID 목록 |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | 코드 호버 미리보기에서 제외할 파일 언어 ID 목록 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 패널과 코드 호버에 연동되는 즐겨찾기 IANA 시간대 |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 기본 날짜/시간 형식 템플릿 (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 빠른 타임스탬프 삽입 및 실시간 시계 기본 단위 (`s` 또는 `ms`) |

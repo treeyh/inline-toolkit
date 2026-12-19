@@ -142,7 +142,7 @@ Todos los ajustes viven bajo el espacio de nombres `inlineToolkit.*` y pueden mo
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Detectar tokens JWT al pasar el cursor para ver claims y caducidad |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Detectar expresiones Crontab al pasar el cursor para ver horario y próximas ejecuciones |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Rango de años UTC válido `[añoMín, añoMáx]` para evitar falsos positivos |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | IDs de lenguaje excluidos de la vista previa Hover |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | IDs de lenguaje excluidos de la vista previa Hover |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Zonas IANA favoritas sincronizadas entre panel y Hover |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Plantilla de formato de fecha/hora (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Unidad predeterminada para inserción rápida y reloj en vivo (`s` o `ms`) |

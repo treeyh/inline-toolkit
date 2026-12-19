@@ -142,7 +142,7 @@
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 悬停识别 JWT 令牌并预览声明与过期时间 |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 悬停识别 Crontab 表达式并预览语义与未来触发时间 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 时间戳悬停有效 UTC 年份区间 `[minYear, maxYear]`（防误判） |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 排除代码悬停透视的文件语言 ID 列表 |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | 排除代码悬停透视的文件语言 ID 列表 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 星标收藏的 IANA 时区（联动面板与代码 Hover） |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 默认日期时间格式模板（支持 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss`、`SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 快捷插入时间戳与实时卡片默认单位（`s` 或 `ms`） |

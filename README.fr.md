@@ -97,7 +97,7 @@ Tous les paramètres se trouvent sous l’espace de noms `inlineToolkit.*` et pe
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Détecter les jetons JWT au survol (claims et expiration) |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Détecter les expressions Crontab au survol (planning et prochaines exécutions) |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Plage d’années UTC valide `[minYear, maxYear]` pour le survol d’horodatage |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Identifiants de langage exclus des aperçus au survol |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | Identifiants de langage exclus des aperçus au survol |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Fuseaux IANA favoris synchronisés entre le panneau et le survol |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Modèle de format par défaut (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Unité par défaut pour l’insertion rapide et l’horloge (`s` ou `ms`) |

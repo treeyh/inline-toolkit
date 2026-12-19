@@ -142,7 +142,7 @@
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | 懸停時識別 JWT 權杖並預覽聲明與過期時間 |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | 懸停時識別 Crontab 運算式並預覽排程與後續觸發時間 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 時間戳懸停識別的有效 UTC 年份區間 `[最小年份, 最大年份]` |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | 排除程式碼懸停透視的檔案語言 ID 清單 |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | 排除程式碼懸停透視的檔案語言 ID 清單 |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | 收藏的常用 IANA 時區（同步顯示於面板與懸停浮窗） |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 預設日期時間格式範本（支援 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss`、`SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | 快捷插入時間戳與即時時鐘的預設單位（`s` 或 `ms`） |

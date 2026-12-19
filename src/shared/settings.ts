@@ -98,7 +98,7 @@ export function createDefaultSettings(): InlineToolkitSettings {
       detectJwt: true,
       detectCrontab: true,
       timestampYearRange: [2000, 2100],
-      excludeLanguages: ['markdown', 'plaintext'],
+      excludeLanguages: [],
     },
     time: {
       favoriteTimezones: ['UTC', 'America/New_York', 'Asia/Tokyo'],

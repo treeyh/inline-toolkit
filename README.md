@@ -142,7 +142,7 @@ All settings are under the `inlineToolkit.*` namespace and can be edited either 
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Detect JWT tokens on hover to preview claims and expiration |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Detect Crontab expressions on hover to preview schedule and next runs |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Valid UTC year range `[minYear, maxYear]` for timestamp hover |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Language IDs excluded from hover previews |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | Language IDs excluded from hover previews |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Starred IANA timezones synced across panel and hover |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Default format template (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Default unit for quick timestamp insert and live clock (`s` or `ms`) |

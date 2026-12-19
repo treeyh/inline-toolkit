@@ -284,10 +284,7 @@
           "items": {
             "type": "string"
           },
-          "default": [
-            "markdown",
-            "plaintext"
-          ],
+          "default": [],
           "order": 12,
           "description": "%config.hover.excludeLanguages%"
         },

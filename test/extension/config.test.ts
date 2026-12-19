@@ -100,4 +100,14 @@ describe('config reading, deduplication, and scoped updates', () => {
     expect(getSettings().hover.detectJwt).toBe(true);
     expect(getSettings().hover.detectCrontab).toBe(true);
   });
+
+  it('defaults hover.excludeLanguages to empty array so plaintext/untitled and markdown work out of the box', async () => {
+    expect(getSettings().hover.excludeLanguages).toEqual([]);
+
+    await updateFlatSetting('hover.excludeLanguages', ['markdown']);
+    expect(getSettings().hover.excludeLanguages).toEqual(['markdown']);
+
+    await resetAllSettings();
+    expect(getSettings().hover.excludeLanguages).toEqual([]);
+  });
 });

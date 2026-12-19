@@ -142,7 +142,7 @@
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | ホバー時に JWT トークンを検出しクレームと有効期限を表示 |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | ホバー時に Crontab 式を検出しスケジュールと次回実行時刻を表示 |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | 誤検出防止のための有効な UTC 年範囲 `[最小年, 最大年]` |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | ホバープレビューから除外する言語 ID リスト |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | ホバープレビューから除外する言語 ID リスト |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | パネルとホバーに連動するお気に入り IANA タイムゾーン |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | 既定の日時フォーマットテンプレート（`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`） |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | クイック挿入とライブ時計の既定単位（`s` または `ms`） |

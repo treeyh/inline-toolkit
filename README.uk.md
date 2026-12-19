@@ -97,7 +97,7 @@
 | `inlineToolkit.hover.detectJwt` | `boolean` | `true` | Розпізнавати JWT-токени при наведенні (claims та термін дії) |
 | `inlineToolkit.hover.detectCrontab` | `boolean` | `true` | Розпізнавати вирази Crontab при наведенні (розклад і наступні запуски) |
 | `inlineToolkit.hover.timestampYearRange` | `integer[]` | `[2000, 2100]` | Допустимий діапазон років UTC `[minYear, maxYear]` для підказок |
-| `inlineToolkit.hover.excludeLanguages` | `string[]` | `["markdown", "plaintext"]` | Ідентифікатори мов файлів, виключені з підказок при наведенні |
+| `inlineToolkit.hover.excludeLanguages` | `string[]` | `[]` | Ідентифікатори мов файлів, виключені з підказок при наведенні |
 | `inlineToolkit.time.favoriteTimezones` | `string[]` | `["UTC", "America/New_York", "Asia/Tokyo"]` | Обрані пояси IANA, синхронізовані між панеллю та наведенням |
 | `inlineToolkit.time.defaultFormat` | `string` | `"YYYY-MM-DD HH:mm:ss"` | Шаблон форматування (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`) |
 | `inlineToolkit.time.defaultUnit` | `string` | `"ms"` | Типова одиниця для швидкої вставки й годинника (`s` або `ms`) |
